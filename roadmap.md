@@ -45,3 +45,7 @@
 # Kindle paragraph highlighting
 - [x] Replace title offsets with exact speech-to-paragraph mapping across languages, spreads, and Full Book reading.
 - [x] Verify paragraph start/end synchronization with 63 tests and browser checks in English, Tamil, Hindi, Original spreads, Full Book, and tablet view using controlled speech events.
+
+# Swarnaprashan FAQs and invitation
+- [x] Expand the current article to 10 FAQs and replace the contact button with an engaging programme invitation.
+- [x] Keep Tamil/Hindi reading versions aligned and verify the FAQs and contact link on desktop and compact screens.
