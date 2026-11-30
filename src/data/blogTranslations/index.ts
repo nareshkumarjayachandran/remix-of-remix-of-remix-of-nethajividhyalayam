@@ -5,6 +5,7 @@ import { focusConcentrationTranslations } from "./focusConcentration";
 import { healthyTiffinTranslations } from "./healthyTiffin";
 import { bhagavadGitaTranslations } from "./bhagavadGita";
 import { celebratingExcellenceTranslations } from "./celebratingExcellence";
+import { swarnaprashanTranslations } from "./swarnaprashan";
 
 export type TranslatedBlogLanguage = "ta" | "hi";
 
@@ -16,6 +17,7 @@ const BLOG_TRANSLATIONS: Record<string, Record<TranslatedBlogLanguage, string[]>
   "healthy-tiffin-ideas-nutritious-lunchbox-recipes-kids": healthyTiffinTranslations,
   "bhagavad-gita-storytelling-for-young-minds": bhagavadGitaTranslations,
   "celebrating-excellence-students-shine-inter-school-competitions": celebratingExcellenceTranslations,
+  "swarnaprashan-ayurvedic-tradition-for-children": swarnaprashanTranslations,
 };
 
 /** Returns pre-saved offline Tamil or Hindi speech segments for a blog slug, if available. */
