@@ -49,3 +49,7 @@
 # Swarnaprashan FAQs and invitation
 - [x] Expand the current article to 10 FAQs and replace the contact button with an engaging programme invitation.
 - [x] Keep Tamil/Hindi reading versions aligned and verify the FAQs and contact link on desktop and compact screens.
+
+# Active Child – Active Bharat wording
+- [x] Add the source attribution and invitation to the Swarnaprashan article, align its reading translations, and mention the movement in Nursery’s Shishuvatika section.
+- [x] Verify the article and Nursery wording on compact and desktop screens.

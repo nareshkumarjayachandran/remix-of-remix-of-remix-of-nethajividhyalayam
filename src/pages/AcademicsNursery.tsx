@@ -93,6 +93,12 @@ const AcademicsNursery = () => {
                 <p className="text-sm text-muted-foreground mt-2 italic">
                   Shishuvatika means "Children's Garden"—a space where young minds blossom through care, play, values, and joyful learning.
                 </p>
+                <p className="text-sm text-muted-foreground mt-3">
+                  The Shishuvatika Parishad of Vidya Bharati Akhila Bharatiya Shiksha Samsthan designed the <strong>“Active Child – Active Bharat”</strong> movement.
+                </p>
+                <p className="text-sm text-primary font-semibold mt-2">
+                  Join the Movement for a Healthy Bharat
+                </p>
               </div>
             </div>
             <div className="relative">
