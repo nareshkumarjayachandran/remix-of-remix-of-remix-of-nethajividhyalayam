@@ -13,7 +13,7 @@ const XIcon = ({ className }: { className?: string }) => (
 const socials = [
   {
     icon: Facebook,
-    href: "https://www.facebook.com/nethajividhyalayam2002",
+    href: null, // FACEBOOK_PROFILE_URL: awaiting official URL.
     label: "Facebook",
     bg: "bg-[#1877F2]",
     activeShadow: "shadow-[0_0_20px_rgba(24,119,242,0.5)]",
@@ -29,7 +29,7 @@ const socials = [
   },
   {
     icon: Youtube,
-    href: "https://www.youtube.com/@nethajividhyalayam",
+    href: null, // YOUTUBE_PROFILE_URL: awaiting official URL.
     label: "YouTube",
     bg: "bg-[#FF0000]",
     activeShadow: "shadow-[0_0_20px_rgba(255,0,0,0.4)]",
@@ -37,7 +37,7 @@ const socials = [
   },
   {
     icon: Instagram,
-    href: "https://www.instagram.com/nethajividhyalayam2002",
+    href: "https://www.instagram.com/nethajividhyalayam",
     label: "Instagram",
     bg: "bg-gradient-to-br from-[#f09433] via-[#e6683c] to-[#dc2743]",
     activeShadow: "shadow-[0_0_20px_rgba(225,48,108,0.4)]",
@@ -176,6 +176,21 @@ const SocialSidebar = () => {
         {socials.map(({ icon: Icon, href, label, bg, activeShadow }, index) => {
           const isActive = activeSocial === label;
           const dynamicStyle = getIconStyle(index);
+          if (!href) {
+            return (
+              <span
+                key={label}
+                role="link"
+                aria-disabled="true"
+                tabIndex={0}
+                title={`${label} — awaiting official URL`}
+                aria-label={`${label} — awaiting official URL`}
+                className="flex items-center justify-center w-11 h-11 bg-muted text-muted-foreground rounded-l-xl shadow-lg cursor-not-allowed"
+              >
+                <Icon className="h-5 w-5" />
+              </span>
+            );
+          }
           return (
             <a
               key={label}

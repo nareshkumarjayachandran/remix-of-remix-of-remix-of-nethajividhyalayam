@@ -20,10 +20,10 @@ const Footer = () => {
   ];
 
   const socialLinks = [
-    { icon: Facebook, href: "https://www.facebook.com/nethajividhyalayam", label: "Facebook" },
+    { icon: Facebook, href: null, label: "Facebook" }, // FACEBOOK_PROFILE_URL: awaiting official URL.
     { icon: Instagram, href: "https://www.instagram.com/nethajividhyalayam", label: "Instagram" },
     { icon: Twitter, href: "https://x.com/nethajividhya", label: "X" },
-    { icon: Youtube, href: "https://www.youtube.com/@nethajividhyalayam", label: "YouTube" },
+    { icon: Youtube, href: null, label: "YouTube" }, // YOUTUBE_PROFILE_URL: awaiting official URL.
   ];
 
   return (
@@ -51,7 +51,7 @@ const Footer = () => {
             </p>
             {/* Social Links */}
             <div className="flex gap-3">
-              {socialLinks.map((social) => (
+              {socialLinks.map((social) => social.href ? (
                 <a
                   key={social.label}
                   href={social.href}
@@ -62,6 +62,18 @@ const Footer = () => {
                 >
                   <social.icon className="h-5 w-5" />
                 </a>
+              ) : (
+                <span
+                  key={social.label}
+                  role="link"
+                  aria-disabled="true"
+                  tabIndex={0}
+                  title={`${social.label} — awaiting official URL`}
+                  aria-label={`${social.label} — awaiting official URL`}
+                  className="w-10 h-10 bg-primary-foreground/10 rounded-full flex items-center justify-center opacity-50 cursor-not-allowed"
+                >
+                  <social.icon className="h-5 w-5" />
+                </span>
               ))}
             </div>
           </div>
