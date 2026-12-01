@@ -35,6 +35,7 @@ const Events = () => {
 
       <section className="section-padding bg-background">
         <div className="container-custom">
+          <h2 className="font-serif text-3xl font-bold text-primary mb-8">School Celebrations & Activities</h2>
           <div className="space-y-8">
             {events.map((event, index) => (
               <div

@@ -965,7 +965,7 @@ export default function WorksheetMaker() {
       <body>
         <div style="text-align:center;margin-bottom:12px">
           <p style="text-align:right;margin:0 0 4px 0;font-size:12px;font-weight:bold;color:#1a3a5c">${displayedWorksheet.timeLabel ?? DEFAULT_WORKSHEET_TIME_LABEL}</p>
-          <img src="${window.location.origin}/nethaji_logo_print.webp" alt="Logo" style="width:70px;height:70px;object-fit:contain" />
+          <img src="${window.location.origin}/nethaji_logo_print.webp" alt="Nethaji Vidhyalayam Nursery and Primary School emblem" style="width:70px;height:70px;object-fit:contain" />
           <h1 style="margin:4px 0">${formatCleanWorksheetTitle(displayedWorksheet.title, displayedWorksheet.topic || formData.topic)}</h1>
           <p style="margin:2px 0;color:#555;font-size:12px">${formData.curriculum} · ${formData.grade} · ${formData.subject} · ${formData.term}</p>
         </div>

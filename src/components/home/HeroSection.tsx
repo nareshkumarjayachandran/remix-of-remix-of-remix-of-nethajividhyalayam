@@ -56,8 +56,9 @@ const HeroSection = () => {
               <span>Admissions Open for {getAcademicYear()}</span>
             </div>
 
-            <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight">
-              Welcome to <span className="text-accent">Nethaji Vidhyalayam</span>
+            <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight pr-10 sm:pr-0">
+              <span className="text-accent">Nethaji Vidhyalayam</span>
+              <span className="block text-xl sm:text-2xl md:text-3xl lg:text-4xl mt-3">Nursery and Primary School</span>
             </h1>
 
             <p className="text-lg md:text-xl lg:text-2xl text-white/90 max-w-2xl mx-auto">
@@ -67,7 +68,7 @@ const HeroSection = () => {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
               <Link to="/about">
                 <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground font-medium px-8 py-6 text-lg">
-                  Read More
+                  About Our School
                   <ChevronRight className="ml-2 h-5 w-5" />
                 </Button>
               </Link>

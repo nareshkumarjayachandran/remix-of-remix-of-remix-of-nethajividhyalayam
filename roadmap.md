@@ -1,5 +1,9 @@
-# Photo updates
+# Approved SEO corrections
+- [x] Correct school identity, heading hierarchy and image descriptions.
+- [x] Add self-referencing page titles, descriptions, canonical and social URLs; test public pages and blogs, including generated Hostinger HTML heads.
+- [x] Keep the user-confirmed Hostinger address primary and synchronize the static sitemap; the two scanner address-mismatch findings remain unchanged because switching domains conflicts with the user's choice.
 
+# Photo updates
 - [x] Save the 24 currently referenced pictures under `public/photos/` with heading-based names.
 - [x] Link Facilities, Academics, Events, and Our Story to the local pictures.
 - [x] Verify the photos display on desktop and mobile; the two already-hidden academic sections retain local links.

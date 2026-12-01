@@ -753,7 +753,7 @@ export default function QuestionPaper() {
     <style>@page{size:A4 portrait;margin:1.5cm 2cm}body{font-family:'Noto Sans Tamil',Arial,sans-serif;font-size:13px;color:#111;margin:0;padding:0}h1{font-size:18px;text-align:center}h2{font-size:15px}table{border-collapse:collapse;width:100%}</style></head>
     <body>
     <div style="text-align:center;margin-bottom:12px">
-      <img src="${window.location.origin}/nethaji_logo_print.webp" alt="Logo" style="width:70px;height:70px;object-fit:contain" />
+      <img src="${window.location.origin}/nethaji_logo_print.webp" alt="Nethaji Vidhyalayam Nursery and Primary School emblem" style="width:70px;height:70px;object-fit:contain" />
       <h1 style="margin:4px 0">${paper.title}</h1>
       <p style="font-size:14px;font-weight:bold;margin:2px 0">${paper.subtitle}</p>
       <p style="font-size:12px;margin:2px 0">Term: ${paper.term} | Total Marks: ${paper.totalMarks} | Duration: ${paper.duration}</p>

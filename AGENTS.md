@@ -12,3 +12,5 @@
 - Map Kindle speech to explicit page/paragraph positions in `src/lib/kindleSpeech.ts` and highlight on speech start/end events, so translations, skipped lines, spreads, and full-book reading cannot drift through inferred offsets.
 - Keep small-screen speech-follow scrolling in `BookPageContent` tied to the active paragraph, so stacked translations and full-screen readers follow actual speech without moving desktop pages.
 - Keep primary navigation JSON-LD in the static `index.html` head aligned with public routes so crawlers receive it without running JavaScript.
+- Keep route metadata in `src/lib/pageSeo.ts` and apply it through a single router-aware Helmet component, leaving static social tags as a fallback and no static canonical, so public pages identify themselves without duplicate canonicals.
+- Emit route-specific HTML heads from the existing static sitemap during Vite builds using the same page metadata, so Hostinger serves accurate canonical and social tags without JavaScript or a runtime server.

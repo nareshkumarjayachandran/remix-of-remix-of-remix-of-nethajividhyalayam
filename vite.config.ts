@@ -1,8 +1,10 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
+import { readFileSync } from "node:fs";
+import { renderStaticPageHead } from "./src/lib/staticPageHead";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -16,6 +18,23 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     mode === "development" && componentTagger(),
+    {
+      name: "school-static-page-heads",
+      apply: "build",
+      enforce: "post",
+      generateBundle(_options, bundle) {
+        const index = bundle["index.html"];
+        if (!index || index.type !== "asset" || typeof index.source !== "string") return;
+        const shell = index.source;
+        const sitemap = readFileSync(path.resolve(__dirname, "public/sitemap.xml"), "utf8");
+        const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
+        index.source = renderStaticPageHead(shell, "/");
+        for (const route of routes) {
+          if (route === "/") continue;
+          this.emitFile({ type: "asset", fileName: `${route.replace(/^\/+|\/+$/g, "")}/index.html`, source: renderStaticPageHead(shell, route) });
+        }
+      },
+    } satisfies Plugin,
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["favicon.ico", "logo.png", "nethaji_logo_print.webp"],

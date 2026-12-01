@@ -120,9 +120,9 @@ const Header = ({ hideNav = false }: { hideNav?: boolean }) => {
           {/* School Name - stays fixed, does not move with logo */}
           <div className="hidden sm:block text-center shrink-0">
             <Link to="/" className="no-underline">
-              <h1 className="font-serif font-extrabold text-[23px] text-primary-foreground leading-tight tracking-tight">
+              <p className="font-serif font-extrabold text-[23px] text-primary-foreground leading-tight tracking-tight">
                 NETHAJI VIDHYALAYAM
-              </h1>
+              </p>
               <p className="font-sans font-bold text-accent text-[11px] tracking-widest">
                 Nurturing Tomorrow's Leaders
               </p>
