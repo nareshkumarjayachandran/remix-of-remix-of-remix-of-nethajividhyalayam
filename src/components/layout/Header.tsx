@@ -45,6 +45,7 @@ const navItems = [
       { label: "Worksheet Maker", path: "/worksheet-maker" },
       { label: "Spoken English", path: "/spoken-english" },
       { label: "Kindle Reader", path: "/kindle-reader" },
+      { label: "Celebration Studio", path: "/celebration-studio" },
     ],
   },
   {

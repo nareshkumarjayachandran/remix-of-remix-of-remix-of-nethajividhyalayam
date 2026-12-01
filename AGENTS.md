@@ -14,3 +14,4 @@
 - Keep primary navigation JSON-LD in the static `index.html` head aligned with public routes so crawlers receive it without running JavaScript.
 - Keep route metadata in `src/lib/pageSeo.ts` and apply it through a single router-aware Helmet component, leaving static social tags as a fallback and no static canonical, so public pages identify themselves without duplicate canonicals.
 - Emit route-specific HTML heads from the existing static sitemap during Vite builds using the same page metadata, so Hostinger serves accurate canonical and social tags without JavaScript or a runtime server.
+- Keep Celebration & Banner Studio publishing in `public.celebration_posts` gated to protected staff/admin roles via `has_role`, while keeping banner design and PNG export client-side so staff can create graphics immediately and publish safely to the live homepage and events page.

@@ -33,6 +33,7 @@ export type Database = {
           standard_applying: string
           student_name: string
         }
+        ComputedFields: never
         Insert: {
           aadhaar_number: string
           address: string
@@ -84,6 +85,7 @@ export type Database = {
           transaction_date: string
           transaction_type: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category: string
@@ -110,6 +112,67 @@ export type Database = {
         }
         Relationships: []
       }
+      celebration_posts: {
+        Row: {
+          caption_en: string
+          caption_ta: string
+          created_at: string
+          created_by: string | null
+          event_date: string
+          event_time: string
+          greeting: string
+          id: string
+          is_published: boolean
+          location: string
+          preset_id: string
+          show_on_events: boolean
+          show_on_home: boolean
+          subtitle: string
+          theme_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption_en?: string
+          caption_ta?: string
+          created_at?: string
+          created_by?: string | null
+          event_date?: string
+          event_time?: string
+          greeting?: string
+          id?: string
+          is_published?: boolean
+          location?: string
+          preset_id?: string
+          show_on_events?: boolean
+          show_on_home?: boolean
+          subtitle?: string
+          theme_id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          caption_en?: string
+          caption_ta?: string
+          created_at?: string
+          created_by?: string | null
+          event_date?: string
+          event_time?: string
+          greeting?: string
+          id?: string
+          is_published?: boolean
+          location?: string
+          preset_id?: string
+          show_on_events?: boolean
+          show_on_home?: boolean
+          subtitle?: string
+          theme_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       fee_payments: {
         Row: {
           academic_year: string | null
@@ -126,6 +189,7 @@ export type Database = {
           student_id: string
           term: string | null
         }
+        ComputedFields: never
         Insert: {
           academic_year?: string | null
           amount: number
@@ -183,6 +247,7 @@ export type Database = {
           standard: string
           term: string
         }
+        ComputedFields: never
         Insert: {
           academic_year?: string
           amount?: number
@@ -219,6 +284,7 @@ export type Database = {
           uploaded_by_email: string | null
           word_count: number
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -267,6 +333,7 @@ export type Database = {
           status: string
           student_name: string
         }
+        ComputedFields: never
         Insert: {
           amount?: string | null
           created_at?: string
@@ -311,6 +378,7 @@ export type Database = {
           recorded_by: string | null
           reference_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category: string
@@ -344,6 +412,7 @@ export type Database = {
           phone: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           designation?: string | null
@@ -381,6 +450,7 @@ export type Database = {
           student_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           aadhaar_number?: string | null
           address?: string | null
@@ -426,6 +496,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -446,7 +517,7 @@ export type Database = {
     }
     Functions: {
       get_public_kindle_catalog: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           category: string
           created_at: string

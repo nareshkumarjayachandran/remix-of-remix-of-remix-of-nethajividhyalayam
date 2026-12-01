@@ -1,6 +1,8 @@
 import DuotoneIcon from "@/components/common/DuotoneIcon";
-import { useState } from "react";
-import { Calendar, MapPin, Clock, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Calendar, MapPin, Clock, X, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { fetchPublishedCelebrations, type CelebrationPostRecord } from "@/lib/celebrationPosts";
+import { getThemeById } from "@/lib/celebrationPresets";
 
 const events = [
   { title: "Annual Day Celebration", date: "March 15, 2025", time: "9:00 AM - 4:00 PM", location: "School Auditorium", description: "A grand celebration showcasing student talents through performances, awards, and cultural programs. Parents and guests are invited to witness the extraordinary skills of our students across dance, drama, music, and public speaking. Prize distribution ceremony honours outstanding achievements in academics, sports, and extracurricular activities.", image: "/photos/events/annual-day-celebration.jpg", status: "Upcoming" },
@@ -18,6 +20,21 @@ const events = [
 
 const Events = () => {
   const [selectedEvent, setSelectedEvent] = useState<number | null>(null);
+  const [studioPosts, setStudioPosts] = useState<CelebrationPostRecord[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublishedCelebrations({ eventsOnly: true })
+      .then((rows) => {
+        if (active) setStudioPosts(rows);
+      })
+      .catch(() => {
+        // Keep static events visible even if live announcements fail to load
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const openEvent = (index: number) => setSelectedEvent(index);
   const closeEvent = () => setSelectedEvent(null);
@@ -35,6 +52,56 @@ const Events = () => {
 
       <section className="section-padding bg-background">
         <div className="container-custom">
+          {studioPosts.length > 0 && (
+            <div className="mb-12 space-y-5">
+              <h2 className="font-serif text-3xl font-bold text-primary">Latest Celebration Announcements</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {studioPosts.map((post) => {
+                  const theme = getThemeById(post.theme_id);
+                  return (
+                    <article
+                      key={post.id}
+                      className="rounded-2xl p-6 shadow-lg border-2 flex flex-col justify-between gap-4"
+                      style={{
+                        background: `linear-gradient(135deg, ${theme.bgStart}, ${theme.bgEnd})`,
+                        borderColor: theme.border,
+                        color: theme.textPrimary,
+                      }}
+                    >
+                      <div className="space-y-2">
+                        <span
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide"
+                          style={{ backgroundColor: theme.pillBg, color: theme.pillText }}
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          {post.subtitle || "School Celebration"}
+                        </span>
+                        <h3 className="font-serif text-2xl font-bold">{post.title}</h3>
+                        <p className="text-sm opacity-90 leading-relaxed">{post.greeting}</p>
+                      </div>
+                      <div className="flex flex-wrap gap-4 text-xs opacity-90 pt-2 border-t border-white/20">
+                        {post.event_date && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5" /> {post.event_date}
+                          </span>
+                        )}
+                        {post.event_time && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <Clock className="w-3.5 h-3.5" /> {post.event_time}
+                          </span>
+                        )}
+                        {post.location && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5" /> {post.location}
+                          </span>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <h2 className="font-serif text-3xl font-bold text-primary mb-8">School Celebrations & Activities</h2>
           <div className="space-y-8">
             {events.map((event, index) => (

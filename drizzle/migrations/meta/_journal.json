@@ -29,6 +29,13 @@
       "when": 1795628055813,
       "tag": "0003_secure_kindle_library_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796118160531,
+      "tag": "0004_create_celebration_posts",
+      "breakpoints": true
     }
   ]
 }

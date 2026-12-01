@@ -29,6 +29,7 @@ const pages: Record<string, [string, string]> = {
   "/question-paper": ["Question Paper Maker", "Prepare classroom question papers and answer keys with Nethaji Vidhyalayam's Question Paper Maker."],
   "/kindle-reader": ["Kindle Reader & School Library", "Open books and worksheets from the school library and read or listen with Nethaji Vidhyalayam's Kindle Reader."],
   "/kindle-admin": ["School Library Administration", "Staff administration for the Nethaji Vidhyalayam school library."],
+  "/celebration-studio": ["Celebration & Banner Studio", "Design branded school festival banners, bilingual captions, and website announcements at Nethaji Vidhyalayam."],
   "/feedesk": ["School Fee Desk", "Access the school fee desk at Nethaji Vidhyalayam."],
 };
 
