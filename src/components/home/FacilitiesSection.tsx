@@ -47,10 +47,14 @@ const FacilitiesSection = () => {
 
         {/* Stats Bar */}
         <div className="bg-primary text-primary-foreground rounded-2xl p-6 mb-12">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* On mobile the block is only as wide as the longest label so every
+              icon shares one vertical line; on desktop the three columns stay centered. */}
+          <div className="mx-auto grid w-fit max-w-full grid-cols-1 gap-3 md:w-full md:grid-cols-3 md:gap-6">
             {features.map((feature, i) => (
-              <div key={feature.label} className="flex items-center justify-center gap-3">
-                <DuotoneIcon icon={feature.icon} tone={toneAt(i)} size="sm" />
+              <div key={feature.label} className="flex items-center gap-3 md:justify-center">
+                <span className="flex w-12 shrink-0 items-center justify-center">
+                  <DuotoneIcon icon={feature.icon} tone={toneAt(i)} size="sm" />
+                </span>
                 <span className="font-medium">{feature.label}</span>
               </div>
             ))}
