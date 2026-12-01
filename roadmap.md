@@ -1,7 +1,8 @@
 # Approved SEO corrections
 # Official social profiles
 - [x] Mark Facebook and YouTube as pending in website links and exclude unconfirmed destinations from search schema.
-- [ ] Activate Facebook and YouTube links and schema after the owner provides the exact official URLs.
+- [x] Activate the confirmed Facebook page URL in website links and search schema.
+- [ ] Activate the YouTube link and schema after the owner provides the exact official URL.
 
 - [x] Correct school identity, heading hierarchy and image descriptions.
 - [x] Add self-referencing page titles, descriptions, canonical and social URLs; test public pages and blogs, including generated Hostinger HTML heads.

@@ -13,7 +13,7 @@ const XIcon = ({ className }: { className?: string }) => (
 const socials = [
   {
     icon: Facebook,
-    href: null, // FACEBOOK_PROFILE_URL: awaiting official URL.
+    href: "https://www.facebook.com/nethajividhyalayam2002",
     label: "Facebook",
     bg: "bg-[#1877F2]",
     activeShadow: "shadow-[0_0_20px_rgba(24,119,242,0.5)]",
