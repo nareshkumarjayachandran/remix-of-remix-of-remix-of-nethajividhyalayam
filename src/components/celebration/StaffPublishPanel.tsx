@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Eye, EyeOff, Globe, Loader2, Lock, LogOut, Trash2 } from "lucide-react";
+import { Eye, EyeOff, Globe, Facebook, Instagram, Loader2, Lock, LogOut, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { fetchSocialDeliveries, sendCelebrationSocial, socialCaption, socialPostingConfigured, validateSocialSelection, type SocialDelivery, type SocialLanguage, type SocialPlatform } from "@/lib/celebrationSocial";
 import {
   createCelebrationPost,
   deleteCelebrationPost,
@@ -34,21 +37,30 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
   const [posts, setPosts] = useState<CelebrationPostRecord[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
 
+  const [autoPost, setAutoPost] = useState(false);
+  const [facebook, setFacebook] = useState(true);
+  const [instagram, setInstagram] = useState(true);
+  const [socialLanguage, setSocialLanguage] = useState<SocialLanguage>("bilingual");
+  const [connectionStatus, setConnectionStatus] = useState("Checking connection...");
+  const [deliveries, setDeliveries] = useState<SocialDelivery[]>([]);
+  const [publishStatus, setPublishStatus] = useState("");
+  const platforms: SocialPlatform[] = [...(facebook ? ["facebook" as const] : []), ...(instagram ? ["instagram" as const] : [])];
+
   const isStaff = role === "admin" || role === "staff";
 
   const loadRole = useCallback(async (userId: string) => {
     const { data } = await supabase
       .from("user_roles")
       .select("role")
-      .eq("user_id", userId)
-      .maybeSingle();
-    setRole(data?.role ?? null);
+      .eq("user_id", userId);
+    setRole(data?.some(r => r.role === "admin") ? "admin" : data?.some(r => r.role === "staff") ? "staff" : null);
   }, []);
 
   const loadPosts = useCallback(async () => {
     setLoadingPosts(true);
     try {
       setPosts(await fetchAllCelebrationsForStaff());
+      setDeliveries(await fetchSocialDeliveries());
     } catch {
       toast({ title: "Could not load published posts", variant: "destructive" });
     } finally {
@@ -86,7 +98,10 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
   }, [loadRole]);
 
   useEffect(() => {
-    if (isStaff) void loadPosts();
+    if (isStaff) {
+      void loadPosts();
+      void socialPostingConfigured().then(ready => setConnectionStatus(ready ? "Webhook connected" : "Webhook setup required")).catch(() => setConnectionStatus("Connection check unavailable"));
+    }
   }, [isStaff, loadPosts]);
 
   const handleSignIn = async (e: React.FormEvent) => {
@@ -114,9 +129,18 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
       toast({ title: "Select a page", description: "Choose Homepage, Events Page, or both.", variant: "destructive" });
       return;
     }
+    if (autoPost) {
+      const socialError = validateSocialSelection(platforms, socialCaption(draft.captionEn, draft.captionTa, socialLanguage));
+      if (socialError) {
+        toast({ title: "Check social post", description: socialError, variant: "destructive" });
+        return;
+      }
+    }
     setPublishing(true);
+    setPublishStatus("");
     try {
-      await createCelebrationPost({
+      if (autoPost && !(await socialPostingConfigured())) throw new Error("Connect your Make.com webhook first, or turn off Social Media Auto-Post.");
+      const post = await createCelebrationPost({
         title: draft.title.trim(),
         subtitle: draft.subtitle.trim(),
         greeting: draft.greeting.trim(),
@@ -132,6 +156,18 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
         created_by: user.id,
       });
       toast({ title: "Published to school website!", description: "Your celebration banner is now live." });
+      if (autoPost) {
+        setPublishStatus("Website published • Preparing social banner...");
+        try {
+          const delivery = await sendCelebrationSocial(post.id, user.id, draft, platforms, socialLanguage);
+          setPublishStatus(`Website published • ${delivery.message}`);
+          toast({ title: delivery.status === "accepted" ? "Sent to social automation" : "Check social delivery", description: delivery.message, variant: delivery.status === "accepted" ? "default" : "destructive" });
+        } catch (err) {
+          const message = err instanceof Error ? err.message : "Social posting unavailable.";
+          setPublishStatus(`Website published • ${message} Check Make.com before posting again.`);
+          toast({ title: "Website published; social delivery needs attention", description: message, variant: "destructive" });
+        }
+      } else setPublishStatus("Published to school website.");
       await loadPosts();
     } catch (err) {
       toast({
@@ -170,7 +206,7 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
         <div>
           <h2 className="font-serif text-xl font-bold text-primary flex items-center gap-2">
             <Globe className="w-5 h-5 text-accent" />
-            Publish to School Website
+            Publish to Website &amp; Social Media
           </h2>
           <p className="text-sm text-muted-foreground">
             Post this celebration directly to your Homepage announcement banner and Events page.
@@ -208,6 +244,30 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
         </p>
       ) : (
         <div className="space-y-5">
+          <div className="space-y-4 border-y border-border py-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <Label htmlFor="social-auto-post" className="font-semibold">Social Media Auto-Post</Label>
+                <p className="text-xs text-muted-foreground mt-1" role="status">{connectionStatus}</p>
+              </div>
+              <Switch id="social-auto-post" checked={autoPost} disabled={publishing} onCheckedChange={setAutoPost} />
+            </div>
+            {autoPost && <div className="space-y-3">
+              <div className="flex flex-wrap gap-5">
+                <label className="flex items-center gap-2 text-sm"><Checkbox aria-label="Post to Facebook" checked={facebook} disabled={publishing} onCheckedChange={v => setFacebook(v === true)} /><Facebook className="w-4 h-4" />Facebook</label>
+                <label className="flex items-center gap-2 text-sm"><Checkbox aria-label="Post to Instagram" checked={instagram} disabled={publishing} onCheckedChange={v => setInstagram(v === true)} /><Instagram className="w-4 h-4" />Instagram</label>
+              </div>
+              <div className="max-w-sm space-y-1.5">
+                <Label htmlFor="social-caption-language">Social Caption Language</Label>
+                <Select value={socialLanguage} disabled={publishing} onValueChange={v => setSocialLanguage(v as SocialLanguage)}>
+                  <SelectTrigger id="social-caption-language"><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value="bilingual">English + Tamil</SelectItem><SelectItem value="en">English</SelectItem><SelectItem value="ta">Tamil</SelectItem></SelectContent>
+                </Select>
+              </div>
+              <p className="text-xs text-muted-foreground">Facebook &amp; Instagram feed • Square banner • {[...socialCaption(draft.captionEn, draft.captionTa, socialLanguage)].length} caption characters</p>
+              <p className="text-xs text-muted-foreground">Automation acceptance is not publication confirmation. Social posts remain online if you hide or delete the website announcement.</p>
+            </div>}
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-4 bg-muted/40 p-4 rounded-xl">
             <div className="flex flex-wrap items-center gap-6">
               <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
@@ -219,12 +279,13 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
                 Show on Events Page
               </label>
             </div>
-            <Button onClick={() => void handlePublish()} disabled={publishing}>
+            <Button className="h-auto min-h-10 whitespace-normal" onClick={() => void handlePublish()} disabled={publishing}>
               {publishing ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <Globe className="w-4 h-4 mr-1.5" />}
-              Publish Celebration
+              {autoPost ? "Publish to Website & Social Media" : "Publish Celebration"}
             </Button>
           </div>
 
+          {publishStatus && <p role="status" className="text-sm text-foreground break-words border-l-2 border-primary pl-3">{publishStatus}</p>}
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-foreground">Website Celebrations ({posts.length})</h3>
             {loadingPosts ? (
@@ -235,13 +296,14 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
               <div className="divide-y divide-border border border-border rounded-xl overflow-hidden">
                 {posts.map((post) => (
                   <div key={post.id} className="flex flex-wrap items-center justify-between gap-3 p-3 bg-background">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="font-semibold text-sm text-foreground truncate">{post.title}</p>
                       <p className="text-xs text-muted-foreground">
                         {post.event_date || "School Announcement"} • {post.is_published ? "Live" : "Hidden"}
                         {post.show_on_home ? " • Home" : ""}
                         {post.show_on_events ? " • Events" : ""}
                       </p>
+                      {deliveries.filter(d => d.post_id === post.id).map(d => <p key={d.id} className="text-xs text-muted-foreground mt-1 break-words">Social: {d.status === "accepted" ? "Accepted by automation" : d.status === "sending" ? "Sending / awaiting confirmation" : d.status} • {d.message || "Check Make.com for final publication."}</p>)}
                     </div>
                     <div className="flex items-center gap-2">
                       <Button variant="outline" size="sm" onClick={() => void handleToggle(post)}>

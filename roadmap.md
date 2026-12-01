@@ -1,4 +1,9 @@
 # Approved SEO corrections
+# Celebration social auto-posting
+- [x] Add private banner storage, staff-only webhook dispatch, and Facebook/Instagram selection with delivery tracking.
+- [x] Verify signed-in website publishing, banner upload/read/delete, rejected invalid requests, and mobile controls; remove the temporary announcement.
+- [ ] Confirm actual Facebook/Instagram publication after the owner connects and enables the Make.com scenario with platform filters; no live social test was sent.
+
 # Official social profiles
 - [x] Mark Facebook and YouTube as pending in website links and exclude unconfirmed destinations from search schema.
 - [x] Activate the confirmed Facebook page URL in website links and search schema.

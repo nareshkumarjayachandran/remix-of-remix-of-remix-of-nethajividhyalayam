@@ -1,0 +1,46 @@
+import { FunctionsHttpError } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { renderCelebrationBanner } from "./celebrationCanvas";
+import type { CelebrationDraft } from "./celebrationPresets";
+export { socialCaption, validateSocialSelection } from "../../supabase/functions/_shared/celebrationSocial";
+import type { SocialLanguage, SocialPlatform } from "../../supabase/functions/_shared/celebrationSocial";
+export type { SocialLanguage, SocialPlatform };
+
+export interface SocialDelivery { id: string; post_id?: string; status: string; message: string; }
+
+async function invoke(body: object) {
+  const { data, error } = await supabase.functions.invoke("publish-celebration-webhook", { body });
+  if (error) {
+    if (error instanceof FunctionsHttpError) {
+      const details = await error.context.json().catch(() => null);
+      throw new Error(details?.error ?? "Social posting unavailable.");
+    }
+    throw error;
+  }
+  return data;
+}
+
+export async function socialPostingConfigured(): Promise<boolean> {
+  const data = await invoke({ action: "status" });
+  return data?.configured === true;
+}
+
+export async function fetchSocialDeliveries(): Promise<SocialDelivery[]> {
+  const { data, error } = await supabase.from("celebration_social_deliveries").select("id,post_id,status,message");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function sendCelebrationSocial(postId: string, userId: string, draft: CelebrationDraft, platforms: SocialPlatform[], language: SocialLanguage): Promise<SocialDelivery> {
+  // Feed posts use a square JPEG regardless of the downloadable banner format.
+  const canvas = document.createElement("canvas");
+  await document.fonts.ready;
+  await renderCelebrationBanner(canvas, draft, "square");
+  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error("Could not export banner.")), "image/jpeg", 0.94));
+  const path = `${userId}/${postId}/banner.jpg`;
+  const { error } = await supabase.storage.from("celebration-banners").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+  if (error) throw error;
+  const data = await invoke({ action: "send", postId, platforms, language });
+  if (!data?.delivery) throw new Error("Delivery status unavailable. Check Make.com before posting again.");
+  return data.delivery;
+}

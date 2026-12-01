@@ -173,6 +173,54 @@ export type Database = {
         }
         Relationships: []
       }
+      celebration_social_deliveries: {
+        Row: {
+          created_at: string
+          id: string
+          image_path: string
+          language: string
+          message: string
+          platforms: string[]
+          post_id: string
+          requested_by: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          image_path: string
+          language: string
+          message?: string
+          platforms: string[]
+          post_id: string
+          requested_by: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_path?: string
+          language?: string
+          message?: string
+          platforms?: string[]
+          post_id?: string
+          requested_by?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "celebration_social_deliveries_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "celebration_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fee_payments: {
         Row: {
           academic_year: string | null
