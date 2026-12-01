@@ -23,7 +23,7 @@ const Footer = () => {
     { icon: Facebook, href: "https://www.facebook.com/nethajividhyalayam2002", label: "Facebook" },
     { icon: Instagram, href: "https://www.instagram.com/nethajividhyalayam", label: "Instagram" },
     { icon: Twitter, href: "https://x.com/nethajividhya", label: "X" },
-    { icon: Youtube, href: null, label: "YouTube" }, // YOUTUBE_PROFILE_URL: awaiting official URL.
+    { icon: Youtube, href: "https://www.youtube.com/@nethajividhyalayam", label: "YouTube" },
   ];
 
   return (

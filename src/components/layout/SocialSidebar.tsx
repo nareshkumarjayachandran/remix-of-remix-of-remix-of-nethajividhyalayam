@@ -29,7 +29,7 @@ const socials = [
   },
   {
     icon: Youtube,
-    href: null, // YOUTUBE_PROFILE_URL: awaiting official URL.
+    href: "https://www.youtube.com/@nethajividhyalayam",
     label: "YouTube",
     bg: "bg-[#FF0000]",
     activeShadow: "shadow-[0_0_20px_rgba(255,0,0,0.4)]",
