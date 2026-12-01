@@ -21,7 +21,7 @@ const Footer = () => {
 
   const socialLinks = [
     { icon: Facebook, href: "https://www.facebook.com/nethajividhyalayam2002", label: "Facebook" },
-    { icon: Instagram, href: "https://www.instagram.com/nethajividhyalayam", label: "Instagram" },
+    { icon: Instagram, href: "https://www.instagram.com/nethajividhyalayam2002", label: "Instagram" },
     { icon: Twitter, href: "https://x.com/nethajividhya", label: "X" },
     { icon: Youtube, href: "https://www.youtube.com/@nethajividhyalayam", label: "YouTube" },
   ];
