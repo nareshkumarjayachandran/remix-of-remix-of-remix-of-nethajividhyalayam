@@ -1,6 +1,39 @@
 export type SocialPlatform = "facebook" | "instagram";
 export type SocialLanguage = "en" | "ta" | "bilingual";
 
+export interface DirectMetaConfig {
+  token: string;
+  facebookPageId: string;
+  instagramAccountId: string;
+  facebookReady: boolean;
+  instagramReady: boolean;
+  anyReady: boolean;
+}
+
+export function isValidMetaNumericId(value: string): boolean {
+  return /^[0-9]{5,30}$/.test(value.trim());
+}
+
+export function resolveDirectMetaConfig(env: { token?: string; facebookPageId?: string; instagramAccountId?: string }): DirectMetaConfig {
+  const token = (env.token ?? "").trim();
+  const facebookPageId = (env.facebookPageId ?? "").trim();
+  const instagramAccountId = (env.instagramAccountId ?? "").trim();
+  const hasToken = token.length >= 20 && !/\s/.test(token);
+  const facebookReady = hasToken && isValidMetaNumericId(facebookPageId);
+  const instagramReady = hasToken && isValidMetaNumericId(instagramAccountId);
+  return { token, facebookPageId, instagramAccountId, facebookReady, instagramReady, anyReady: facebookReady || instagramReady };
+}
+
+export function buildMetaErrorSummary(status: number, rawBody: string): string {
+  try {
+    const parsed = JSON.parse(rawBody) as { error?: { message?: unknown; code?: unknown } };
+    const msg = typeof parsed?.error?.message === "string" ? parsed.error.message.replace(/https?:\/\/\S+/gi, "[url]").trim() : "";
+    const code = typeof parsed?.error?.code === "number" ? ` (code ${parsed.error.code})` : "";
+    if (msg) return `${msg.slice(0, 160)}${code}`;
+  } catch { /* fall through */ }
+  return `Meta API returned HTTP ${status}`;
+}
+
 export function isAllowedCelebrationWebhook(value: string): boolean {
   try {
     const url = new URL(value);

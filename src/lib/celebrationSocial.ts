@@ -7,6 +7,7 @@ import type { SocialLanguage, SocialPlatform } from "../../supabase/functions/_s
 export type { SocialLanguage, SocialPlatform };
 
 export interface SocialDelivery { id: string; post_id?: string; status: string; message: string; }
+export interface SocialPostingStatus { configured: boolean; facebookReady: boolean; instagramReady: boolean; }
 
 async function invoke(body: object) {
   const { data, error } = await supabase.functions.invoke("publish-celebration-webhook", { body });
@@ -20,9 +21,17 @@ async function invoke(body: object) {
   return data;
 }
 
-export async function socialPostingConfigured(): Promise<boolean> {
+export async function socialPostingStatus(): Promise<SocialPostingStatus> {
   const data = await invoke({ action: "status" });
-  return data?.configured === true;
+  return {
+    configured: data?.configured === true,
+    facebookReady: data?.platforms?.facebook === true,
+    instagramReady: data?.platforms?.instagram === true,
+  };
+}
+
+export async function socialPostingConfigured(): Promise<boolean> {
+  return (await socialPostingStatus()).configured;
 }
 
 export async function fetchSocialDeliveries(): Promise<SocialDelivery[]> {
@@ -41,6 +50,6 @@ export async function sendCelebrationSocial(postId: string, userId: string, draf
   const { error } = await supabase.storage.from("celebration-banners").upload(path, blob, { contentType: "image/jpeg", upsert: false });
   if (error) throw error;
   const data = await invoke({ action: "send", postId, platforms, language });
-  if (!data?.delivery) throw new Error("Delivery status unavailable. Check Make.com before posting again.");
+  if (!data?.delivery) throw new Error("Publication status unavailable. Check Facebook/Instagram before posting again.");
   return data.delivery;
 }

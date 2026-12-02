@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fetchSocialDeliveries, sendCelebrationSocial, socialCaption, socialPostingConfigured, validateSocialSelection, type SocialDelivery, type SocialLanguage, type SocialPlatform } from "@/lib/celebrationSocial";
+import { fetchSocialDeliveries, sendCelebrationSocial, socialCaption, socialPostingStatus, validateSocialSelection, type SocialDelivery, type SocialLanguage, type SocialPlatform, type SocialPostingStatus } from "@/lib/celebrationSocial";
 import {
   createCelebrationPost,
   deleteCelebrationPost,
@@ -42,6 +42,7 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
   const [instagram, setInstagram] = useState(true);
   const [socialLanguage, setSocialLanguage] = useState<SocialLanguage>("bilingual");
   const [connectionStatus, setConnectionStatus] = useState("Checking connection...");
+  const [socialReady, setSocialReady] = useState<SocialPostingStatus>({ configured: false, facebookReady: false, instagramReady: false });
   const [deliveries, setDeliveries] = useState<SocialDelivery[]>([]);
   const [publishStatus, setPublishStatus] = useState("");
   const platforms: SocialPlatform[] = [...(facebook ? ["facebook" as const] : []), ...(instagram ? ["instagram" as const] : [])];
@@ -100,7 +101,15 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
   useEffect(() => {
     if (isStaff) {
       void loadPosts();
-      void socialPostingConfigured().then(ready => setConnectionStatus(ready ? "Webhook connected" : "Webhook setup required")).catch(() => setConnectionStatus("Connection check unavailable"));
+      void socialPostingStatus()
+        .then(status => {
+          setSocialReady(status);
+          if (status.facebookReady && status.instagramReady) setConnectionStatus("Direct Meta API connected (Facebook & Instagram)");
+          else if (status.facebookReady) setConnectionStatus("Direct Meta API connected (Facebook only)");
+          else if (status.instagramReady) setConnectionStatus("Direct Meta API connected (Instagram only)");
+          else setConnectionStatus("Meta API setup required");
+        })
+        .catch(() => setConnectionStatus("Connection check unavailable"));
     }
   }, [isStaff, loadPosts]);
 
@@ -139,7 +148,13 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
     setPublishing(true);
     setPublishStatus("");
     try {
-      if (autoPost && !(await socialPostingConfigured())) throw new Error("Connect your Make.com webhook first, or turn off Social Media Auto-Post.");
+      if (autoPost) {
+        const status = await socialPostingStatus();
+        setSocialReady(status);
+        if (!status.configured) throw new Error("Add your Meta Page Access Token and Page/Instagram IDs first, or turn off Social Media Auto-Post.");
+        if (platforms.includes("facebook") && !status.facebookReady) throw new Error("Facebook Page ID is not configured yet. Uncheck Facebook or add the ID.");
+        if (platforms.includes("instagram") && !status.instagramReady) throw new Error("Instagram Business Account ID is not configured yet. Uncheck Instagram or add the ID.");
+      }
       const post = await createCelebrationPost({
         title: draft.title.trim(),
         subtitle: draft.subtitle.trim(),
@@ -157,14 +172,15 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
       });
       toast({ title: "Published to school website!", description: "Your celebration banner is now live." });
       if (autoPost) {
-        setPublishStatus("Website published • Preparing social banner...");
+        setPublishStatus("Website published • Publishing directly to social media...");
         try {
           const delivery = await sendCelebrationSocial(post.id, user.id, draft, platforms, socialLanguage);
           setPublishStatus(`Website published • ${delivery.message}`);
-          toast({ title: delivery.status === "accepted" ? "Sent to social automation" : "Check social delivery", description: delivery.message, variant: delivery.status === "accepted" ? "default" : "destructive" });
+          const ok = delivery.status === "published";
+          toast({ title: ok ? "Published to social media" : "Check social publication", description: delivery.message, variant: ok ? "default" : "destructive" });
         } catch (err) {
           const message = err instanceof Error ? err.message : "Social posting unavailable.";
-          setPublishStatus(`Website published • ${message} Check Make.com before posting again.`);
+          setPublishStatus(`Website published • ${message}`);
           toast({ title: "Website published; social delivery needs attention", description: message, variant: "destructive" });
         }
       } else setPublishStatus("Published to school website.");
@@ -265,7 +281,10 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
                 </Select>
               </div>
               <p className="text-xs text-muted-foreground">Facebook &amp; Instagram feed • Square banner • {[...socialCaption(draft.captionEn, draft.captionTa, socialLanguage)].length} caption characters</p>
-              <p className="text-xs text-muted-foreground">Automation acceptance is not publication confirmation. Social posts remain online if you hide or delete the website announcement.</p>
+              <p className="text-xs text-muted-foreground">
+                {socialReady.configured ? "Posts directly through Meta Graph API. " : ""}
+                Social posts remain online if you hide or delete the website announcement.
+              </p>
             </div>}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4 bg-muted/40 p-4 rounded-xl">
@@ -303,7 +322,7 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
                         {post.show_on_home ? " • Home" : ""}
                         {post.show_on_events ? " • Events" : ""}
                       </p>
-                      {deliveries.filter(d => d.post_id === post.id).map(d => <p key={d.id} className="text-xs text-muted-foreground mt-1 break-words">Social: {d.status === "accepted" ? "Accepted by automation" : d.status === "sending" ? "Sending / awaiting confirmation" : d.status} • {d.message || "Check Make.com for final publication."}</p>)}
+                      {deliveries.filter(d => d.post_id === post.id).map(d => <p key={d.id} className="text-xs text-muted-foreground mt-1 break-words">Social: {d.status === "published" ? "Published" : d.status === "partial" ? "Partially published" : d.status === "accepted" ? "Accepted" : d.status === "sending" ? "Publishing" : d.status} • {d.message || "Check Facebook/Instagram."}</p>)}
                     </div>
                     <div className="flex items-center gap-2">
                       <Button variant="outline" size="sm" onClick={() => void handleToggle(post)}>
