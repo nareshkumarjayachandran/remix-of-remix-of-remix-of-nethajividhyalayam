@@ -6,6 +6,12 @@ import OfflineBanner from "@/components/ui/OfflineBanner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { offlineDb } from "@/lib/offlineDb";
@@ -44,6 +50,10 @@ import {
   type BookletSlice,
   type WorksheetLayout,
 } from "@/lib/worksheetLayout";
+import {
+  buildWhatsAppTextUrl,
+  shareWorksheetPdfToWhatsApp,
+} from "@/lib/worksheetShare";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -671,6 +681,7 @@ export default function WorksheetMaker() {
   // Always derive the displayed worksheet from worksheetSets when available
   const displayedWorksheet = worksheetSets.length > 0 ? worksheetSets[activeSetIndex] ?? null : worksheet;
   const [loading, setLoading] = useState(false);
+  const [sharingPdf, setSharingPdf] = useState(false);
   const [loadingSetIndex, setLoadingSetIndex] = useState<number | null>(null);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [showAnswers, setShowAnswers] = useState(false);
@@ -895,12 +906,42 @@ export default function WorksheetMaker() {
     }, 300);
   };
 
-  const handleShareWhatsApp = () => {
+  const handleShareWhatsAppText = () => {
     if (!displayedWorksheet) return;
-    const pageUrl = window.location.href;
-    const message = `📚 *NethajiVidhyalayam Worksheet Maker*\n\n✏️ *${displayedWorksheet.title}*\n🎓 Grade: ${displayedWorksheet.grade} | Subject: ${displayedWorksheet.subject} | ${formData.term}\n\nGenerate your own worksheets here:\n${pageUrl}`;
-    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    const whatsappUrl = buildWhatsAppTextUrl(displayedWorksheet, {
+      term: formData.term,
+      includeAnswers: showAnswers,
+      layout,
+    });
     window.open(whatsappUrl, "_blank");
+  };
+
+  const handleShareWhatsAppPdf = async () => {
+    if (!displayedWorksheet || sharingPdf) return;
+    setSharingPdf(true);
+    try {
+      const { result, fileName } = await shareWorksheetPdfToWhatsApp(displayedWorksheet, {
+        term: formData.term,
+        includeAnswers: showAnswers,
+        layout,
+      });
+      if (result === "downloaded") {
+        toast({
+          title: "PDF ready for WhatsApp",
+          description: `Downloaded ${fileName}. Attach it in the WhatsApp chat that opened.`,
+        });
+      } else if (result === "shared") {
+        toast({ title: "Worksheet PDF shared!" });
+      }
+    } catch {
+      toast({
+        title: "Could not prepare worksheet PDF",
+        description: "Please try Share Full Worksheet Text or Save as PDF instead.",
+        variant: "destructive",
+      });
+    } finally {
+      setSharingPdf(false);
+    }
   };
 
   const handleDownloadWord = () => {
@@ -2325,14 +2366,49 @@ export default function WorksheetMaker() {
               <Button onClick={generate} variant="outline" className="gap-2 border-gray-300">
                 <RefreshCw className="h-4 w-4" /> Regenerate
               </Button>
-              {/* WhatsApp Share */}
-              <Button
-                onClick={handleShareWhatsApp}
-                className="gap-2 bg-green-500 hover:bg-green-600 text-white"
-              >
-                <Share2 className="h-4 w-4" />
-                <span className="hidden sm:inline">Share on</span> WhatsApp
-              </Button>
+              {/* WhatsApp Share dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    disabled={sharingPdf}
+                    className="gap-2 bg-green-500 hover:bg-green-600 text-white"
+                  >
+                    {sharingPdf ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Share2 className="h-4 w-4" />
+                    )}
+                    <span className="hidden sm:inline">Share on</span> WhatsApp
+                    <ChevronDown className="h-4 w-4 ml-0.5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" collisionPadding={12} className="w-64 sm:w-72">
+                  <DropdownMenuItem
+                    onClick={handleShareWhatsAppText}
+                    className="flex items-start gap-2.5 py-2.5 cursor-pointer"
+                  >
+                    <FileText className="h-4 w-4 mt-0.5 shrink-0 text-green-600" />
+                    <div className="flex flex-col">
+                      <span className="font-medium text-sm">Full Worksheet Text</span>
+                      <span className="text-xs text-muted-foreground">
+                        Send all questions formatted directly in WhatsApp
+                      </span>
+                    </div>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={handleShareWhatsAppPdf}
+                    className="flex items-start gap-2.5 py-2.5 cursor-pointer"
+                  >
+                    <Download className="h-4 w-4 mt-0.5 shrink-0 text-green-600" />
+                    <div className="flex flex-col">
+                      <span className="font-medium text-sm">Printable PDF Document</span>
+                      <span className="text-xs text-muted-foreground">
+                        Share the styled worksheet as a PDF file
+                      </span>
+                    </div>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               {/* Direct download buttons */}
               <Button onClick={handlePrint} className="gap-2 bg-sky-600 hover:bg-sky-700 text-white">
                 <Download className="h-4 w-4" /> Save as PDF
