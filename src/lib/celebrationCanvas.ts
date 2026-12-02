@@ -21,6 +21,43 @@ function loadSchoolEmblem(): Promise<HTMLImageElement | null> {
   return emblemImagePromise;
 }
 
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    if (!src.startsWith("data:") && !src.startsWith("blob:")) {
+      img.crossOrigin = "anonymous";
+    }
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function drawImageCover(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  const imgRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
+  const boxRatio = w / Math.max(1, h);
+  let sx = 0;
+  let sy = 0;
+  let sw = img.naturalWidth;
+  let sh = img.naturalHeight;
+
+  if (imgRatio > boxRatio) {
+    sw = img.naturalHeight * boxRatio;
+    sx = (img.naturalWidth - sw) / 2;
+  } else {
+    sh = img.naturalWidth / boxRatio;
+    sy = (img.naturalHeight - sh) / 2;
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+}
+
 function wrapText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -72,7 +109,7 @@ export async function renderCelebrationBanner(
   canvas: HTMLCanvasElement,
   draft: Pick<
     CelebrationDraft,
-    "themeId" | "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location"
+    "themeId" | "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location" | "backgroundImageUrl"
   >,
   formatId: BannerFormatId,
 ): Promise<void> {
@@ -86,6 +123,15 @@ export async function renderCelebrationBanner(
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+
+  const photoUrl = draft.backgroundImageUrl?.trim();
+  if (photoUrl) {
+    const bgPhoto = await loadImage(photoUrl);
+    if (bgPhoto) {
+      await renderPhotoPosterLayout(ctx, bgPhoto, draft, theme, width, height, isStory, isLandscape);
+      return;
+    }
+  }
 
   // Background gradient
   const grad = ctx.createLinearGradient(0, 0, width, height);
@@ -229,10 +275,140 @@ export async function renderCelebrationBanner(
   ctx.fillText(SCHOOL_BRAND.address, centerX, footerY + 28, width - 140);
 }
 
+async function renderPhotoPosterLayout(
+  ctx: CanvasRenderingContext2D,
+  bgPhoto: HTMLImageElement,
+  draft: Pick<CelebrationDraft, "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location">,
+  theme: ReturnType<typeof getThemeById>,
+  width: number,
+  height: number,
+  isStory: boolean,
+  isLandscape: boolean,
+) {
+  const centerX = width / 2;
+  const footerHeight = isStory ? 210 : isLandscape ? 124 : 146;
+
+  // Full-bleed photo behind the poster
+  drawImageCover(ctx, bgPhoto, 0, 0, width, height - footerHeight + 36);
+
+  // Top dark-to-clear gradient scrim so emblem & headline pop like Instagram posters
+  const topScrim = ctx.createLinearGradient(0, 0, 0, height * (isStory ? 0.38 : 0.44));
+  topScrim.addColorStop(0, "rgba(12, 20, 36, 0.84)");
+  topScrim.addColorStop(0.62, "rgba(12, 20, 36, 0.48)");
+  topScrim.addColorStop(1, "rgba(12, 20, 36, 0)");
+  ctx.fillStyle = topScrim;
+  ctx.fillRect(0, 0, width, height * (isStory ? 0.38 : 0.44));
+
+  // Bottom transition scrim above the solid branded footer strip
+  const bottomScrimTop = height - footerHeight - (isStory ? 220 : isLandscape ? 120 : 155);
+  const bottomScrim = ctx.createLinearGradient(0, bottomScrimTop, 0, height - footerHeight);
+  bottomScrim.addColorStop(0, "rgba(12, 20, 36, 0)");
+  bottomScrim.addColorStop(1, "rgba(12, 20, 36, 0.82)");
+  ctx.fillStyle = bottomScrim;
+  ctx.fillRect(0, bottomScrimTop, width, height - footerHeight - bottomScrimTop);
+
+  // Subtle inner framing line
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+  ctx.lineWidth = 2;
+  drawRoundedRect(ctx, 20, 20, width - 40, height - 40, 18);
+  ctx.stroke();
+
+  // Top School Emblem badge (centered)
+  const emblem = await loadSchoolEmblem();
+  const emblemSize = isStory ? 132 : isLandscape ? 88 : 104;
+  const emblemY = isStory ? 56 : isLandscape ? 30 : 38;
+  if (emblem) {
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.45)";
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(centerX, emblemY + emblemSize / 2, emblemSize / 2 + 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(centerX, emblemY + emblemSize / 2, emblemSize / 2, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(emblem, centerX - emblemSize / 2, emblemY, emblemSize, emblemSize);
+    ctx.restore();
+  }
+
+  // High-impact display headline
+  ctx.textAlign = "center";
+  const titleFontSize = isStory ? 84 : isLandscape ? 62 : 70;
+  ctx.font = `800 ${titleFontSize}px Georgia, "Times New Roman", serif`;
+  const titleLines = wrapText(ctx, (draft.title || "School Celebration").toUpperCase(), width - 120, 2);
+  let cursorY = emblemY + emblemSize + (isStory ? 96 : isLandscape ? 64 : 74);
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 4;
+  titleLines.forEach((line, idx) => {
+    ctx.fillStyle = idx === 0 ? "#ffffff" : theme.accent;
+    ctx.fillText(line, centerX, cursorY, width - 100);
+    cursorY += titleFontSize * 1.1;
+  });
+  ctx.restore();
+
+  // Subtitle accent pill
+  if (draft.subtitle.trim()) {
+    const subFont = isStory ? 28 : isLandscape ? 21 : 24;
+    ctx.font = `700 ${subFont}px system-ui, -apple-system, sans-serif`;
+    const textW = Math.min(ctx.measureText(draft.subtitle.trim()).width + 52, width - 120);
+    const pillH = subFont + 22;
+    const pillY = cursorY - (isLandscape ? 26 : 22);
+    ctx.fillStyle = theme.pillBg;
+    drawRoundedRect(ctx, centerX - textW / 2, pillY, textW, pillH, pillH / 2);
+    ctx.fill();
+    ctx.fillStyle = theme.pillText;
+    ctx.fillText(draft.subtitle.trim(), centerX, pillY + pillH * 0.68, width - 150);
+  }
+
+  // Short greeting line above the footer strip
+  const greetFont = isStory ? 30 : isLandscape ? 21 : 24;
+  ctx.font = `600 ${greetFont}px system-ui, -apple-system, sans-serif`;
+  const greetLines = wrapText(ctx, draft.greeting, width - 130, 2);
+  let greetY = height - footerHeight - (greetLines.length > 1 ? greetFont * 1.85 : greetFont * 0.9) - 10;
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = "#ffffff";
+  for (const line of greetLines) {
+    ctx.fillText(line, centerX, greetY, width - 120);
+    greetY += greetFont * 1.32;
+  }
+  ctx.restore();
+
+  // Solid branded school contact footer band (matches Instagram sample strips)
+  const footerTop = height - footerHeight;
+  const footerGrad = ctx.createLinearGradient(0, footerTop, width, height);
+  footerGrad.addColorStop(0, theme.bgStart);
+  footerGrad.addColorStop(1, theme.bgEnd);
+  ctx.fillStyle = footerGrad;
+  ctx.fillRect(0, footerTop, width, footerHeight);
+
+  // Gold/saffron top accent rule on footer
+  ctx.fillStyle = theme.accent;
+  ctx.fillRect(0, footerTop, width, 6);
+
+  // School Name + NAP inside footer
+  ctx.fillStyle = theme.accent;
+  ctx.font = `800 ${isStory ? 30 : isLandscape ? 23 : 26}px Georgia, "Times New Roman", serif`;
+  ctx.fillText(`${SCHOOL_BRAND.name}  •  ${SCHOOL_BRAND.subname}`, centerX, footerTop + (isStory ? 54 : isLandscape ? 38 : 44), width - 80);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `700 ${isStory ? 24 : isLandscape ? 19 : 21}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(`📞 ${SCHOOL_BRAND.phones}   |   🌐 ${SCHOOL_BRAND.website}`, centerX, footerTop + (isStory ? 104 : isLandscape ? 70 : 82), width - 80);
+
+  ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+  ctx.font = `500 ${isStory ? 20 : isLandscape ? 16 : 17}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(SCHOOL_BRAND.address, centerX, footerTop + (isStory ? 148 : isLandscape ? 100 : 116), width - 90);
+}
+
 export async function downloadCelebrationBannerPng(
   draft: Pick<
     CelebrationDraft,
-    "themeId" | "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location"
+    "themeId" | "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location" | "backgroundImageUrl"
   >,
   formatId: BannerFormatId,
 ): Promise<void> {

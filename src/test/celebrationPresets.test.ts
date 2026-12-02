@@ -21,7 +21,21 @@ describe("Celebration & Banner Studio presets", () => {
     for (const preset of CELEBRATION_PRESETS) {
       expect(preset.title.trim().length).toBeGreaterThan(0);
       expect(preset.tamilGreeting.trim().length).toBeGreaterThan(0);
+      expect(preset.aiPrompt.trim().length).toBeGreaterThanOrEqual(20);
     }
+  });
+
+  it("includes Instagram-style global days and freedom fighter tribute presets", () => {
+    const ids = new Set(CELEBRATION_PRESETS.map((p) => p.id));
+    expect(ids.has("international-yoga-day")).toBe(true);
+    expect(ids.has("international-chess-day")).toBe(true);
+    expect(ids.has("friendship-day")).toBe(true);
+    expect(ids.has("place-to-shine")).toBe(true);
+    expect(ids.has("netaji-jayanti")).toBe(true);
+    expect(ids.has("bharathiyar-jayanti")).toBe(true);
+    const yoga = draftFromPreset("international-yoga-day");
+    expect(yoga.aiPrompt.length).toBeGreaterThan(30);
+    expect(yoga.backgroundImageUrl).toBeUndefined();
   });
 
   it("rejects empty or overly long celebration titles and greetings", () => {

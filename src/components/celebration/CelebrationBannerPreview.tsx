@@ -5,7 +5,7 @@ import type { BannerFormatId, CelebrationDraft } from "@/lib/celebrationPresets"
 interface CelebrationBannerPreviewProps {
   draft: Pick<
     CelebrationDraft,
-    "themeId" | "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location"
+    "themeId" | "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location" | "backgroundImageUrl"
   >;
   formatId: BannerFormatId;
 }

@@ -6,24 +6,33 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import CelebrationBannerPreview from "@/components/celebration/CelebrationBannerPreview";
+import PosterArtworkPanel from "@/components/celebration/PosterArtworkPanel";
 import StaffPublishPanel from "@/components/celebration/StaffPublishPanel";
 import { downloadCelebrationBannerPng } from "@/lib/celebrationCanvas";
 import {
   BANNER_FORMATS,
   buildCelebrationCaptions,
+  CELEBRATION_CATEGORIES,
   CELEBRATION_PRESETS,
   CELEBRATION_THEMES,
   draftFromPreset,
   type BannerFormatId,
+  type CelebrationCategory,
   type CelebrationDraft,
 } from "@/lib/celebrationPresets";
 
 const CelebrationStudio = () => {
-  const [draft, setDraft] = useState<CelebrationDraft>(() => draftFromPreset("pongal"));
+  const [draft, setDraft] = useState<CelebrationDraft>(() => draftFromPreset("international-yoga-day"));
+  const [category, setCategory] = useState<"all" | CelebrationCategory>("all");
   const [formatId, setFormatId] = useState<BannerFormatId>("square");
   const [captionLang, setCaptionLang] = useState<"en" | "ta">("en");
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
+
+  const visiblePresets =
+    category === "all"
+      ? CELEBRATION_PRESETS
+      : CELEBRATION_PRESETS.filter((preset) => preset.category === category);
 
   const selectPreset = (presetId: string) => {
     setDraft(draftFromPreset(presetId));
@@ -96,12 +105,30 @@ const CelebrationStudio = () => {
       <section className="py-10 bg-background">
         <div className="container-custom space-y-8">
           {/* Step 1: Celebration Preset Bar */}
-          <div className="space-y-2.5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              1. Choose a Celebration Preset
-            </h2>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                1. Choose an Occasion or Celebration Preset
+              </h2>
+              <div className="flex flex-wrap gap-1.5">
+                {CELEBRATION_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setCategory(cat.id)}
+                    className={`px-3 py-1 rounded-md text-xs font-semibold border transition-colors ${
+                      category === cat.id
+                        ? "bg-accent text-accent-foreground border-accent"
+                        : "bg-background text-muted-foreground border-border hover:bg-muted"
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="flex flex-wrap gap-2">
-              {CELEBRATION_PRESETS.map((preset) => (
+              {visiblePresets.map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
@@ -122,6 +149,15 @@ const CelebrationStudio = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-6 bg-card border border-border rounded-2xl p-6 shadow-sm space-y-5">
               <h2 className="font-serif text-xl font-bold text-primary">2. Customize Banner Details</h2>
+
+              <PosterArtworkPanel
+                title={draft.title}
+                aiPrompt={draft.aiPrompt}
+                backgroundImageUrl={draft.backgroundImageUrl}
+                formatId={formatId}
+                onPromptChange={(val) => updateField("aiPrompt", val)}
+                onImageChange={(val) => updateField("backgroundImageUrl", val)}
+              />
 
               <div className="space-y-3">
                 <div className="space-y-1.5">
