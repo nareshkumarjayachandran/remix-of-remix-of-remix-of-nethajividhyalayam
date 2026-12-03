@@ -1,4 +1,6 @@
 # Approved SEO corrections
+# Homepage desktop visibility and colour
+- [ ] Separate shortcut cards from announcement text and add themed 3D-style colour plates; verify desktop and mobile.
 # Celebration poster appearance
 - [x] Preserve original photo colours, circular school emblem, and neutral Home/Events presentation.
 - [x] Save the Studio poster for website-only publishing and replace the existing anniversary artwork with the supplied poster.

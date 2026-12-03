@@ -8,47 +8,47 @@ const quickLinks = [
     title: "Admissions",
     description: "Join our school family",
     path: "/admissions",
-    color: "bg-accent",
+    color: "orange",
   },
   {
     icon: CreditCard,
     title: "Pay Fees",
     description: "Online fee payment",
     path: "/admissions#fees",
-    color: "bg-school-green",
+    color: "green",
   },
   {
     icon: Calendar,
     title: "School Calendar",
     description: "View academic calendar",
     path: "/calendar",
-    color: "bg-school-gold",
+    color: "gold",
   },
   {
     icon: Phone,
     title: "Contact Us",
     description: "Get in touch with us",
     path: "/contact",
-    color: "bg-primary",
+    color: "navy",
   },
 ];
 
 const QuickLinksSection = () => {
   return (
-    <section className="relative z-20 -mt-20 pb-8">
+    <section aria-label="School shortcuts" className="relative pt-6 pb-8">
       <div className="container-custom">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {quickLinks.map((item, index) => {
             const content = (
               <div 
-                className={`${item.color} text-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group cursor-pointer`}
-                style={{ animationDelay: `${index * 100}ms` }}
+                className="home-shortcut h-full p-6 rounded-lg transition-transform duration-300 motion-safe:group-hover:-translate-y-1"
+                data-tone={item.color}
               >
                 <div className="flex items-start gap-4">
                   <DuotoneIcon icon={item.icon} tone={toneAt(index)} size="sm" />
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="font-semibold text-lg mb-1">{item.title}</h3>
-                    <p className="text-sm text-white/80">{item.description}</p>
+                    <p className="text-sm">{item.description}</p>
                   </div>
                 </div>
               </div>
@@ -72,7 +72,7 @@ const QuickLinksSection = () => {
               <Link
                 key={item.title}
                 to={item.path}
-                className="animate-fade-up"
+                className="group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
               >
                 {content}
               </Link>

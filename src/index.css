@@ -57,6 +57,15 @@
     --school-light-bg: 210 20% 98%;
     --school-cream: 40 50% 96%;
 
+    /* Homepage shortcut plates: themed colour, bevel and depth. */
+    --shortcut-highlight: 0 0% 100%;
+    --shortcut-shadow: 213 53% 12%;
+    --shortcut-orange: linear-gradient(145deg, hsl(var(--school-orange)), hsl(var(--school-orange-dark)));
+    --shortcut-green: linear-gradient(145deg, hsl(var(--school-green)), hsl(142 70% 29%));
+    --shortcut-gold: linear-gradient(145deg, hsl(var(--school-gold)), hsl(39 100% 44%));
+    --shortcut-navy: linear-gradient(145deg, hsl(var(--school-navy-light)), hsl(var(--school-navy-dark)));
+    --shortcut-depth: inset 0 2px 0 hsl(var(--shortcut-highlight) / 0.35), inset 0 -5px 0 hsl(var(--shortcut-shadow) / 0.22), 0 6px 0 hsl(var(--shortcut-shadow) / 0.18), 0 14px 22px -8px hsl(var(--shortcut-shadow) / 0.28);
+
     /* Gradients */
     --gradient-navy: linear-gradient(135deg, hsl(213, 53%, 24%) 0%, hsl(213, 53%, 18%) 100%);
     --gradient-orange: linear-gradient(135deg, hsl(17, 100%, 60%) 0%, hsl(17, 100%, 50%) 100%);
@@ -182,6 +191,18 @@
   .card-hover {
     @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
   }
+
+  .home-shortcut {
+    background: var(--shortcut-orange);
+    color: hsl(var(--accent-foreground));
+    box-shadow: var(--shortcut-depth);
+  }
+  .home-shortcut[data-tone="green"] { background: var(--shortcut-green); }
+  .home-shortcut[data-tone="gold"] {
+    background: var(--shortcut-gold);
+    color: hsl(var(--school-navy-dark));
+  }
+  .home-shortcut[data-tone="navy"] { background: var(--shortcut-navy); }
 
   .btn-primary {
     @apply bg-accent text-white px-6 py-3 rounded-md font-medium transition-all duration-300 hover:bg-accent/90 hover:shadow-lg;
