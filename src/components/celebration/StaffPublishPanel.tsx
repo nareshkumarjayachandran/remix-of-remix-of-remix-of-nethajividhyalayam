@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fetchSocialDeliveries, sendCelebrationSocial, socialCaption, socialPostingStatus, validateSocialSelection, type SocialDelivery, type SocialLanguage, type SocialPlatform, type SocialPostingStatus } from "@/lib/celebrationSocial";
+import { fetchSocialDeliveries, saveCelebrationArtwork, sendCelebrationSocial, socialCaption, socialPostingStatus, validateSocialSelection, type SocialDelivery, type SocialLanguage, type SocialPlatform, type SocialPostingStatus } from "@/lib/celebrationSocial";
 import {
   createCelebrationPost,
   deleteCelebrationPost,
@@ -164,6 +164,7 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
         show_on_events: showOnEvents,
         created_by: user.id,
       });
+      await saveCelebrationArtwork(post.id, user.id, draft);
       toast({ title: "Published to school website!", description: "Your celebration banner is now live." });
       if (autoPost) {
         setPublishStatus("Website published • Publishing directly to social media...");

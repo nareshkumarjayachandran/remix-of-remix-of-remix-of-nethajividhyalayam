@@ -40,7 +40,7 @@ export async function fetchSocialDeliveries(): Promise<SocialDelivery[]> {
   return data ?? [];
 }
 
-export async function sendCelebrationSocial(postId: string, userId: string, draft: CelebrationDraft, platforms: SocialPlatform[], language: SocialLanguage): Promise<SocialDelivery> {
+export async function saveCelebrationArtwork(postId: string, userId: string, draft: CelebrationDraft): Promise<void> {
   // Feed posts use a square JPEG regardless of the downloadable banner format.
   const canvas = document.createElement("canvas");
   await document.fonts.ready;
@@ -49,6 +49,14 @@ export async function sendCelebrationSocial(postId: string, userId: string, draf
   const path = `${userId}/${postId}/banner.jpg`;
   const { error } = await supabase.storage.from("celebration-banners").upload(path, blob, { contentType: "image/jpeg", upsert: false });
   if (error) throw error;
+  const { error: updateError } = await supabase.from("celebration_posts").update({ banner_path: path }).eq("id", postId);
+  if (updateError) throw updateError;
+}
+
+export async function sendCelebrationSocial(postId: string, userId: string, draft: CelebrationDraft, platforms: SocialPlatform[], language: SocialLanguage): Promise<SocialDelivery> {
+  const { data: post, error } = await supabase.from("celebration_posts").select("banner_path").eq("id", postId).single();
+  if (error) throw error;
+  if (!post.banner_path) await saveCelebrationArtwork(postId, userId, draft);
   const data = await invoke({ action: "send", postId, platforms, language });
   if (!data?.delivery) throw new Error("Publication status unavailable. Check Facebook/Instagram before posting again.");
   return data.delivery;

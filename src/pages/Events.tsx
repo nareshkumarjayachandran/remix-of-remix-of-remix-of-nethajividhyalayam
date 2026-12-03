@@ -2,7 +2,6 @@ import DuotoneIcon from "@/components/common/DuotoneIcon";
 import { useEffect, useState } from "react";
 import { Calendar, MapPin, Clock, X, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { fetchPublishedCelebrations, type CelebrationPostRecord } from "@/lib/celebrationPosts";
-import { getThemeById } from "@/lib/celebrationPresets";
 import PublishedPosterImage from "@/components/celebration/PublishedPosterImage";
 
 const events = [
@@ -58,30 +57,23 @@ const Events = () => {
               <h2 className="font-serif text-3xl font-bold text-primary">Latest Celebration Announcements</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {studioPosts.map((post) => {
-                  const theme = getThemeById(post.theme_id);
                   return (
                     <article
                       key={post.id}
-                      className="rounded-2xl p-6 shadow-lg border-2 flex flex-col justify-between gap-4"
-                      style={{
-                        background: `linear-gradient(135deg, ${theme.bgStart}, ${theme.bgEnd})`,
-                        borderColor: theme.border,
-                        color: theme.textPrimary,
-                      }}
+                      className="rounded-lg p-4 border border-border bg-card text-card-foreground flex flex-col gap-4"
                     >
                       {post.banner_path && <PublishedPosterImage postId={post.id} title={post.title} />}
                       <div className="space-y-2">
                         <span
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide"
-                          style={{ backgroundColor: theme.pillBg, color: theme.pillText }}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-primary"
                         >
                           <Sparkles className="w-3.5 h-3.5" />
                           {post.subtitle || "School Celebration"}
                         </span>
                         <h3 className="font-serif text-2xl font-bold">{post.title}</h3>
-                        <p className="text-sm opacity-90 leading-relaxed">{post.greeting}</p>
+                        <p className="text-sm text-muted-foreground leading-relaxed">{post.greeting}</p>
                       </div>
-                      <div className="flex flex-wrap gap-4 text-xs opacity-90 pt-2 border-t border-white/20">
+                      <div className="flex flex-wrap gap-4 text-xs text-muted-foreground pt-2 border-t border-border">
                         {post.event_date && (
                           <span className="inline-flex items-center gap-1.5">
                             <Calendar className="w-3.5 h-3.5" /> {post.event_date}

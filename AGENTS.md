@@ -19,3 +19,4 @@
 - Keep daily celebration dates in `_shared/dailyOccasions.ts` and broadcasts in the managed 9 AM IST job, with one leased, uniquely claimed run per India civil date and persisted AI pause reasons; use confirmed year-specific dates for lunar festivals to prevent duplicate or incorrectly dated posts.
 - Render scheduled posters with the bundled school emblem and font using WASM, and issue public image links only by published celebration ID, so browser-free automation never exposes storage credentials or unfinished artwork.
 - Keep Celebration Studio AI photo generation in the staff-authenticated `generate-celebration-poster` edge function via `@lovable.dev/ai-gateway` with text-free artwork overlaid client-side by the official school emblem and contact strip.
+- Save Studio artwork to private banner storage for every website publication, independently of social delivery; display the saved image without theme recolouring so website posters match the Studio.

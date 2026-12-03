@@ -1,4 +1,8 @@
 # Approved SEO corrections
+# Celebration poster appearance
+- [x] Preserve original photo colours, circular school emblem, and neutral Home/Events presentation.
+- [x] Save the Studio poster for website-only publishing and replace the existing anniversary artwork with the supplied poster.
+- [x] Verify real published images on desktop/mobile without sending social posts.
 # Daily celebration automation
 - [x] Add India-time date picks, a curated national/international calendar, and daily school-life fallback without invented anniversaries.
 - [x] Add staff-only 9 AM On/Off controls, categories, channel selection, previews, and delivery history.

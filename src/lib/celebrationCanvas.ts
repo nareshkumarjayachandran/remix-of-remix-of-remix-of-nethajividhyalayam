@@ -70,7 +70,7 @@ function wrapText(
   let current = words[0] ?? "";
 
   for (let i = 1; i < words.length; i++) {
-    const word = words[i]!;
+    const word = words[i] ?? "";
     const test = `${current} ${word}`;
     if (ctx.measureText(test).width <= maxWidth) {
       current = test;
@@ -113,7 +113,8 @@ export async function renderCelebrationBanner(
   >,
   formatId: BannerFormatId,
 ): Promise<void> {
-  const format = BANNER_FORMATS.find((f) => f.id === formatId) ?? BANNER_FORMATS[0]!;
+  const format = BANNER_FORMATS.find((f) => f.id === formatId) ?? BANNER_FORMATS[0];
+  if (!format) return;
   const theme = getThemeById(draft.themeId);
   const { width, height } = format;
   const isStory = formatId === "story";
@@ -291,21 +292,7 @@ async function renderPhotoPosterLayout(
   // Full-bleed photo behind the poster
   drawImageCover(ctx, bgPhoto, 0, 0, width, height - footerHeight + 36);
 
-  // Top dark-to-clear gradient scrim so emblem & headline pop like Instagram posters
-  const topScrim = ctx.createLinearGradient(0, 0, 0, height * (isStory ? 0.38 : 0.44));
-  topScrim.addColorStop(0, "rgba(12, 20, 36, 0.84)");
-  topScrim.addColorStop(0.62, "rgba(12, 20, 36, 0.48)");
-  topScrim.addColorStop(1, "rgba(12, 20, 36, 0)");
-  ctx.fillStyle = topScrim;
-  ctx.fillRect(0, 0, width, height * (isStory ? 0.38 : 0.44));
-
-  // Bottom transition scrim above the solid branded footer strip
-  const bottomScrimTop = height - footerHeight - (isStory ? 220 : isLandscape ? 120 : 155);
-  const bottomScrim = ctx.createLinearGradient(0, bottomScrimTop, 0, height - footerHeight);
-  bottomScrim.addColorStop(0, "rgba(12, 20, 36, 0)");
-  bottomScrim.addColorStop(1, "rgba(12, 20, 36, 0.82)");
-  ctx.fillStyle = bottomScrim;
-  ctx.fillRect(0, bottomScrimTop, width, height - footerHeight - bottomScrimTop);
+  // Keep the photo untouched; text shadows provide contrast without tinting artwork.
 
   // Subtle inner framing line
   ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";

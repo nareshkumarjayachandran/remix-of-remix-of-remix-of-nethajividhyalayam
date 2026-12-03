@@ -1,7 +1,7 @@
 import { Resvg, initWasm } from 'npm:@resvg/resvg-wasm@2.6.2';
 import jpeg from 'npm:jpeg-js@0.4.4';
 import { emblemBase64, posterFontBase64 } from './posterAssets.ts';
-const palette={background:'#132a4f',footer:'#14532d',accent:'#fb923c',foreground:'#ffffff',scrim:'#10231b'};
+ const palette={background:'#132a4f',footer:'#132a4f',accent:'#fb923c',foreground:'#ffffff'};
 let initialized:Promise<void>|undefined;
 const bytes=(s:string)=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c] ?? c));
@@ -18,12 +18,11 @@ export async function renderDailyPoster(photoBase64:string,title:string,subtitle
  const extraLines=additional.flatMap(t=>wrapPosterText(t,65)).slice(0,4);
  const more=extraLines.map((line,i)=>`<text x="540" y="${750+i*26}" fill="${palette.foreground}" font-size="21">${escape(line)}</text>`).join('');
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
- <defs><linearGradient id="scrim" x2="0" y2="1"><stop stop-color="${palette.scrim}" stop-opacity=".96"/><stop offset=".52" stop-color="${palette.scrim}" stop-opacity=".1"/><stop offset="1" stop-color="${palette.scrim}" stop-opacity=".88"/></linearGradient></defs>
+ <defs><clipPath id="emblem"><circle cx="540" cy="112" r="77"/></clipPath></defs>
  <rect width="1080" height="1080" fill="${palette.background}"/>
  <image href="data:image/jpeg;base64,${photoBase64}" width="1080" height="910" preserveAspectRatio="xMidYMid slice"/>
- <rect width="1080" height="910" fill="url(#scrim)"/>
  <circle cx="540" cy="112" r="84" fill="${palette.foreground}"/>
- <image href="data:image/png;base64,${emblemBase64}" x="463" y="35" width="154" height="154"/>
+ <image href="data:image/png;base64,${emblemBase64}" x="463" y="35" width="154" height="154" clip-path="url(#emblem)"/>
  <g font-family="Noto Sans" font-weight="700" text-anchor="middle">${headline}
  <text x="540" y="${265+lines.length*51}" fill="${palette.foreground}" font-size="24">${escape(subtitle)}</text>
  ${more}<text x="540" y="880" fill="${palette.accent}" font-size="24">${escape(date)} • Nethaji Vidhyalayam</text>
