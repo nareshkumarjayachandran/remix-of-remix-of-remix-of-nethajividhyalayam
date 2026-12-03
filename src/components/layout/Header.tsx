@@ -153,7 +153,7 @@ const Header = ({ hideNav = false }: { hideNav?: boolean }) => {
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className={cn(
-                "p-2 text-accent bg-accent/15 rounded-md hover:bg-accent/25 transition-all duration-300",
+                "p-2 text-accent bg-accent/15 rounded-md hover:bg-accent/25 transition-all duration-300 lg:hidden",
                 isMobileMenuOpen && "opacity-0 translate-x-8 pointer-events-none",
               )}
               aria-label="Open menu"

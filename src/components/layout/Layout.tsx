@@ -23,7 +23,7 @@ const Layout = ({ children }: LayoutProps) => {
   }, []);
 
   const { pathname } = useLocation();
-  const shouldHide = pathname !== "/" && autoHide && isScrolled;
+  const shouldHide = autoHide && isScrolled;
   const showHighlights = !["/career", "/contact"].includes(pathname);
 
   return (

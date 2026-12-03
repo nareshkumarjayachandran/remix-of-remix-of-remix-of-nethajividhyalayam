@@ -172,7 +172,7 @@ const SocialSidebar = () => {
 
       {/* Floating Social - Right Side */}
       {!menuOpen && (
-      <div ref={socialRef} className="fixed right-0 top-1/3 -translate-y-1/2 z-50 flex flex-col gap-1.5">
+      <div ref={socialRef} className="fixed right-0 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-1.5">
         {socials.map(({ icon: Icon, href, label, bg, activeShadow }, index) => {
           const isActive = activeSocial === label;
           const dynamicStyle = getIconStyle(index);
