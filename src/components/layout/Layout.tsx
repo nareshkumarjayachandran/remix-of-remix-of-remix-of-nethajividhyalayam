@@ -22,8 +22,8 @@ const Layout = ({ children }: LayoutProps) => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const shouldHide = autoHide && isScrolled;
   const { pathname } = useLocation();
+  const shouldHide = pathname !== "/" && autoHide && isScrolled;
   const showHighlights = !["/career", "/contact"].includes(pathname);
 
   return (

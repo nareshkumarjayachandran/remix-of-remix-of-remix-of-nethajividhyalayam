@@ -36,7 +36,7 @@ const quickLinks = [
 const QuickLinksSection = () => {
   return (
     <section aria-label="School shortcuts" className="relative pt-6 pb-8">
-      <div className="container-custom">
+      <div className="container-custom !px-12 md:!px-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {quickLinks.map((item, index) => {
             const content = (

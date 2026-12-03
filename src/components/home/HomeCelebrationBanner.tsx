@@ -26,7 +26,7 @@ const HomeCelebrationBanner = () => {
 
   return (
     <section aria-label="School Celebration Announcement" className="pt-8 pb-12 px-4 bg-background text-foreground">
-      <div className="container-custom">
+      <div className="container-custom !px-12 md:!px-16">
         {latest.banner_path && <div className="mb-6"><PublishedPosterImage postId={latest.id} title={latest.title} /></div>}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-3xl">
