@@ -24,6 +24,12 @@ export interface CelebrationDraft {
   captionTa: string;
   aiPrompt: string;
   backgroundImageUrl?: string;
+  photoZoom?: number;
+  photoOffsetX?: number;
+  photoOffsetY?: number;
+  titleScale?: number;
+  subtitleScale?: number;
+  greetingScale?: number;
 }
 
 export type CelebrationCategory = "global" | "leaders" | "festivals";

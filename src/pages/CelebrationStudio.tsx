@@ -9,6 +9,7 @@ import CelebrationBannerPreview from "@/components/celebration/CelebrationBanner
 import PosterArtworkPanel from "@/components/celebration/PosterArtworkPanel";
 import StaffPublishPanel from "@/components/celebration/StaffPublishPanel";
 import DailyOccasionPicker from "@/components/celebration/DailyOccasionPicker";
+import { PhotoFramingControls, TextSizeControls } from "@/components/celebration/BannerAdjustControls";
 import { dailyPosterContent, occasionsForDate, schoolDate } from "@/lib/dailyCelebrations";
 import { downloadCelebrationBannerPng } from "@/lib/celebrationCanvas";
 import {
@@ -159,8 +160,30 @@ const CelebrationStudio = () => {
                 backgroundImageUrl={draft.backgroundImageUrl}
                 formatId={formatId}
                 onPromptChange={(val) => updateField("aiPrompt", val)}
-                onImageChange={(val) => updateField("backgroundImageUrl", val)}
+                onImageChange={(val) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    backgroundImageUrl: val,
+                    photoZoom: 1,
+                    photoOffsetX: 0,
+                    photoOffsetY: 0,
+                  }))
+                }
               />
+
+              {draft.backgroundImageUrl && (
+                <PhotoFramingControls
+                  zoom={draft.photoZoom ?? 1}
+                  offsetX={draft.photoOffsetX ?? 0}
+                  offsetY={draft.photoOffsetY ?? 0}
+                  onZoomChange={(val) => updateField("photoZoom", val)}
+                  onOffsetXChange={(val) => updateField("photoOffsetX", val)}
+                  onOffsetYChange={(val) => updateField("photoOffsetY", val)}
+                  onReset={() =>
+                    setDraft((prev) => ({ ...prev, photoZoom: 1, photoOffsetX: 0, photoOffsetY: 0 }))
+                  }
+                />
+              )}
 
               <div className="space-y-3">
                 <div className="space-y-1.5">
@@ -190,6 +213,18 @@ const CelebrationStudio = () => {
                   </div>
                 </div>
               </div>
+
+              <TextSizeControls
+                titleScale={draft.titleScale ?? 1}
+                subtitleScale={draft.subtitleScale ?? 1}
+                greetingScale={draft.greetingScale ?? 1}
+                onTitleScaleChange={(val) => updateField("titleScale", val)}
+                onSubtitleScaleChange={(val) => updateField("subtitleScale", val)}
+                onGreetingScaleChange={(val) => updateField("greetingScale", val)}
+                onReset={() =>
+                  setDraft((prev) => ({ ...prev, titleScale: 1, subtitleScale: 1, greetingScale: 1 }))
+                }
+              />
 
               {/* Theme Picker */}
               <div className="space-y-2">
@@ -242,7 +277,13 @@ const CelebrationStudio = () => {
                     {downloading ? "Exporting..." : "Download PNG"}
                   </Button>
                 </div>
-                <CelebrationBannerPreview draft={draft} formatId={formatId} />
+                <CelebrationBannerPreview
+                  draft={draft}
+                  formatId={formatId}
+                  onPhotoOffsetChange={(x, y) =>
+                    setDraft((prev) => ({ ...prev, photoOffsetX: x, photoOffsetY: y }))
+                  }
+                />
               </div>
 
               <div className="bg-card border border-border rounded-2xl p-6 shadow-sm space-y-4">

@@ -33,6 +33,60 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
+export type BannerCanvasDraft = Pick<
+  CelebrationDraft,
+  | "themeId"
+  | "title"
+  | "subtitle"
+  | "greeting"
+  | "eventDate"
+  | "eventTime"
+  | "location"
+  | "backgroundImageUrl"
+  | "photoZoom"
+  | "photoOffsetX"
+  | "photoOffsetY"
+  | "titleScale"
+  | "subtitleScale"
+  | "greetingScale"
+>;
+
+export function clampTextScale(scale?: number): number {
+  if (typeof scale !== "number" || !Number.isFinite(scale)) return 1;
+  return Math.min(1.6, Math.max(0.6, Math.round(scale * 100) / 100));
+}
+
+export function computePhotoDrawRect(
+  naturalWidth: number,
+  naturalHeight: number,
+  boxX: number,
+  boxY: number,
+  boxW: number,
+  boxH: number,
+  zoom = 1,
+  offsetX = 0,
+  offsetY = 0,
+) {
+  const safeW = Math.max(1, naturalWidth);
+  const safeH = Math.max(1, naturalHeight);
+  const safeZoom = Math.min(2.5, Math.max(0.5, Number.isFinite(zoom) ? zoom : 1));
+  const clampedX = Math.min(100, Math.max(-100, Number.isFinite(offsetX) ? offsetX : 0));
+  const clampedY = Math.min(100, Math.max(-100, Number.isFinite(offsetY) ? offsetY : 0));
+
+  const coverScale = Math.max(boxW / safeW, boxH / safeH);
+  const scale = coverScale * safeZoom;
+  const dw = safeW * scale;
+  const dh = safeH * scale;
+
+  const panRangeX = Math.max((dw - boxW) / 2, boxW * 0.25);
+  const panRangeY = Math.max((dh - boxH) / 2, boxH * 0.25);
+
+  const dx = boxX + (boxW - dw) / 2 + (clampedX / 100) * panRangeX;
+  const dy = boxY + (boxH - dh) / 2 + (clampedY / 100) * panRangeY;
+
+  return { dx, dy, dw, dh };
+}
+
 function drawImageCover(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -40,22 +94,27 @@ function drawImageCover(
   y: number,
   w: number,
   h: number,
+  zoom = 1,
+  offsetX = 0,
+  offsetY = 0,
 ) {
-  const imgRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
-  const boxRatio = w / Math.max(1, h);
-  let sx = 0;
-  let sy = 0;
-  let sw = img.naturalWidth;
-  let sh = img.naturalHeight;
-
-  if (imgRatio > boxRatio) {
-    sw = img.naturalHeight * boxRatio;
-    sx = (img.naturalWidth - sw) / 2;
-  } else {
-    sh = img.naturalWidth / boxRatio;
-    sy = (img.naturalHeight - sh) / 2;
-  }
-  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  const { dx, dy, dw, dh } = computePhotoDrawRect(
+    img.naturalWidth,
+    img.naturalHeight,
+    x,
+    y,
+    w,
+    h,
+    zoom,
+    offsetX,
+    offsetY,
+  );
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.drawImage(img, dx, dy, dw, dh);
+  ctx.restore();
 }
 
 function wrapText(
@@ -107,10 +166,7 @@ function drawRoundedRect(
 
 export async function renderCelebrationBanner(
   canvas: HTMLCanvasElement,
-  draft: Pick<
-    CelebrationDraft,
-    "themeId" | "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location" | "backgroundImageUrl"
-  >,
+  draft: BannerCanvasDraft,
   formatId: BannerFormatId,
   isCancelled?: () => boolean,
 ): Promise<void> {
@@ -217,19 +273,22 @@ export async function renderCelebrationBanner(
   ctx.stroke();
 
   // Main Celebration Title
-  const titleFontSize = isStory ? 84 : isLandscape ? 66 : 72;
+  const titleScale = clampTextScale(draft.titleScale);
+  const subtitleScale = clampTextScale(draft.subtitleScale);
+  const greetingScale = clampTextScale(draft.greetingScale);
+  const titleFontSize = Math.round((isStory ? 84 : isLandscape ? 66 : 72) * titleScale);
   ctx.font = `700 ${titleFontSize}px Georgia, "Times New Roman", serif`;
   ctx.fillStyle = theme.textPrimary;
-  const titleLines = wrapText(ctx, draft.title || "School Celebration", width - 170, 2);
+  const titleLines = wrapText(ctx, draft.title || "School Celebration", width - 170, titleScale > 1.15 ? 3 : 2);
   let cursorY = divY + (isStory ? 135 : isLandscape ? 82 : 98);
   for (const line of titleLines) {
-    ctx.fillText(line, centerX, cursorY);
+    ctx.fillText(line, centerX, cursorY, width - 140);
     cursorY += titleFontSize * 1.15;
   }
 
   // Subtitle badge
   if (draft.subtitle.trim()) {
-    const subFont = isStory ? 30 : isLandscape ? 24 : 26;
+    const subFont = Math.round((isStory ? 30 : isLandscape ? 24 : 26) * subtitleScale);
     ctx.font = `700 ${subFont}px system-ui, -apple-system, sans-serif`;
     const textW = Math.min(ctx.measureText(draft.subtitle.trim()).width + 64, width - 160);
     const pillH = subFont + 26;
@@ -245,12 +304,12 @@ export async function renderCelebrationBanner(
   }
 
   // Greeting paragraph
-  const greetFont = isStory ? 34 : isLandscape ? 25 : 28;
+  const greetFont = Math.round((isStory ? 34 : isLandscape ? 25 : 28) * greetingScale);
   ctx.font = `400 ${greetFont}px system-ui, -apple-system, sans-serif`;
   ctx.fillStyle = theme.textSecondary;
   const greetLines = wrapText(ctx, draft.greeting, width - 190, isStory ? 5 : 3);
   for (const line of greetLines) {
-    ctx.fillText(line, centerX, cursorY);
+    ctx.fillText(line, centerX, cursorY, width - 160);
     cursorY += greetFont * 1.42;
   }
 
@@ -284,7 +343,7 @@ function renderPhotoPosterLayout(
   ctx: CanvasRenderingContext2D,
   bgPhoto: HTMLImageElement,
   emblem: HTMLImageElement | null,
-  draft: Pick<CelebrationDraft, "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location">,
+  draft: BannerCanvasDraft,
   theme: ReturnType<typeof getThemeById>,
   width: number,
   height: number,
@@ -299,7 +358,17 @@ function renderPhotoPosterLayout(
   ctx.fillRect(0, 0, width, height);
 
   // Full-bleed photo behind the poster
-  drawImageCover(ctx, bgPhoto, 0, 0, width, height - footerHeight + 36);
+  drawImageCover(
+    ctx,
+    bgPhoto,
+    0,
+    0,
+    width,
+    height - footerHeight,
+    draft.photoZoom ?? 1,
+    draft.photoOffsetX ?? 0,
+    draft.photoOffsetY ?? 0,
+  );
 
   // Keep the photo untouched; text shadows provide contrast without tinting artwork.
 
@@ -329,9 +398,17 @@ function renderPhotoPosterLayout(
 
   // High-impact display headline
   ctx.textAlign = "center";
-  const titleFontSize = isStory ? 84 : isLandscape ? 62 : 70;
+  const titleScale = clampTextScale(draft.titleScale);
+  const subtitleScale = clampTextScale(draft.subtitleScale);
+  const greetingScale = clampTextScale(draft.greetingScale);
+  const titleFontSize = Math.round((isStory ? 84 : isLandscape ? 62 : 70) * titleScale);
   ctx.font = `800 ${titleFontSize}px Georgia, "Times New Roman", serif`;
-  const titleLines = wrapText(ctx, (draft.title || "School Celebration").toUpperCase(), width - 120, 2);
+  const titleLines = wrapText(
+    ctx,
+    (draft.title || "School Celebration").toUpperCase(),
+    width - 120,
+    titleScale > 1.15 ? 3 : 2,
+  );
   let cursorY = emblemY + emblemSize + (isStory ? 96 : isLandscape ? 64 : 74);
 
   ctx.save();
@@ -347,7 +424,7 @@ function renderPhotoPosterLayout(
 
   // Subtitle accent pill
   if (draft.subtitle.trim()) {
-    const subFont = isStory ? 28 : isLandscape ? 21 : 24;
+    const subFont = Math.round((isStory ? 28 : isLandscape ? 21 : 24) * subtitleScale);
     ctx.font = `700 ${subFont}px system-ui, -apple-system, sans-serif`;
     const textW = Math.min(ctx.measureText(draft.subtitle.trim()).width + 52, width - 120);
     const pillH = subFont + 22;
@@ -360,10 +437,11 @@ function renderPhotoPosterLayout(
   }
 
   // Short greeting line above the footer strip
-  const greetFont = isStory ? 30 : isLandscape ? 21 : 24;
+  const greetFont = Math.round((isStory ? 30 : isLandscape ? 21 : 24) * greetingScale);
   ctx.font = `600 ${greetFont}px system-ui, -apple-system, sans-serif`;
-  const greetLines = wrapText(ctx, draft.greeting, width - 130, 2);
-  let greetY = height - footerHeight - (greetLines.length > 1 ? greetFont * 1.85 : greetFont * 0.9) - 10;
+  const greetLines = wrapText(ctx, draft.greeting, width - 130, 3);
+  const greetBlockH = greetLines.length > 1 ? greetFont * (1.32 * (greetLines.length - 1) + 0.55) : greetFont * 0.9;
+  let greetY = height - footerHeight - greetBlockH - 10;
   ctx.save();
   ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
   ctx.shadowBlur = 10;
@@ -401,10 +479,7 @@ function renderPhotoPosterLayout(
 }
 
 export async function downloadCelebrationBannerPng(
-  draft: Pick<
-    CelebrationDraft,
-    "themeId" | "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location" | "backgroundImageUrl"
-  >,
+  draft: BannerCanvasDraft,
   formatId: BannerFormatId,
 ): Promise<void> {
   const canvas = document.createElement("canvas");
