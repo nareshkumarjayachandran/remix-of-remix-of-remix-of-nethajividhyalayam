@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { fetchSocialDeliveries, saveCelebrationArtwork, sendCelebrationSocial, socialCaption, socialPostingStatus, validateSocialSelection, type SocialDelivery, type SocialLanguage, type SocialPlatform, type SocialPostingStatus } from "@/lib/celebrationSocial";
+import { buildFacebookShareUrl, celebrationShareUrl, fetchSocialDeliveries, hasFacebookDeliveryFailed, saveCelebrationArtwork, sendCelebrationSocial, socialCaption, socialPostingStatus, validateSocialSelection, type SocialDelivery, type SocialLanguage, type SocialPlatform, type SocialPostingStatus } from "@/lib/celebrationSocial";
 import {
   createCelebrationPost,
   deleteCelebrationPost,
@@ -46,6 +46,7 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
   const [socialReady, setSocialReady] = useState<SocialPostingStatus>({ configured: false, facebookReady: false, instagramReady: false });
   const [deliveries, setDeliveries] = useState<SocialDelivery[]>([]);
   const [publishStatus, setPublishStatus] = useState("");
+  const [facebookFallback, setFacebookFallback] = useState<{ caption: string; shareUrl: string } | null>(null);
   const platforms: SocialPlatform[] = [...(facebook ? ["facebook" as const] : []), ...(instagram ? ["instagram" as const] : [])];
 
   const isStaff = role === "admin" || role === "staff";
@@ -148,6 +149,7 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
     }
     setPublishing(true);
     setPublishStatus("");
+    setFacebookFallback(null);
     try {
       const post = await createCelebrationPost({
         title: draft.title.trim(),
@@ -167,6 +169,8 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
       await saveCelebrationArtwork(post.id, user.id, draft);
       toast({ title: "Published to school website!", description: "Your celebration banner is now live." });
       if (autoPost) {
+        const caption = socialCaption(draft.captionEn, draft.captionTa, socialLanguage);
+        const shareUrl = celebrationShareUrl(showOnEvents);
         setPublishStatus("Website published • Publishing directly to social media...");
         try {
           const status = await socialPostingStatus();
@@ -176,11 +180,17 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
           if (platforms.includes("instagram") && !status.instagramReady) throw new Error("Instagram credentials need attention.");
           const delivery = await sendCelebrationSocial(post.id, user.id, draft, platforms, socialLanguage);
           setPublishStatus(`Website published • ${delivery.message}`);
+          if (platforms.includes("facebook") && hasFacebookDeliveryFailed(delivery)) {
+            setFacebookFallback({ caption, shareUrl });
+          }
           const ok = delivery.status === "published";
           toast({ title: ok ? "Published to social media" : "Check social publication", description: delivery.message, variant: ok ? "default" : "destructive" });
         } catch (err) {
           const message = err instanceof Error ? err.message : "Social posting unavailable.";
           setPublishStatus(`Website published • ${message}`);
+          if (platforms.includes("facebook")) {
+            setFacebookFallback({ caption, shareUrl });
+          }
           toast({ title: "Website published; social delivery needs attention", description: message, variant: "destructive" });
         }
       } else setPublishStatus("Published to school website.");
@@ -194,6 +204,21 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
     } finally {
       setPublishing(false);
     }
+  };
+
+  const handleFacebookFallbackShare = async (caption: string, shareUrl: string) => {
+    try {
+      if (caption.trim() && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(caption.trim());
+      }
+    } catch {
+      // Clipboard access can fail in restricted browsers; still open the Facebook share dialog.
+    }
+    window.open(buildFacebookShareUrl(shareUrl, caption), "_blank", "noopener,noreferrer");
+    toast({
+      title: "Opening Facebook Share",
+      description: "Caption copied to clipboard — paste it into your Facebook post if needed.",
+    });
   };
 
   const handleToggle = async (post: CelebrationPostRecord) => {
@@ -306,6 +331,21 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
           </div>
 
           {publishStatus && <p role="status" className="text-sm text-foreground break-words border-l-2 border-primary pl-3">{publishStatus}</p>}
+          {facebookFallback && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3">
+              <p className="text-sm text-foreground">
+                Facebook auto-post failed. Use the 1-click fallback to share directly on Facebook:
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => void handleFacebookFallbackShare(facebookFallback.caption, facebookFallback.shareUrl)}
+              >
+                <Facebook className="w-4 h-4 mr-1.5" />
+                Share to Facebook
+              </Button>
+            </div>
+          )}
           <div className="space-y-2">
             <h3 className="text-sm font-semibold text-foreground">Website Celebrations ({posts.length})</h3>
             {loadingPosts ? (
@@ -314,7 +354,10 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
               <p className="text-sm text-muted-foreground">No celebrations published yet. Publish your first one above.</p>
             ) : (
               <div className="divide-y divide-border border border-border rounded-xl overflow-hidden">
-                {posts.map((post) => (
+                {posts.map((post) => {
+                  const postDeliveries = deliveries.filter(d => d.post_id === post.id);
+                  const fbFailed = postDeliveries.some(hasFacebookDeliveryFailed);
+                  return (
                   <div key={post.id} className="flex flex-wrap items-center justify-between gap-3 p-3 bg-background">
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-sm text-foreground truncate">{post.title}</p>
@@ -323,9 +366,20 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
                         {post.show_on_home ? " • Home" : ""}
                         {post.show_on_events ? " • Events" : ""}
                       </p>
-                      {deliveries.filter(d => d.post_id === post.id).map(d => <p key={d.id} className="text-xs text-muted-foreground mt-1 break-words">Social: {d.status === "published" ? "Published" : d.status === "partial" ? "Partially published" : d.status === "accepted" ? "Accepted" : d.status === "sending" ? "Publishing" : d.status} • {d.message || "Check Facebook/Instagram."}</p>)}
+                      {postDeliveries.map(d => <p key={d.id} className="text-xs text-muted-foreground mt-1 break-words">Social: {d.status === "published" ? "Published" : d.status === "partial" ? "Partially published" : d.status === "accepted" ? "Accepted" : d.status === "sending" ? "Publishing" : d.status} • {d.message || "Check Facebook/Instagram."}</p>)}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {fbFailed && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void handleFacebookFallbackShare(socialCaption(post.caption_en, post.caption_ta, socialLanguage), celebrationShareUrl(post.show_on_events))}
+                        >
+                          <Facebook className="w-4 h-4 mr-1" />
+                          Share to Facebook
+                        </Button>
+                      )}
                       <Button variant="outline" size="sm" onClick={() => void handleToggle(post)}>
                         {post.is_published ? <EyeOff className="w-4 h-4 mr-1" /> : <Eye className="w-4 h-4 mr-1" />}
                         {post.is_published ? "Hide" : "Show"}
@@ -335,7 +389,8 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
                       </Button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

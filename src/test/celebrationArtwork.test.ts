@@ -16,7 +16,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 vi.mock("@/lib/celebrationCanvas", () => ({ renderCelebrationBanner: mocks.render }));
 
-import { saveCelebrationArtwork, sendCelebrationSocial } from "@/lib/celebrationSocial";
+import { buildFacebookShareUrl, hasFacebookDeliveryFailed, saveCelebrationArtwork, sendCelebrationSocial } from "@/lib/celebrationSocial";
 import { draftFromPreset } from "@/lib/celebrationPresets";
 
 describe("Celebration artwork persistence", () => {
@@ -46,5 +46,18 @@ describe("Celebration artwork persistence", () => {
     await sendCelebrationSocial("post-1", "staff-1", draftFromPreset("independence-day"), ["facebook"], "en");
     expect(mocks.upload).not.toHaveBeenCalled();
     expect(mocks.invoke).toHaveBeenCalledWith("publish-celebration-webhook", { body: { action: "send", postId: "post-1", platforms: ["facebook"], language: "en" } });
+  });
+
+  it("enables Facebook fallback only when Facebook delivery fails", () => {
+    expect(hasFacebookDeliveryFailed({ status: "published", message: "Published to Facebook, Instagram." })).toBe(false);
+    expect(hasFacebookDeliveryFailed({ status: "partial", message: "Published to Instagram; failed on Facebook ((#200) pages_manage_posts)." })).toBe(true);
+    expect(hasFacebookDeliveryFailed({ status: "partial", message: "Published to Facebook; failed on Instagram (code 10)." })).toBe(false);
+    expect(hasFacebookDeliveryFailed({ status: "failed", message: "Facebook: (#200) error • Instagram: (#10) error" })).toBe(true);
+    expect(hasFacebookDeliveryFailed({ status: "failed", message: "Instagram: (#10) error" })).toBe(false);
+  });
+
+  it("builds a Facebook share dialog URL with the school page and caption", () => {
+    const url = buildFacebookShareUrl("https://nethajividhyalayam.org/events", "Happy Celebration!");
+    expect(url).toBe("https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fnethajividhyalayam.org%2Fevents&quote=Happy+Celebration%21");
   });
 });

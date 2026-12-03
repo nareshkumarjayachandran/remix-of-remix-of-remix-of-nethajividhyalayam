@@ -9,6 +9,29 @@ export type { SocialLanguage, SocialPlatform };
 export interface SocialDelivery { id: string; post_id?: string; status: string; message: string; }
 export interface SocialPostingStatus { configured: boolean; facebookReady: boolean; instagramReady: boolean; }
 
+const SCHOOL_SITE_ORIGIN = "https://nethajividhyalayam.org";
+
+export function celebrationShareUrl(showOnEvents: boolean): string {
+  return showOnEvents ? `${SCHOOL_SITE_ORIGIN}/events` : `${SCHOOL_SITE_ORIGIN}/`;
+}
+
+export function buildFacebookShareUrl(shareUrl: string, caption: string): string {
+  const params = new URLSearchParams({ u: shareUrl });
+  const trimmed = caption.trim();
+  if (trimmed) params.set("quote", trimmed);
+  return `https://www.facebook.com/sharer/sharer.php?${params.toString()}`;
+}
+
+export function hasFacebookDeliveryFailed(delivery: Pick<SocialDelivery, "status" | "message">): boolean {
+  const status = delivery.status.toLowerCase();
+  if (status === "published") return false;
+  const msg = (delivery.message ?? "").toLowerCase();
+  if (status === "partial") return /failed on\s+[^.]*facebook/.test(msg);
+  if (status === "failed") return msg.includes("facebook") || !msg.includes("instagram");
+  if (status === "uncertain") return msg.includes("facebook");
+  return false;
+}
+
 async function invoke(body: object) {
   const { data, error } = await supabase.functions.invoke("publish-celebration-webhook", { body });
   if (error) {
