@@ -16,7 +16,11 @@ const CelebrationBannerPreview = ({ draft, formatId }: CelebrationBannerPreviewP
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    void renderCelebrationBanner(canvas, draft, formatId);
+    let cancelled = false;
+    void renderCelebrationBanner(canvas, draft, formatId, () => cancelled);
+    return () => {
+      cancelled = true;
+    };
   }, [draft, formatId]);
 
   const maxWidthClass =

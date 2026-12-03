@@ -112,6 +112,7 @@ export async function renderCelebrationBanner(
     "themeId" | "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location" | "backgroundImageUrl"
   >,
   formatId: BannerFormatId,
+  isCancelled?: () => boolean,
 ): Promise<void> {
   const format = BANNER_FORMATS.find((f) => f.id === formatId) ?? BANNER_FORMATS[0];
   if (!format) return;
@@ -120,18 +121,22 @@ export async function renderCelebrationBanner(
   const isStory = formatId === "story";
   const isLandscape = formatId === "landscape";
 
+  const photoUrl = draft.backgroundImageUrl?.trim();
+  const [bgPhoto, emblem] = await Promise.all([
+    photoUrl ? loadImage(photoUrl) : Promise.resolve(null),
+    loadSchoolEmblem(),
+  ]);
+  if (isCancelled?.()) return;
+
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  ctx.clearRect(0, 0, width, height);
 
-  const photoUrl = draft.backgroundImageUrl?.trim();
-  if (photoUrl) {
-    const bgPhoto = await loadImage(photoUrl);
-    if (bgPhoto) {
-      await renderPhotoPosterLayout(ctx, bgPhoto, draft, theme, width, height, isStory, isLandscape);
-      return;
-    }
+  if (bgPhoto) {
+    renderPhotoPosterLayout(ctx, bgPhoto, emblem, draft, theme, width, height, isStory, isLandscape);
+    return;
   }
 
   // Background gradient
@@ -175,7 +180,6 @@ export async function renderCelebrationBanner(
   ctx.stroke();
 
   // School Emblem + Header
-  const emblem = await loadSchoolEmblem();
   const emblemSize = isStory ? 168 : isLandscape ? 116 : 132;
   const emblemY = isStory ? 130 : isLandscape ? 72 : 84;
   const centerX = width / 2;
@@ -276,9 +280,10 @@ export async function renderCelebrationBanner(
   ctx.fillText(SCHOOL_BRAND.address, centerX, footerY + 28, width - 140);
 }
 
-async function renderPhotoPosterLayout(
+function renderPhotoPosterLayout(
   ctx: CanvasRenderingContext2D,
   bgPhoto: HTMLImageElement,
+  emblem: HTMLImageElement | null,
   draft: Pick<CelebrationDraft, "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location">,
   theme: ReturnType<typeof getThemeById>,
   width: number,
@@ -288,6 +293,10 @@ async function renderPhotoPosterLayout(
 ) {
   const centerX = width / 2;
   const footerHeight = isStory ? 210 : isLandscape ? 124 : 146;
+
+  // Solid base behind the photo so transparent uploads never reveal prior artwork
+  ctx.fillStyle = theme.bgStart;
+  ctx.fillRect(0, 0, width, height);
 
   // Full-bleed photo behind the poster
   drawImageCover(ctx, bgPhoto, 0, 0, width, height - footerHeight + 36);
@@ -301,7 +310,6 @@ async function renderPhotoPosterLayout(
   ctx.stroke();
 
   // Top School Emblem badge (centered)
-  const emblem = await loadSchoolEmblem();
   const emblemSize = isStory ? 132 : isLandscape ? 88 : 104;
   const emblemY = isStory ? 56 : isLandscape ? 30 : 38;
   if (emblem) {
