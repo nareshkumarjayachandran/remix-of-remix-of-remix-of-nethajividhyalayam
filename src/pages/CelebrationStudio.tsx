@@ -8,6 +8,8 @@ import { toast } from "@/hooks/use-toast";
 import CelebrationBannerPreview from "@/components/celebration/CelebrationBannerPreview";
 import PosterArtworkPanel from "@/components/celebration/PosterArtworkPanel";
 import StaffPublishPanel from "@/components/celebration/StaffPublishPanel";
+import DailyOccasionPicker from "@/components/celebration/DailyOccasionPicker";
+import { dailyPosterContent, occasionsForDate, schoolDate } from "@/lib/dailyCelebrations";
 import { downloadCelebrationBannerPng } from "@/lib/celebrationCanvas";
 import {
   BANNER_FORMATS,
@@ -22,7 +24,7 @@ import {
 } from "@/lib/celebrationPresets";
 
 const CelebrationStudio = () => {
-  const [draft, setDraft] = useState<CelebrationDraft>(() => draftFromPreset("international-yoga-day"));
+  const [draft, setDraft] = useState<CelebrationDraft>(() => dailyPosterContent(schoolDate(), occasionsForDate(schoolDate())));
   const [category, setCategory] = useState<"all" | CelebrationCategory>("all");
   const [formatId, setFormatId] = useState<BannerFormatId>("square");
   const [captionLang, setCaptionLang] = useState<"en" | "ta">("en");
@@ -43,7 +45,7 @@ const CelebrationStudio = () => {
   };
 
   const regenerateCaptions = () => {
-    const preset = CELEBRATION_PRESETS.find((p) => p.id === draft.presetId) ?? CELEBRATION_PRESETS[0]!;
+    const preset = CELEBRATION_PRESETS.find((p) => p.id === draft.presetId);
     const { captionEn, captionTa } = buildCelebrationCaptions({
       title: draft.title,
       subtitle: draft.subtitle,
@@ -51,8 +53,8 @@ const CelebrationStudio = () => {
       eventDate: draft.eventDate,
       eventTime: draft.eventTime,
       location: draft.location,
-      tamilGreeting: preset.tamilGreeting,
-      hashtags: preset.hashtags,
+      tamilGreeting: preset?.tamilGreeting ?? "அறிவு, அன்பு, ஒற்றுமை மற்றும் சேவை உணர்வுடன் நம் குழந்தைகளின் எதிர்காலத்தை வளர்ப்போம்.",
+      hashtags: preset?.hashtags ?? "#NethajiVidhyalayam #Kovilambakkam #LearningTogether",
     });
     setDraft((prev) => ({ ...prev, captionEn, captionTa }));
     toast({ title: "Captions refreshed from your latest details" });
@@ -104,6 +106,7 @@ const CelebrationStudio = () => {
 
       <section className="py-10 bg-background">
         <div className="container-custom space-y-8">
+          <DailyOccasionPicker onPick={setDraft} />
           {/* Step 1: Celebration Preset Bar */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -16,6 +16,7 @@ export interface CelebrationPostRecord {
   show_on_events: boolean;
   is_published: boolean;
   created_at: string;
+  banner_path: string | null;
 }
 
 export interface CreateCelebrationPostInput {
@@ -35,7 +36,7 @@ export interface CreateCelebrationPostInput {
 }
 
 const PUBLIC_COLUMNS =
-  "id, title, subtitle, greeting, event_date, event_time, location, preset_id, theme_id, caption_en, caption_ta, show_on_home, show_on_events, is_published, created_at";
+  "id, title, subtitle, greeting, event_date, event_time, location, preset_id, theme_id, caption_en, caption_ta, show_on_home, show_on_events, is_published, created_at, banner_path";
 
 export async function fetchPublishedCelebrations(filter?: {
   homeOnly?: boolean;

@@ -112,8 +112,122 @@ export type Database = {
         }
         Relationships: []
       }
+      celebration_automation_settings: {
+        Row: {
+          categories: string[]
+          enabled: boolean
+          id: boolean
+          language: string
+          lease_until: string | null
+          owner_id: string | null
+          pause_reason: string
+          platforms: string[]
+          updated_at: string
+          website: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          categories?: string[]
+          enabled?: boolean
+          id?: boolean
+          language?: string
+          lease_until?: string | null
+          owner_id?: string | null
+          pause_reason?: string
+          platforms?: string[]
+          updated_at?: string
+          website?: boolean
+        }
+        Update: {
+          categories?: string[]
+          enabled?: boolean
+          id?: boolean
+          language?: string
+          lease_until?: string | null
+          owner_id?: string | null
+          pause_reason?: string
+          platforms?: string[]
+          updated_at?: string
+          website?: boolean
+        }
+        Relationships: []
+      }
+      celebration_calendar_entries: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          id: string
+          occasion_date: string
+          source_url: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          description?: string
+          id?: string
+          occasion_date: string
+          source_url?: string
+          title: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          occasion_date?: string
+          source_url?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      celebration_daily_runs: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          post_id: string | null
+          school_date: string
+          status: string
+          titles: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message?: string
+          post_id?: string | null
+          school_date: string
+          status?: string
+          titles?: string[]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          post_id?: string | null
+          school_date?: string
+          status?: string
+          titles?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "celebration_daily_runs_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "celebration_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       celebration_posts: {
         Row: {
+          banner_path: string | null
           caption_en: string
           caption_ta: string
           created_at: string
@@ -134,6 +248,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          banner_path?: string | null
           caption_en?: string
           caption_ta?: string
           created_at?: string
@@ -153,6 +268,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          banner_path?: string | null
           caption_en?: string
           caption_ta?: string
           created_at?: string
@@ -564,6 +680,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      acquire_celebration_daily_lease: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       get_public_kindle_catalog: {
         Args: Record<PropertyKey, never>
         Returns: {

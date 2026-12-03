@@ -18,6 +18,7 @@ import {
   type CelebrationPostRecord,
 } from "@/lib/celebrationPosts";
 import { validateCelebrationDraft, type CelebrationDraft } from "@/lib/celebrationPresets";
+import DailyAutomationPanel from "@/components/celebration/DailyAutomationPanel";
 
 interface StaffPublishPanelProps {
   draft: CelebrationDraft;
@@ -148,13 +149,6 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
     setPublishing(true);
     setPublishStatus("");
     try {
-      if (autoPost) {
-        const status = await socialPostingStatus();
-        setSocialReady(status);
-        if (!status.configured) throw new Error("Add your Meta Page Access Token and Page/Instagram IDs first, or turn off Social Media Auto-Post.");
-        if (platforms.includes("facebook") && !status.facebookReady) throw new Error("Facebook Page ID is not configured yet. Uncheck Facebook or add the ID.");
-        if (platforms.includes("instagram") && !status.instagramReady) throw new Error("Instagram Business Account ID is not configured yet. Uncheck Instagram or add the ID.");
-      }
       const post = await createCelebrationPost({
         title: draft.title.trim(),
         subtitle: draft.subtitle.trim(),
@@ -174,6 +168,11 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
       if (autoPost) {
         setPublishStatus("Website published • Publishing directly to social media...");
         try {
+          const status = await socialPostingStatus();
+          setSocialReady(status);
+          if (!status.configured) throw new Error("Social setup needs attention; your website celebration is already published.");
+          if (platforms.includes("facebook") && !status.facebookReady) throw new Error("Facebook credentials need attention.");
+          if (platforms.includes("instagram") && !status.instagramReady) throw new Error("Instagram credentials need attention.");
           const delivery = await sendCelebrationSocial(post.id, user.id, draft, platforms, socialLanguage);
           setPublishStatus(`Website published • ${delivery.message}`);
           const ok = delivery.status === "published";
@@ -260,6 +259,7 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
         </p>
       ) : (
         <div className="space-y-5">
+          <DailyAutomationPanel />
           <div className="space-y-4 border-y border-border py-4">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Calendar, Clock, MapPin, Sparkles } from "lucide-react";
 import { fetchPublishedCelebrations, type CelebrationPostRecord } from "@/lib/celebrationPosts";
 import { getThemeById } from "@/lib/celebrationPresets";
+import PublishedPosterImage from "@/components/celebration/PublishedPosterImage";
 
 const HomeCelebrationBanner = () => {
   const [posts, setPosts] = useState<CelebrationPostRecord[]>([]);
@@ -36,6 +37,7 @@ const HomeCelebrationBanner = () => {
           color: theme.textPrimary,
         }}
       >
+        {latest.banner_path && <div className="mb-6"><PublishedPosterImage postId={latest.id} title={latest.title} /></div>}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-3xl">
             <span

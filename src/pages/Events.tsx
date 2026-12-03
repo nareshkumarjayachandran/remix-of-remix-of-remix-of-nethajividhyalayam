@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Calendar, MapPin, Clock, X, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { fetchPublishedCelebrations, type CelebrationPostRecord } from "@/lib/celebrationPosts";
 import { getThemeById } from "@/lib/celebrationPresets";
+import PublishedPosterImage from "@/components/celebration/PublishedPosterImage";
 
 const events = [
   { title: "Annual Day Celebration", date: "March 15, 2025", time: "9:00 AM - 4:00 PM", location: "School Auditorium", description: "A grand celebration showcasing student talents through performances, awards, and cultural programs. Parents and guests are invited to witness the extraordinary skills of our students across dance, drama, music, and public speaking. Prize distribution ceremony honours outstanding achievements in academics, sports, and extracurricular activities.", image: "/photos/events/annual-day-celebration.jpg", status: "Upcoming" },
@@ -68,6 +69,7 @@ const Events = () => {
                         color: theme.textPrimary,
                       }}
                     >
+                      {post.banner_path && <PublishedPosterImage postId={post.id} title={post.title} />}
                       <div className="space-y-2">
                         <span
                           className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide"
