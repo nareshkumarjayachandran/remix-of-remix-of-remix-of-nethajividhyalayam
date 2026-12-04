@@ -11,7 +11,7 @@ import CelebrationBannerPreview from "@/components/celebration/CelebrationBanner
 import PosterArtworkPanel from "@/components/celebration/PosterArtworkPanel";
 import StaffPublishPanel from "@/components/celebration/StaffPublishPanel";
 import DailyOccasionPicker from "@/components/celebration/DailyOccasionPicker";
-import { BannerStyleControls, PhotoFramingControls } from "@/components/celebration/BannerAdjustControls";
+import { BannerStyleControls } from "@/components/celebration/BannerAdjustControls";
 import { dailyPosterContent, occasionsForDate, schoolDate } from "@/lib/dailyCelebrations";
 import { downloadCelebrationBannerPng } from "@/lib/celebrationCanvas";
 import {
@@ -183,20 +183,6 @@ const CelebrationStudio = () => {
                 }
               />
 
-              {draft.backgroundImageUrl && (
-                <PhotoFramingControls
-                  zoom={draft.photoZoom ?? 1}
-                  offsetX={draft.photoOffsetX ?? 0}
-                  offsetY={draft.photoOffsetY ?? 0}
-                  onZoomChange={(val) => updateField("photoZoom", val)}
-                  onOffsetXChange={(val) => updateField("photoOffsetX", val)}
-                  onOffsetYChange={(val) => updateField("photoOffsetY", val)}
-                  onReset={() =>
-                    setDraft((prev) => ({ ...prev, photoZoom: 1, photoOffsetX: 0, photoOffsetY: 0 }))
-                  }
-                />
-              )}
-
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="cel-title">Celebration Title</Label>
@@ -227,6 +213,16 @@ const CelebrationStudio = () => {
               </div>
 
               <BannerStyleControls
+                hasPhoto={Boolean(draft.backgroundImageUrl)}
+                zoom={draft.photoZoom ?? 1}
+                offsetX={draft.photoOffsetX ?? 0}
+                offsetY={draft.photoOffsetY ?? 0}
+                onZoomChange={(val) => updateField("photoZoom", val)}
+                onOffsetXChange={(val) => updateField("photoOffsetX", val)}
+                onOffsetYChange={(val) => updateField("photoOffsetY", val)}
+                onResetPhoto={() =>
+                  setDraft((prev) => ({ ...prev, photoZoom: 1, photoOffsetX: 0, photoOffsetY: 0 }))
+                }
                 logoScale={draft.logoScale ?? 1}
                 fontFamily={draft.fontFamily ?? "classic"}
                 titleColor={draft.titleColor}

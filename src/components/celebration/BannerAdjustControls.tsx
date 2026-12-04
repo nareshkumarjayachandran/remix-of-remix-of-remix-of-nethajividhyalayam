@@ -1,165 +1,19 @@
 import { useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Minus, Palette, Plus, RotateCcw, SlidersHorizontal, Type, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Crop, Minus, Palette, Plus, RotateCcw, SlidersHorizontal, Type, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { BANNER_COLOR_SWATCHES, BANNER_FONTS, type BannerFontId } from "@/lib/celebrationPresets";
 
-interface PhotoFramingControlsProps {
+const clamp = (val: number, min: number, max: number) => Math.min(max, Math.max(min, val));
+
+interface BannerStyleControlsProps {
+  hasPhoto: boolean;
   zoom: number;
   offsetX: number;
   offsetY: number;
   onZoomChange: (value: number) => void;
   onOffsetXChange: (value: number) => void;
   onOffsetYChange: (value: number) => void;
-  onReset: () => void;
-}
-
-const clamp = (val: number, min: number, max: number) => Math.min(max, Math.max(min, val));
-
-export const PhotoFramingControls = ({
-  zoom,
-  offsetX,
-  offsetY,
-  onZoomChange,
-  onOffsetXChange,
-  onOffsetYChange,
-  onReset,
-}: PhotoFramingControlsProps) => {
-  const zoomPct = Math.round(zoom * 100);
-
-  return (
-    <div className="rounded-xl border border-border bg-muted/35 p-3.5 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label className="text-sm font-semibold text-primary">Photo Zoom, Move &amp; Crop</Label>
-        <Button type="button" variant="ghost" size="sm" onClick={onReset} className="h-7 px-2 text-xs">
-          <RotateCcw className="w-3.5 h-3.5 mr-1" />
-          Reset Framing
-        </Button>
-      </div>
-
-      <div className="space-y-2.5 text-xs">
-        <div className="space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="font-medium text-foreground">Zoom In / Out</span>
-            <span className="text-muted-foreground tabular-nums">{zoomPct}%</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-7 w-7 shrink-0"
-              aria-label="Zoom out photo"
-              onClick={() => onZoomChange(clamp(Math.round((zoom - 0.1) * 100) / 100, 0.5, 2.5))}
-            >
-              <ZoomOut className="w-3.5 h-3.5" />
-            </Button>
-            <input
-              type="range"
-              aria-label="Photo zoom"
-              min={50}
-              max={250}
-              step={5}
-              value={zoomPct}
-              onChange={(e) => onZoomChange(Number(e.target.value) / 100)}
-              className="w-full accent-primary"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-7 w-7 shrink-0"
-              aria-label="Zoom in photo"
-              onClick={() => onZoomChange(clamp(Math.round((zoom + 0.1) * 100) / 100, 0.5, 2.5))}
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
-            </Button>
-          </div>
-        </div>
-
-        <div className="space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="font-medium text-foreground">Move Up / Down</span>
-            <span className="text-muted-foreground tabular-nums">{Math.round(offsetY)}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-7 w-7 shrink-0"
-              aria-label="Move photo up"
-              onClick={() => onOffsetYChange(clamp(offsetY - 10, -100, 100))}
-            >
-              <ArrowUp className="w-3.5 h-3.5" />
-            </Button>
-            <input
-              type="range"
-              aria-label="Move photo vertically"
-              min={-100}
-              max={100}
-              step={2}
-              value={Math.round(offsetY)}
-              onChange={(e) => onOffsetYChange(Number(e.target.value))}
-              className="w-full accent-primary"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-7 w-7 shrink-0"
-              aria-label="Move photo down"
-              onClick={() => onOffsetYChange(clamp(offsetY + 10, -100, 100))}
-            >
-              <ArrowDown className="w-3.5 h-3.5" />
-            </Button>
-          </div>
-        </div>
-
-        <div className="space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="font-medium text-foreground">Move Left / Right</span>
-            <span className="text-muted-foreground tabular-nums">{Math.round(offsetX)}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-7 w-7 shrink-0"
-              aria-label="Move photo left"
-              onClick={() => onOffsetXChange(clamp(offsetX - 10, -100, 100))}
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-            </Button>
-            <input
-              type="range"
-              aria-label="Move photo horizontally"
-              min={-100}
-              max={100}
-              step={2}
-              value={Math.round(offsetX)}
-              onChange={(e) => onOffsetXChange(Number(e.target.value))}
-              className="w-full accent-primary"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-7 w-7 shrink-0"
-              aria-label="Move photo right"
-              onClick={() => onOffsetXChange(clamp(offsetX + 10, -100, 100))}
-            >
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-interface BannerStyleControlsProps {
+  onResetPhoto: () => void;
   logoScale: number;
   fontFamily: BannerFontId;
   titleColor?: string;
@@ -232,6 +86,14 @@ const ScaleRow = ({
 };
 
 export const BannerStyleControls = ({
+  hasPhoto,
+  zoom,
+  offsetX,
+  offsetY,
+  onZoomChange,
+  onOffsetXChange,
+  onOffsetYChange,
+  onResetPhoto,
   logoScale,
   fontFamily,
   titleColor,
@@ -250,8 +112,9 @@ export const BannerStyleControls = ({
   onGreetingScaleChange,
   onReset,
 }: BannerStyleControlsProps) => {
-  const [panel, setPanel] = useState<"size" | "font" | "color">("size");
+  const [panel, setPanel] = useState<"photo" | "size" | "font" | "color">("photo");
   const [colorTarget, setColorTarget] = useState<"title" | "subtitle" | "greeting">("title");
+  const zoomPct = Math.round(zoom * 100);
 
   const activeColor =
     colorTarget === "title" ? titleColor : colorTarget === "subtitle" ? subtitleColor : greetingColor;
@@ -264,7 +127,17 @@ export const BannerStyleControls = ({
   return (
     <div className="rounded-xl border border-border bg-muted/35 p-3 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 bg-background border border-border rounded-lg p-0.5">
+        <div className="flex flex-wrap items-center gap-1 bg-background border border-border rounded-lg p-0.5">
+          <button
+            type="button"
+            onClick={() => setPanel("photo")}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+              panel === "photo" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Crop className="w-3.5 h-3.5" />
+            Photo &amp; Crop
+          </button>
           <button
             type="button"
             onClick={() => setPanel("size")}
@@ -297,11 +170,132 @@ export const BannerStyleControls = ({
           </button>
         </div>
 
-        <Button type="button" variant="ghost" size="sm" onClick={onReset} className="h-7 px-2 text-xs">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={panel === "photo" ? onResetPhoto : onReset}
+          className="h-7 px-2 text-xs"
+        >
           <RotateCcw className="w-3.5 h-3.5 mr-1" />
           Reset
         </Button>
       </div>
+
+      {panel === "photo" && (
+        hasPhoto ? (
+          <div className="space-y-2 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="w-24 shrink-0 font-medium text-foreground truncate">Zoom In / Out</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-6 w-6 shrink-0"
+                aria-label="Zoom out photo"
+                onClick={() => onZoomChange(clamp(Math.round((zoom - 0.1) * 100) / 100, 0.5, 2.5))}
+              >
+                <ZoomOut className="w-3 h-3" />
+              </Button>
+              <input
+                type="range"
+                aria-label="Photo zoom"
+                min={50}
+                max={250}
+                step={5}
+                value={zoomPct}
+                onChange={(e) => onZoomChange(Number(e.target.value) / 100)}
+                className="w-full accent-primary"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-6 w-6 shrink-0"
+                aria-label="Zoom in photo"
+                onClick={() => onZoomChange(clamp(Math.round((zoom + 0.1) * 100) / 100, 0.5, 2.5))}
+              >
+                <ZoomIn className="w-3 h-3" />
+              </Button>
+              <span className="w-9 text-right text-muted-foreground tabular-nums shrink-0">{zoomPct}%</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="w-24 shrink-0 font-medium text-foreground truncate">Up / Down</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-6 w-6 shrink-0"
+                aria-label="Move photo up"
+                onClick={() => onOffsetYChange(clamp(offsetY - 10, -100, 100))}
+              >
+                <ArrowUp className="w-3 h-3" />
+              </Button>
+              <input
+                type="range"
+                aria-label="Move photo vertically"
+                min={-100}
+                max={100}
+                step={2}
+                value={Math.round(offsetY)}
+                onChange={(e) => onOffsetYChange(Number(e.target.value))}
+                className="w-full accent-primary"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-6 w-6 shrink-0"
+                aria-label="Move photo down"
+                onClick={() => onOffsetYChange(clamp(offsetY + 10, -100, 100))}
+              >
+                <ArrowDown className="w-3 h-3" />
+              </Button>
+              <span className="w-9 text-right text-muted-foreground tabular-nums shrink-0">{Math.round(offsetY)}</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="w-24 shrink-0 font-medium text-foreground truncate">Left / Right</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-6 w-6 shrink-0"
+                aria-label="Move photo left"
+                onClick={() => onOffsetXChange(clamp(offsetX - 10, -100, 100))}
+              >
+                <ArrowLeft className="w-3 h-3" />
+              </Button>
+              <input
+                type="range"
+                aria-label="Move photo horizontally"
+                min={-100}
+                max={100}
+                step={2}
+                value={Math.round(offsetX)}
+                onChange={(e) => onOffsetXChange(Number(e.target.value))}
+                className="w-full accent-primary"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-6 w-6 shrink-0"
+                aria-label="Move photo right"
+                onClick={() => onOffsetXChange(clamp(offsetX + 10, -100, 100))}
+              >
+                <ArrowRight className="w-3 h-3" />
+              </Button>
+              <span className="w-9 text-right text-muted-foreground tabular-nums shrink-0">{Math.round(offsetX)}</span>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground py-1">
+            Upload a campus photo or generate AI artwork above to zoom, move, and crop it.
+          </p>
+        )
+      )}
 
       {panel === "size" && (
         <div className="space-y-2 text-xs">
