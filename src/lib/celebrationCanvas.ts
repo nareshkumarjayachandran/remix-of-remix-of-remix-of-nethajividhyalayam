@@ -2,11 +2,13 @@ import { ensureBannerFontLoaded } from "./bannerFonts";
 import {
   BANNER_FORMATS,
   BANNER_FONTS,
+  DEFAULT_DIVIDER_LINE,
   resolveCelebrationTheme,
   SCHOOL_BRAND,
+  type BannerDecorativeLine,
   type BannerFontId,
   type BannerFormatId,
-  type BannerSegmentId,
+  type BannerSelectionId,
   type CelebrationDraft,
   type CelebrationTheme,
   type SegmentOffset,
@@ -70,10 +72,12 @@ export type BannerCanvasDraft = Pick<
   | "eventMetaScale"
   | "footerScale"
   | "segmentOffsets"
+  | "hiddenSegments"
+  | "decorativeLines"
 >;
 
 export interface BannerSegmentBox {
-  id: BannerSegmentId;
+  id: BannerSelectionId;
   x: number;
   y: number;
   w: number;
@@ -84,7 +88,7 @@ export function hitTestBannerSegment(
   boxes: BannerSegmentBox[],
   canvasX: number,
   canvasY: number,
-): BannerSegmentId | null {
+): BannerSelectionId | null {
   for (let i = boxes.length - 1; i >= 0; i--) {
     const b = boxes[i]!;
     if (canvasX >= b.x && canvasX <= b.x + b.w && canvasY >= b.y && canvasY <= b.y + b.h) {
@@ -92,6 +96,83 @@ export function hitTestBannerSegment(
     }
   }
   return null;
+}
+
+export function resolveBannerLines(
+  draft: Pick<BannerCanvasDraft, "decorativeLines" | "backgroundImageUrl">,
+): BannerDecorativeLine[] {
+  if (draft.decorativeLines !== undefined) return draft.decorativeLines;
+  return draft.backgroundImageUrl ? [] : [{ ...DEFAULT_DIVIDER_LINE }];
+}
+
+export function clampLineWidth(width?: number): number {
+  if (typeof width !== "number" || !Number.isFinite(width)) return 30;
+  return Math.min(92, Math.max(8, Math.round(width)));
+}
+
+export function clampLineThickness(thickness?: number): number {
+  if (typeof thickness !== "number" || !Number.isFinite(thickness)) return 3;
+  return Math.min(14, Math.max(1, Math.round(thickness)));
+}
+
+export function computeDecorativeLineRect(
+  line: BannerDecorativeLine,
+  width: number,
+  height: number,
+): { x1: number; x2: number; y: number; thickness: number; box: BannerSegmentBox } {
+  const nx = Number.isFinite(line.x) ? Math.min(100, Math.max(-100, line.x)) : 0;
+  const ny = Number.isFinite(line.y) ? Math.min(100, Math.max(-100, line.y)) : 0;
+  const cx = width / 2 + (nx / 100) * (width * 0.45);
+  const cy = height / 2 + (ny / 100) * (height * 0.45);
+  const len = (clampLineWidth(line.width) / 100) * width;
+  const thickness = clampLineThickness(line.thickness);
+  const hitPad = Math.max(18, thickness + 12);
+  return {
+    x1: cx - len / 2,
+    x2: cx + len / 2,
+    y: cy,
+    thickness,
+    box: {
+      id: `line:${line.id}`,
+      x: cx - len / 2 - 12,
+      y: cy - hitPad,
+      w: len + 24,
+      h: hitPad * 2,
+    },
+  };
+}
+
+function drawDecorativeLines(
+  ctx: CanvasRenderingContext2D,
+  lines: BannerDecorativeLine[],
+  theme: CelebrationTheme,
+  width: number,
+  height: number,
+  boxes: BannerSegmentBox[],
+) {
+  for (const line of lines) {
+    const { x1, x2, y, thickness, box } = computeDecorativeLineRect(line, width, height);
+    const strokeColor = line.color?.trim() || theme.accent;
+    const style = line.style ?? "solid";
+    ctx.save();
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = thickness;
+    ctx.lineCap = "round";
+    if (style === "dashed") {
+      ctx.setLineDash([Math.max(10, thickness * 4), Math.max(8, thickness * 2.5)]);
+    } else if (style === "dotted") {
+      ctx.setLineDash([Math.max(2, thickness), Math.max(8, thickness * 3)]);
+    } else if (style === "glow") {
+      ctx.shadowColor = strokeColor;
+      ctx.shadowBlur = Math.max(14, thickness * 4);
+    }
+    ctx.beginPath();
+    ctx.moveTo(x1, y);
+    ctx.lineTo(x2, y);
+    ctx.stroke();
+    ctx.restore();
+    boxes.push(box);
+  }
 }
 
 export function clampTextScale(scale?: number): number {
@@ -366,8 +447,9 @@ export async function renderCelebrationBanner(
 
   const emblemY = (isStory ? 130 : isLandscape ? 72 : 84) + logoShift.dy;
   const emblemX = centerX + logoShift.dx;
+  const hidden = draft.hiddenSegments ?? {};
 
-  if (emblem) {
+  if (emblem && !hidden.logo) {
     ctx.save();
     if (isCustom3D) {
       ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
@@ -403,34 +485,30 @@ export async function renderCelebrationBanner(
   const schoolX = centerX + schoolNameShift.dx;
   const schoolDrawY = schoolTitleY + schoolNameShift.dy;
   const schoolSubGap = Math.round(schoolNameFontSize * 0.92);
-  ctx.fillStyle = theme.textPrimary;
-  ctx.font = `700 ${schoolNameFontSize}px Georgia, "Times New Roman", serif`;
-  const schoolW1 = schoolName ? ctx.measureText(schoolName).width : 0;
-  if (schoolName) ctx.fillText(schoolName, schoolX, schoolDrawY, width - 120);
+  if (!hidden.schoolName) {
+    ctx.fillStyle = theme.textPrimary;
+    ctx.font = `700 ${schoolNameFontSize}px Georgia, "Times New Roman", serif`;
+    const schoolW1 = schoolName ? ctx.measureText(schoolName).width : 0;
+    if (schoolName) ctx.fillText(schoolName, schoolX, schoolDrawY, width - 120);
 
-  ctx.fillStyle = theme.accent;
-  ctx.font = `600 ${schoolSubFontSize}px system-ui, -apple-system, sans-serif`;
-  const schoolW2 = schoolSubname ? ctx.measureText(schoolSubname).width : 0;
-  if (schoolSubname) ctx.fillText(schoolSubname, schoolX, schoolDrawY + schoolSubGap, width - 120);
-  if (schoolName || schoolSubname) {
-    const boxW = Math.min(width - 100, Math.max(schoolW1, schoolW2) + 48);
-    boxes.push({
-      id: "schoolName",
-      x: schoolX - boxW / 2,
-      y: schoolDrawY - schoolNameFontSize - 6,
-      w: boxW,
-      h: schoolNameFontSize + schoolSubGap + schoolSubFontSize + 14,
-    });
+    ctx.fillStyle = theme.accent;
+    ctx.font = `600 ${schoolSubFontSize}px system-ui, -apple-system, sans-serif`;
+    const schoolW2 = schoolSubname ? ctx.measureText(schoolSubname).width : 0;
+    if (schoolSubname) ctx.fillText(schoolSubname, schoolX, schoolDrawY + schoolSubGap, width - 120);
+    if (schoolName || schoolSubname) {
+      const boxW = Math.min(width - 100, Math.max(schoolW1, schoolW2) + 48);
+      boxes.push({
+        id: "schoolName",
+        x: schoolX - boxW / 2,
+        y: schoolDrawY - schoolNameFontSize - 6,
+        w: boxW,
+        h: schoolNameFontSize + schoolSubGap + schoolSubFontSize + 14,
+      });
+    }
   }
 
-  // Decorative divider
+  // Spacing reference for title below school name
   const divY = schoolTitleY + (isStory ? 66 : 48);
-  ctx.strokeStyle = theme.accent;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(centerX - 160, divY);
-  ctx.lineTo(centerX + 160, divY);
-  ctx.stroke();
 
   // Main Celebration Title
   const titleScale = clampTextScale(draft.titleScale);
@@ -443,31 +521,33 @@ export async function renderCelebrationBanner(
   let cursorY = divY + (isStory ? 135 : isLandscape ? 82 : 98);
   const titleStartY = cursorY;
   let titleMaxW = 0;
-  ctx.save();
-  if (isCustom3D) {
-    ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 4;
-  }
-  for (const line of titleLines) {
-    titleMaxW = Math.max(titleMaxW, ctx.measureText(line).width);
-    ctx.fillText(line, centerX + titleShift.dx, cursorY + titleShift.dy, width - 140);
-    cursorY += titleFontSize * 1.15;
-  }
-  ctx.restore();
-  if (titleLines.length > 0) {
-    const boxW = Math.min(width - 100, titleMaxW + 48);
-    boxes.push({
-      id: "title",
-      x: centerX + titleShift.dx - boxW / 2,
-      y: titleStartY - titleFontSize + titleShift.dy - 6,
-      w: boxW,
-      h: Math.max(titleFontSize * 1.2, cursorY - titleStartY) + 16,
-    });
+  if (!hidden.title) {
+    ctx.save();
+    if (isCustom3D) {
+      ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 4;
+    }
+    for (const line of titleLines) {
+      titleMaxW = Math.max(titleMaxW, ctx.measureText(line).width);
+      ctx.fillText(line, centerX + titleShift.dx, cursorY + titleShift.dy, width - 140);
+      cursorY += titleFontSize * 1.15;
+    }
+    ctx.restore();
+    if (titleLines.length > 0) {
+      const boxW = Math.min(width - 100, titleMaxW + 48);
+      boxes.push({
+        id: "title",
+        x: centerX + titleShift.dx - boxW / 2,
+        y: titleStartY - titleFontSize + titleShift.dy - 6,
+        w: boxW,
+        h: Math.max(titleFontSize * 1.2, cursorY - titleStartY) + 16,
+      });
+    }
   }
 
   // Subtitle badge
-  if (draft.subtitle.trim()) {
+  if (draft.subtitle.trim() && !hidden.subtitle) {
     const subFont = Math.round((isStory ? 30 : isLandscape ? 24 : 26) * subtitleScale);
     ctx.font = `700 ${subFont}px ${font.bodyStack}`;
     const textW = Math.min(ctx.measureText(draft.subtitle.trim()).width + 64, width - 160);
@@ -493,31 +573,33 @@ export async function renderCelebrationBanner(
   }
 
   // Greeting paragraph
-  const greetFont = Math.round((isStory ? 34 : isLandscape ? 25 : 28) * greetingScale);
-  ctx.font = `400 ${greetFont}px ${font.bodyStack}`;
-  ctx.fillStyle = draft.greetingColor?.trim() || theme.textSecondary;
-  const greetLines = wrapText(ctx, draft.greeting, width - 190, isStory ? 5 : 3);
-  const greetStartY = cursorY;
-  let greetMaxW = 0;
-  for (const line of greetLines) {
-    greetMaxW = Math.max(greetMaxW, ctx.measureText(line).width);
-    ctx.fillText(line, centerX + greetingShift.dx, cursorY + greetingShift.dy, width - 160);
-    cursorY += greetFont * 1.42;
-  }
-  if (greetLines.length > 0) {
-    const boxW = Math.min(width - 120, greetMaxW + 48);
-    boxes.push({
-      id: "greeting",
-      x: centerX + greetingShift.dx - boxW / 2,
-      y: greetStartY - greetFont + greetingShift.dy - 6,
-      w: boxW,
-      h: Math.max(greetFont * 1.3, cursorY - greetStartY) + 16,
-    });
+  if (!hidden.greeting) {
+    const greetFont = Math.round((isStory ? 34 : isLandscape ? 25 : 28) * greetingScale);
+    ctx.font = `400 ${greetFont}px ${font.bodyStack}`;
+    ctx.fillStyle = draft.greetingColor?.trim() || theme.textSecondary;
+    const greetLines = wrapText(ctx, draft.greeting, width - 190, isStory ? 5 : 3);
+    const greetStartY = cursorY;
+    let greetMaxW = 0;
+    for (const line of greetLines) {
+      greetMaxW = Math.max(greetMaxW, ctx.measureText(line).width);
+      ctx.fillText(line, centerX + greetingShift.dx, cursorY + greetingShift.dy, width - 160);
+      cursorY += greetFont * 1.42;
+    }
+    if (greetLines.length > 0) {
+      const boxW = Math.min(width - 120, greetMaxW + 48);
+      boxes.push({
+        id: "greeting",
+        x: centerX + greetingShift.dx - boxW / 2,
+        y: greetStartY - greetFont + greetingShift.dy - 6,
+        w: boxW,
+        h: Math.max(greetFont * 1.3, cursorY - greetStartY) + 16,
+      });
+    }
   }
 
   // Event schedule strip
   const metaParts = resolveBannerEventMeta(draft);
-  if (metaParts.length > 0) {
+  if (metaParts.length > 0 && !hidden.eventMeta) {
     const metaText = metaParts.join("  •  ");
     const metaFontSize = Math.round((isLandscape ? 21 : 22) * eventMetaScale);
     const metaBoxH = Math.max(46, metaFontSize + 34);
@@ -547,25 +629,30 @@ export async function renderCelebrationBanner(
   const contactFontSize = Math.round((isLandscape ? 19 : 20) * footerScale);
   const addressFontSize = Math.round((isLandscape ? 16 : 17) * footerScale);
   const addressGap = Math.round(contactFontSize * 1.45);
-  ctx.fillStyle = theme.textPrimary;
-  ctx.font = `600 ${contactFontSize}px system-ui, -apple-system, sans-serif`;
-  const contactW = footerContact ? ctx.measureText(footerContact).width : 0;
-  if (footerContact) ctx.fillText(footerContact, footerX, footerY, width - 120);
+  if (!hidden.footer) {
+    ctx.fillStyle = theme.textPrimary;
+    ctx.font = `600 ${contactFontSize}px system-ui, -apple-system, sans-serif`;
+    const contactW = footerContact ? ctx.measureText(footerContact).width : 0;
+    if (footerContact) ctx.fillText(footerContact, footerX, footerY, width - 120);
 
-  ctx.fillStyle = theme.textSecondary;
-  ctx.font = `400 ${addressFontSize}px system-ui, -apple-system, sans-serif`;
-  const addressW = footerAddress ? ctx.measureText(footerAddress).width : 0;
-  if (footerAddress) ctx.fillText(footerAddress, footerX, footerY + addressGap, width - 140);
-  if (footerContact || footerAddress) {
-    const boxW = Math.min(width - 100, Math.max(contactW, addressW) + 48);
-    boxes.push({
-      id: "footer",
-      x: footerX - boxW / 2,
-      y: footerY - contactFontSize - 6,
-      w: boxW,
-      h: contactFontSize + addressGap + addressFontSize + 14,
-    });
+    ctx.fillStyle = theme.textSecondary;
+    ctx.font = `400 ${addressFontSize}px system-ui, -apple-system, sans-serif`;
+    const addressW = footerAddress ? ctx.measureText(footerAddress).width : 0;
+    if (footerAddress) ctx.fillText(footerAddress, footerX, footerY + addressGap, width - 140);
+    if (footerContact || footerAddress) {
+      const boxW = Math.min(width - 100, Math.max(contactW, addressW) + 48);
+      boxes.push({
+        id: "footer",
+        x: footerX - boxW / 2,
+        y: footerY - contactFontSize - 6,
+        w: boxW,
+        h: contactFontSize + addressGap + addressFontSize + 14,
+      });
+    }
   }
+
+  // Draw customizable decorative lines on top so they are always clickable & draggable
+  drawDecorativeLines(ctx, resolveBannerLines(draft), theme, width, height, boxes);
 
   return boxes;
 }
@@ -626,7 +713,8 @@ function renderPhotoPosterLayout(
   const baseEmblemY = isStory ? 56 : isLandscape ? 30 : 38;
   const emblemY = baseEmblemY + logoShift.dy;
   const emblemX = centerX + logoShift.dx;
-  if (emblem) {
+  const hidden = draft.hiddenSegments ?? {};
+  if (emblem && !hidden.logo) {
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,0.45)";
     ctx.shadowBlur = 16;
@@ -668,30 +756,32 @@ function renderPhotoPosterLayout(
   const titleStartY = cursorY;
   let titleMaxW = 0;
 
-  ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 4;
-  titleLines.forEach((line, idx) => {
-    titleMaxW = Math.max(titleMaxW, ctx.measureText(line).width);
-    ctx.fillStyle = draft.titleColor?.trim() || (idx === 0 ? "#ffffff" : theme.accent);
-    ctx.fillText(line, centerX + titleShift.dx, cursorY + titleShift.dy, width - 100);
-    cursorY += titleFontSize * 1.1;
-  });
-  ctx.restore();
-  if (titleLines.length > 0) {
-    const boxW = Math.min(width - 80, titleMaxW + 44);
-    boxes.push({
-      id: "title",
-      x: centerX + titleShift.dx - boxW / 2,
-      y: titleStartY - titleFontSize + titleShift.dy - 6,
-      w: boxW,
-      h: Math.max(titleFontSize * 1.2, cursorY - titleStartY) + 16,
+  if (!hidden.title) {
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 4;
+    titleLines.forEach((line, idx) => {
+      titleMaxW = Math.max(titleMaxW, ctx.measureText(line).width);
+      ctx.fillStyle = draft.titleColor?.trim() || (idx === 0 ? "#ffffff" : theme.accent);
+      ctx.fillText(line, centerX + titleShift.dx, cursorY + titleShift.dy, width - 100);
+      cursorY += titleFontSize * 1.1;
     });
+    ctx.restore();
+    if (titleLines.length > 0) {
+      const boxW = Math.min(width - 80, titleMaxW + 44);
+      boxes.push({
+        id: "title",
+        x: centerX + titleShift.dx - boxW / 2,
+        y: titleStartY - titleFontSize + titleShift.dy - 6,
+        w: boxW,
+        h: Math.max(titleFontSize * 1.2, cursorY - titleStartY) + 16,
+      });
+    }
   }
 
   // Subtitle accent pill
-  if (draft.subtitle.trim()) {
+  if (draft.subtitle.trim() && !hidden.subtitle) {
     const subFont = Math.round((isStory ? 28 : isLandscape ? 21 : 24) * subtitleScale);
     ctx.font = `700 ${subFont}px ${font.bodyStack}`;
     const textW = Math.min(ctx.measureText(draft.subtitle.trim()).width + 52, width - 120);
@@ -713,36 +803,38 @@ function renderPhotoPosterLayout(
   }
 
   // Short greeting line above the footer strip
-  const greetFont = Math.round((isStory ? 30 : isLandscape ? 21 : 24) * greetingScale);
-  ctx.font = `600 ${greetFont}px ${font.bodyStack}`;
-  const greetLines = wrapText(ctx, draft.greeting, width - 130, 3);
-  const greetBlockH = greetLines.length > 1 ? greetFont * (1.32 * (greetLines.length - 1) + 0.55) : greetFont * 0.9;
   const metaParts = resolveBannerEventMeta(draft);
-  let greetY = height - footerHeight - greetBlockH - (metaParts.length > 0 ? 74 : 10);
-  const greetStartY = greetY;
-  let greetMaxW = 0;
-  ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
-  ctx.shadowBlur = 10;
-  ctx.fillStyle = draft.greetingColor?.trim() || "#ffffff";
-  for (const line of greetLines) {
-    greetMaxW = Math.max(greetMaxW, ctx.measureText(line).width);
-    ctx.fillText(line, centerX + greetingShift.dx, greetY + greetingShift.dy, width - 120);
-    greetY += greetFont * 1.32;
-  }
-  ctx.restore();
-  if (greetLines.length > 0) {
-    const boxW = Math.min(width - 100, greetMaxW + 44);
-    boxes.push({
-      id: "greeting",
-      x: centerX + greetingShift.dx - boxW / 2,
-      y: greetStartY - greetFont + greetingShift.dy - 6,
-      w: boxW,
-      h: Math.max(greetFont * 1.3, greetY - greetStartY) + 16,
-    });
+  if (!hidden.greeting) {
+    const greetFont = Math.round((isStory ? 30 : isLandscape ? 21 : 24) * greetingScale);
+    ctx.font = `600 ${greetFont}px ${font.bodyStack}`;
+    const greetLines = wrapText(ctx, draft.greeting, width - 130, 3);
+    const greetBlockH = greetLines.length > 1 ? greetFont * (1.32 * (greetLines.length - 1) + 0.55) : greetFont * 0.9;
+    let greetY = height - footerHeight - greetBlockH - (metaParts.length > 0 && !hidden.eventMeta ? 74 : 10);
+    const greetStartY = greetY;
+    let greetMaxW = 0;
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = draft.greetingColor?.trim() || "#ffffff";
+    for (const line of greetLines) {
+      greetMaxW = Math.max(greetMaxW, ctx.measureText(line).width);
+      ctx.fillText(line, centerX + greetingShift.dx, greetY + greetingShift.dy, width - 120);
+      greetY += greetFont * 1.32;
+    }
+    ctx.restore();
+    if (greetLines.length > 0) {
+      const boxW = Math.min(width - 100, greetMaxW + 44);
+      boxes.push({
+        id: "greeting",
+        x: centerX + greetingShift.dx - boxW / 2,
+        y: greetStartY - greetFont + greetingShift.dy - 6,
+        w: boxW,
+        h: Math.max(greetFont * 1.3, greetY - greetStartY) + 16,
+      });
+    }
   }
 
-  if (metaParts.length > 0) {
+  if (metaParts.length > 0 && !hidden.eventMeta) {
     const metaText = metaParts.join("  •  ");
     const metaFontSize = Math.round((isLandscape ? 19 : 20) * eventMetaScale);
     const metaBoxH = Math.max(40, metaFontSize + 26);
@@ -796,42 +888,49 @@ function renderPhotoPosterLayout(
   const footerBaseY = footerTop + footerShift.dy;
   const contactFontSize = Math.round((isStory ? 24 : isLandscape ? 19 : 21) * footerScale);
   const addressFontSize = Math.round((isStory ? 20 : isLandscape ? 16 : 17) * footerScale);
-  ctx.fillStyle = theme.accent;
-  ctx.font = `800 ${schoolFontSize}px Georgia, "Times New Roman", serif`;
-  const schoolHeadW = schoolHeading ? ctx.measureText(schoolHeading).width : 0;
-  if (schoolHeading) ctx.fillText(schoolHeading, schoolX, schoolY, width - 80);
-  if (schoolHeading) {
-    const boxW = Math.min(width - 60, schoolHeadW + 40);
-    boxes.push({
-      id: "schoolName",
-      x: schoolX - boxW / 2,
-      y: schoolY - schoolFontSize - 4,
-      w: boxW,
-      h: schoolFontSize + 14,
-    });
+  if (!hidden.schoolName) {
+    ctx.fillStyle = theme.accent;
+    ctx.font = `800 ${schoolFontSize}px Georgia, "Times New Roman", serif`;
+    const schoolHeadW = schoolHeading ? ctx.measureText(schoolHeading).width : 0;
+    if (schoolHeading) ctx.fillText(schoolHeading, schoolX, schoolY, width - 80);
+    if (schoolHeading) {
+      const boxW = Math.min(width - 60, schoolHeadW + 40);
+      boxes.push({
+        id: "schoolName",
+        x: schoolX - boxW / 2,
+        y: schoolY - schoolFontSize - 4,
+        w: boxW,
+        h: schoolFontSize + 14,
+      });
+    }
   }
 
-  ctx.fillStyle = "#ffffff";
-  ctx.font = `700 ${contactFontSize}px system-ui, -apple-system, sans-serif`;
-  const contactY = footerBaseY + (isStory ? 104 : isLandscape ? 70 : 82);
-  const contactW = footerContact ? ctx.measureText(footerContact).width : 0;
-  if (footerContact) ctx.fillText(footerContact, footerX, contactY, width - 80);
+  if (!hidden.footer) {
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `700 ${contactFontSize}px system-ui, -apple-system, sans-serif`;
+    const contactY = footerBaseY + (isStory ? 104 : isLandscape ? 70 : 82);
+    const contactW = footerContact ? ctx.measureText(footerContact).width : 0;
+    if (footerContact) ctx.fillText(footerContact, footerX, contactY, width - 80);
 
-  ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
-  ctx.font = `500 ${addressFontSize}px system-ui, -apple-system, sans-serif`;
-  const addressY = footerBaseY + (isStory ? 148 : isLandscape ? 100 : 116);
-  const addressW = footerAddress ? ctx.measureText(footerAddress).width : 0;
-  if (footerAddress) ctx.fillText(footerAddress, footerX, addressY, width - 90);
-  if (footerContact || footerAddress) {
-    const boxW = Math.min(width - 60, Math.max(contactW, addressW) + 40);
-    boxes.push({
-      id: "footer",
-      x: footerX - boxW / 2,
-      y: contactY - contactFontSize - 6,
-      w: boxW,
-      h: addressY - contactY + contactFontSize + addressFontSize + 12,
-    });
+    ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+    ctx.font = `500 ${addressFontSize}px system-ui, -apple-system, sans-serif`;
+    const addressY = footerBaseY + (isStory ? 148 : isLandscape ? 100 : 116);
+    const addressW = footerAddress ? ctx.measureText(footerAddress).width : 0;
+    if (footerAddress) ctx.fillText(footerAddress, footerX, addressY, width - 90);
+    if (footerContact || footerAddress) {
+      const boxW = Math.min(width - 60, Math.max(contactW, addressW) + 40);
+      boxes.push({
+        id: "footer",
+        x: footerX - boxW / 2,
+        y: contactY - contactFontSize - 6,
+        w: boxW,
+        h: addressY - contactY + contactFontSize + addressFontSize + 12,
+      });
+    }
   }
+
+  // Draw user-added decorative lines on top of photo posters too
+  drawDecorativeLines(ctx, resolveBannerLines(draft), theme, width, height, boxes);
 }
 
 export async function downloadCelebrationBannerPng(

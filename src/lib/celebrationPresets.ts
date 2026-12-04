@@ -50,12 +50,44 @@ export type BannerSegmentId =
   | "eventMeta"
   | "footer";
 
+export type DecorativeLineStyle = "solid" | "dashed" | "dotted" | "glow";
+
+export interface BannerDecorativeLine {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  thickness: number;
+  style?: DecorativeLineStyle;
+  color?: string;
+}
+
+export type BannerSelectionId = BannerSegmentId | `line:${string}`;
+
+export function isLineSelection(id: BannerSelectionId): id is `line:${string}` {
+  return id.startsWith("line:");
+}
+
+export function lineIdFromSelection(id: `line:${string}`): string {
+  return id.slice(5);
+}
+
+export const DEFAULT_DIVIDER_LINE: BannerDecorativeLine = {
+  id: "default-divider",
+  x: 0,
+  y: -40,
+  width: 30,
+  thickness: 2,
+  style: "solid",
+};
+
 export interface SegmentOffset {
   x: number;
   y: number;
 }
 
 export type BannerSegmentOffsets = Partial<Record<BannerSegmentId, SegmentOffset>>;
+export type HiddenBannerSegments = Partial<Record<BannerSegmentId, boolean>>;
 
 export interface CelebrationDraft {
   presetId: string;
@@ -91,6 +123,8 @@ export interface CelebrationDraft {
   eventMetaScale?: number;
   footerScale?: number;
   segmentOffsets?: BannerSegmentOffsets;
+  hiddenSegments?: HiddenBannerSegments;
+  decorativeLines?: BannerDecorativeLine[];
 }
 
 export const BANNER_COLOR_SWATCHES = [

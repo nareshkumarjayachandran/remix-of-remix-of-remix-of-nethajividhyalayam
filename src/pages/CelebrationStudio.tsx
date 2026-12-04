@@ -13,7 +13,14 @@ import StaffPublishPanel from "@/components/celebration/StaffPublishPanel";
 import DailyOccasionPicker from "@/components/celebration/DailyOccasionPicker";
 import { BannerStyleControls } from "@/components/celebration/BannerAdjustControls";
 import { dailyPosterContent, occasionsForDate, schoolDate } from "@/lib/dailyCelebrations";
-import { downloadCelebrationBannerPng } from "@/lib/celebrationCanvas";
+import {
+  clampLineThickness,
+  clampLineWidth,
+  clampLogoScale,
+  clampTextScale,
+  downloadCelebrationBannerPng,
+  resolveBannerLines,
+} from "@/lib/celebrationCanvas";
 import {
   BANNER_FORMATS,
   buildCelebrationCaptions,
@@ -23,8 +30,12 @@ import {
   CUSTOM_3D_THEME_PRESETS,
   DEFAULT_CUSTOM_3D_THEME,
   draftFromPreset,
+  isLineSelection,
+  lineIdFromSelection,
+  type BannerDecorativeLine,
   type BannerFormatId,
   type BannerSegmentId,
+  type BannerSelectionId,
   type CelebrationCategory,
   type CelebrationDraft,
   type CustomBannerTheme,
@@ -41,7 +52,7 @@ const CelebrationStudio = () => {
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [mediaTab, setMediaTab] = useState('photo');
-  const [activeSegment, setActiveSegment] = useState<BannerSegmentId>("title");
+  const [activeSegment, setActiveSegment] = useState<BannerSelectionId>("title");
 
   const visiblePresets =
     category === "all"
@@ -74,6 +85,129 @@ const CelebrationStudio = () => {
         [segment]: { x, y },
       },
     }));
+  };
+
+  const addDecorativeLine = (x = 0, y?: number) => {
+    const existing = resolveBannerLines(draft);
+    const defaultY = y ?? (existing.length === 0 ? -40 : Math.min(80, (existing[existing.length - 1]?.y ?? 0) + 18));
+    const newLine: BannerDecorativeLine = {
+      id: `line-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      x,
+      y: defaultY,
+      width: 34,
+      thickness: 3,
+      style: "solid",
+    };
+    setDraft((prev) => ({
+      ...prev,
+      decorativeLines: [...resolveBannerLines(prev), newLine],
+    }));
+    setActiveSegment(`line:${newLine.id}`);
+  };
+
+  const updateDecorativeLine = (lineId: string, patch: Partial<BannerDecorativeLine>) => {
+    setDraft((prev) => ({
+      ...prev,
+      decorativeLines: resolveBannerLines(prev).map((line) =>
+        line.id === lineId ? { ...line, ...patch } : line,
+      ),
+    }));
+  };
+
+  const duplicateDecorativeLine = (lineId: string) => {
+    const existing = resolveBannerLines(draft);
+    const src = existing.find((l) => l.id === lineId);
+    if (!src) return;
+    const copy: BannerDecorativeLine = {
+      ...src,
+      id: `line-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      y: Math.min(90, src.y + 12),
+    };
+    setDraft((prev) => ({
+      ...prev,
+      decorativeLines: [...resolveBannerLines(prev), copy],
+    }));
+    setActiveSegment(`line:${copy.id}`);
+  };
+
+  const deleteDecorativeLine = (lineId: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      decorativeLines: resolveBannerLines(prev).filter((line) => line.id !== lineId),
+    }));
+    if (activeSegment === `line:${lineId}`) {
+      setActiveSegment("title");
+    }
+  };
+
+  const hideBannerSegment = (segment: BannerSegmentId) => {
+    if (segment === "eventMeta") {
+      setDraft((prev) => ({ ...prev, showEventDetails: false }));
+    } else {
+      setDraft((prev) => ({
+        ...prev,
+        hiddenSegments: { ...(prev.hiddenSegments ?? {}), [segment]: true },
+      }));
+    }
+    if (activeSegment === segment) {
+      setActiveSegment("title");
+    }
+  };
+
+  const restoreHiddenSegments = () => {
+    setDraft((prev) => ({ ...prev, hiddenSegments: {} }));
+  };
+
+  const adjustSelectionSize = (selection: BannerSelectionId, direction: 1 | -1, shiftKey = false): string => {
+    if (isLineSelection(selection)) {
+      const lid = lineIdFromSelection(selection);
+      const lines = resolveBannerLines(draft);
+      const line = lines.find((l) => l.id === lid);
+      if (!line) return "";
+      if (shiftKey) {
+        const nextThickness = clampLineThickness(line.thickness + direction);
+        updateDecorativeLine(lid, { thickness: nextThickness });
+        return `Line Thickness: ${nextThickness}px`;
+      }
+      const nextWidth = clampLineWidth(line.width + direction * 4);
+      updateDecorativeLine(lid, { width: nextWidth });
+      return `Line Length: ${nextWidth}%`;
+    }
+    if (selection === "logo") {
+      const next = clampLogoScale((draft.logoScale ?? 1) + direction * 0.06);
+      updateField("logoScale", next);
+      return `Logo Size: ${Math.round(next * 100)}%`;
+    }
+    const scaleKeyMap: Record<Exclude<BannerSegmentId, "logo">, { key: keyof CelebrationDraft; label: string }> = {
+      schoolName: { key: "schoolNameScale", label: "School Name" },
+      title: { key: "titleScale", label: "Title" },
+      subtitle: { key: "subtitleScale", label: "Subtitle" },
+      greeting: { key: "greetingScale", label: "Greeting" },
+      eventMeta: { key: "eventMetaScale", label: "Date / Venue" },
+      footer: { key: "footerScale", label: "Contact" },
+    };
+    const entry = scaleKeyMap[selection];
+    const current = (draft[entry.key] as number | undefined) ?? 1;
+    const next = clampTextScale(current + direction * 0.05);
+    updateField(entry.key, next as never);
+    return `${entry.label}: ${Math.round(next * 100)}%`;
+  };
+
+  const resetSelectionSize = (selection: BannerSelectionId) => {
+    if (isLineSelection(selection)) {
+      updateDecorativeLine(lineIdFromSelection(selection), { width: 30, thickness: 2 });
+      return;
+    }
+    const keyMap: Record<BannerSegmentId, keyof CelebrationDraft> = {
+      logo: "logoScale",
+      schoolName: "schoolNameScale",
+      title: "titleScale",
+      subtitle: "subtitleScale",
+      greeting: "greetingScale",
+      eventMeta: "eventMetaScale",
+      footer: "footerScale",
+    };
+    updateField(keyMap[selection], 1 as never);
   };
 
   const updateCustomTheme = (patch: Partial<CustomBannerTheme>) => {
@@ -256,7 +390,21 @@ const CelebrationStudio = () => {
                 onActiveSegmentChange={setActiveSegment}
                 segmentOffsets={draft.segmentOffsets ?? {}}
                 onSegmentOffsetChange={updateSegmentOffset}
-                onResetSegmentPositions={() => updateField("segmentOffsets", {})}
+                onResetSegmentPositions={() =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    segmentOffsets: {},
+                    hiddenSegments: {},
+                    decorativeLines: undefined,
+                  }))
+                }
+                decorativeLines={resolveBannerLines(draft)}
+                onAddLine={addDecorativeLine}
+                onUpdateLine={updateDecorativeLine}
+                onDuplicateLine={duplicateDecorativeLine}
+                onDeleteLine={deleteDecorativeLine}
+                hiddenSegments={draft.hiddenSegments}
+                onRestoreHiddenSegments={restoreHiddenSegments}
                 titleText={draft.title}
                 subtitleText={draft.subtitle}
                 greetingText={draft.greeting}
@@ -481,9 +629,26 @@ const CelebrationStudio = () => {
                   activeSegment={activeSegment}
                   onActiveSegmentChange={setActiveSegment}
                   onSegmentOffsetChange={updateSegmentOffset}
+                  onAdjustSegmentSize={adjustSelectionSize}
+                  onResetSegmentSize={resetSelectionSize}
+                  onUpdateLine={updateDecorativeLine}
+                  onAddLine={addDecorativeLine}
+                  onDuplicateLine={duplicateDecorativeLine}
+                  onDeleteLine={deleteDecorativeLine}
+                  onHideSegment={hideBannerSegment}
+                  onRestoreHiddenSegments={restoreHiddenSegments}
+                  onResetAllPositions={() =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      segmentOffsets: {},
+                      hiddenSegments: {},
+                      decorativeLines: undefined,
+                    }))
+                  }
                   onPhotoOffsetChange={(x, y) =>
                     setDraft((prev) => ({ ...prev, photoOffsetX: x, photoOffsetY: y }))
                   }
+                  onPhotoZoomChange={(z) => updateField("photoZoom", z)}
                 />
               </div>
 

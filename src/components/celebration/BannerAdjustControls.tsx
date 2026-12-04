@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Crop, Minus, Move, Palette, Plus, RotateCcw, SlidersHorizontal, Type, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, Crop, Eye, Minus, Move, Palette, Plus, RotateCcw, SlidersHorizontal, Trash2, Type, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ensureStudioFontsStylesheet } from "@/lib/bannerFonts";
@@ -7,10 +7,16 @@ import {
   BANNER_COLOR_SWATCHES,
   BANNER_FONT_GROUPS,
   BANNER_FONTS,
+  isLineSelection,
+  lineIdFromSelection,
   SCHOOL_BRAND,
+  type BannerDecorativeLine,
   type BannerFontId,
   type BannerSegmentId,
   type BannerSegmentOffsets,
+  type BannerSelectionId,
+  type DecorativeLineStyle,
+  type HiddenBannerSegments,
 } from "@/lib/celebrationPresets";
 
 const clamp = (val: number, min: number, max: number) => Math.min(max, Math.max(min, val));
@@ -56,11 +62,18 @@ interface BannerStyleControlsProps {
   onSchoolNameScaleChange: (value: number) => void;
   onEventMetaScaleChange: (value: number) => void;
   onFooterScaleChange: (value: number) => void;
-  activeSegment: BannerSegmentId;
-  onActiveSegmentChange: (segment: BannerSegmentId) => void;
+  activeSegment: BannerSelectionId;
+  onActiveSegmentChange: (segment: BannerSelectionId) => void;
   segmentOffsets: BannerSegmentOffsets;
   onSegmentOffsetChange: (segment: BannerSegmentId, x: number, y: number) => void;
   onResetSegmentPositions: () => void;
+  decorativeLines: BannerDecorativeLine[];
+  onAddLine: (x?: number, y?: number) => void;
+  onUpdateLine: (lineId: string, patch: Partial<BannerDecorativeLine>) => void;
+  onDuplicateLine: (lineId: string) => void;
+  onDeleteLine: (lineId: string) => void;
+  hiddenSegments?: HiddenBannerSegments;
+  onRestoreHiddenSegments?: () => void;
   titleText: string;
   subtitleText: string;
   greetingText: string;
@@ -166,6 +179,13 @@ export const BannerStyleControls = ({
   segmentOffsets,
   onSegmentOffsetChange,
   onResetSegmentPositions,
+  decorativeLines,
+  onAddLine,
+  onUpdateLine,
+  onDuplicateLine,
+  onDeleteLine,
+  hiddenSegments,
+  onRestoreHiddenSegments,
   titleText,
   subtitleText,
   greetingText,
@@ -186,7 +206,22 @@ export const BannerStyleControls = ({
   const [colorTarget, setColorTarget] = useState<"title" | "subtitle" | "greeting">("title");
   const zoomPct = Math.round(zoom * 100);
   const activeFont = BANNER_FONTS.find((f) => f.id === fontFamily) ?? BANNER_FONTS[0]!;
-  const currentSegOffset = segmentOffsets[activeSegment] ?? { x: 0, y: 0 };
+  const selectedLine = isLineSelection(activeSegment)
+    ? decorativeLines.find((l) => l.id === lineIdFromSelection(activeSegment))
+    : undefined;
+  const currentSegOffset = selectedLine
+    ? { x: selectedLine.x, y: selectedLine.y }
+    : !isLineSelection(activeSegment)
+      ? segmentOffsets[activeSegment] ?? { x: 0, y: 0 }
+      : { x: 0, y: 0 };
+  const moveActive = (x: number, y: number) => {
+    if (selectedLine) {
+      onUpdateLine(selectedLine.id, { x, y });
+    } else if (!isLineSelection(activeSegment)) {
+      onSegmentOffsetChange(activeSegment, x, y);
+    }
+  };
+  const hasHidden = Object.values(hiddenSegments ?? {}).some(Boolean);
 
   useEffect(() => {
     ensureStudioFontsStylesheet();
@@ -445,6 +480,30 @@ export const BannerStyleControls = ({
                 {seg.label}
               </button>
             ))}
+            {decorativeLines.map((line, idx) => {
+              const sel: BannerSelectionId = `line:${line.id}`;
+              return (
+                <button
+                  key={line.id}
+                  type="button"
+                  onClick={() => onActiveSegmentChange(sel)}
+                  className={`px-2 py-1 rounded-md border text-xs font-medium transition-colors ${
+                    activeSegment === sel
+                      ? "bg-accent text-accent-foreground border-accent"
+                      : "bg-background text-muted-foreground border-border hover:text-foreground"
+                  }`}
+                >
+                  Line {idx + 1}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => onAddLine()}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-dashed border-primary/60 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
+            >
+              <Plus className="w-3 h-3" /> Add Line
+            </button>
           </div>
 
           <div className="flex items-center gap-2">
@@ -455,7 +514,7 @@ export const BannerStyleControls = ({
               size="icon"
               className="h-6 w-6 shrink-0"
               aria-label="Move segment left"
-              onClick={() => onSegmentOffsetChange(activeSegment, clamp(currentSegOffset.x - 5, -100, 100), currentSegOffset.y)}
+              onClick={() => moveActive(clamp(currentSegOffset.x - 5, -100, 100), currentSegOffset.y)}
             >
               <ArrowLeft className="w-3 h-3" />
             </Button>
@@ -466,7 +525,7 @@ export const BannerStyleControls = ({
               max={100}
               step={1}
               value={Math.round(currentSegOffset.x)}
-              onChange={(e) => onSegmentOffsetChange(activeSegment, Number(e.target.value), currentSegOffset.y)}
+              onChange={(e) => moveActive(Number(e.target.value), currentSegOffset.y)}
               className="w-full accent-primary"
             />
             <Button
@@ -475,7 +534,7 @@ export const BannerStyleControls = ({
               size="icon"
               className="h-6 w-6 shrink-0"
               aria-label="Move segment right"
-              onClick={() => onSegmentOffsetChange(activeSegment, clamp(currentSegOffset.x + 5, -100, 100), currentSegOffset.y)}
+              onClick={() => moveActive(clamp(currentSegOffset.x + 5, -100, 100), currentSegOffset.y)}
             >
               <ArrowRight className="w-3 h-3" />
             </Button>
@@ -490,7 +549,7 @@ export const BannerStyleControls = ({
               size="icon"
               className="h-6 w-6 shrink-0"
               aria-label="Move segment up"
-              onClick={() => onSegmentOffsetChange(activeSegment, currentSegOffset.x, clamp(currentSegOffset.y - 5, -100, 100))}
+              onClick={() => moveActive(currentSegOffset.x, clamp(currentSegOffset.y - 5, -100, 100))}
             >
               <ArrowUp className="w-3 h-3" />
             </Button>
@@ -501,7 +560,7 @@ export const BannerStyleControls = ({
               max={100}
               step={1}
               value={Math.round(currentSegOffset.y)}
-              onChange={(e) => onSegmentOffsetChange(activeSegment, currentSegOffset.x, Number(e.target.value))}
+              onChange={(e) => moveActive(currentSegOffset.x, Number(e.target.value))}
               className="w-full accent-primary"
             />
             <Button
@@ -510,12 +569,135 @@ export const BannerStyleControls = ({
               size="icon"
               className="h-6 w-6 shrink-0"
               aria-label="Move segment down"
-              onClick={() => onSegmentOffsetChange(activeSegment, currentSegOffset.x, clamp(currentSegOffset.y + 5, -100, 100))}
+              onClick={() => moveActive(currentSegOffset.x, clamp(currentSegOffset.y + 5, -100, 100))}
             >
               <ArrowDown className="w-3 h-3" />
             </Button>
             <span className="w-9 text-right text-muted-foreground tabular-nums shrink-0">{Math.round(currentSegOffset.y)}</span>
           </div>
+
+          {selectedLine && (
+            <div className="space-y-2 rounded-lg border border-border/70 bg-background/60 p-2.5">
+              <div className="flex items-center gap-2">
+                <span className="w-24 shrink-0 font-medium text-foreground truncate">Line Length</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="h-6 w-6 shrink-0"
+                  aria-label="Decrease line length"
+                  onClick={() => onUpdateLine(selectedLine.id, { width: clamp(selectedLine.width - 4, 8, 92) })}
+                >
+                  <Minus className="w-3 h-3" />
+                </Button>
+                <input
+                  type="range"
+                  aria-label="Line length"
+                  min={8}
+                  max={92}
+                  step={1}
+                  value={selectedLine.width}
+                  onChange={(e) => onUpdateLine(selectedLine.id, { width: Number(e.target.value) })}
+                  className="w-full accent-primary"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="h-6 w-6 shrink-0"
+                  aria-label="Increase line length"
+                  onClick={() => onUpdateLine(selectedLine.id, { width: clamp(selectedLine.width + 4, 8, 92) })}
+                >
+                  <Plus className="w-3 h-3" />
+                </Button>
+                <span className="w-9 text-right text-muted-foreground tabular-nums shrink-0">{selectedLine.width}%</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="w-24 shrink-0 font-medium text-foreground truncate">Thickness</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="h-6 w-6 shrink-0"
+                  aria-label="Decrease line thickness"
+                  onClick={() => onUpdateLine(selectedLine.id, { thickness: clamp(selectedLine.thickness - 1, 1, 14) })}
+                >
+                  <Minus className="w-3 h-3" />
+                </Button>
+                <input
+                  type="range"
+                  aria-label="Line thickness"
+                  min={1}
+                  max={14}
+                  step={1}
+                  value={selectedLine.thickness}
+                  onChange={(e) => onUpdateLine(selectedLine.id, { thickness: Number(e.target.value) })}
+                  className="w-full accent-primary"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="h-6 w-6 shrink-0"
+                  aria-label="Increase line thickness"
+                  onClick={() => onUpdateLine(selectedLine.id, { thickness: clamp(selectedLine.thickness + 1, 1, 14) })}
+                >
+                  <Plus className="w-3 h-3" />
+                </Button>
+                <span className="w-9 text-right text-muted-foreground tabular-nums shrink-0">{selectedLine.thickness}px</span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1">
+                  {(["solid", "dashed", "dotted", "glow"] as DecorativeLineStyle[]).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => onUpdateLine(selectedLine.id, { style: st })}
+                      className={`px-2 py-0.5 rounded border text-[11px] font-medium capitalize ${
+                        (selectedLine.style ?? "solid") === st
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-background text-muted-foreground border-border hover:text-foreground"
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <label className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-border bg-background cursor-pointer text-[11px]">
+                    <span>Color</span>
+                    <input
+                      type="color"
+                      aria-label="Line color"
+                      value={selectedLine.color || "#f4b942"}
+                      onChange={(e) => onUpdateLine(selectedLine.id, { color: e.target.value })}
+                      className="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer"
+                    />
+                  </label>
+                  {selectedLine.color && (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateLine(selectedLine.id, { color: undefined })}
+                      className="text-[11px] underline text-muted-foreground hover:text-foreground"
+                    >
+                      Auto
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-border/60">
+                <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => onDuplicateLine(selectedLine.id)}>
+                  <Copy className="w-3 h-3 mr-1" /> Duplicate
+                </Button>
+                <Button type="button" variant="destructive" size="sm" className="h-7 px-2 text-xs" onClick={() => onDeleteLine(selectedLine.id)}>
+                  <Trash2 className="w-3 h-3 mr-1" /> Delete Line
+                </Button>
+              </div>
+            </div>
+          )}
 
           {activeSegment === "logo" && (
             <ScaleRow label="Logo Size" value={logoScale} min={0.5} max={1.8} onChange={onLogoScaleChange} />
@@ -602,15 +784,22 @@ export const BannerStyleControls = ({
               />
             </div>
           )}
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>Tip: You can also drag directly on the banner preview.</span>
-            <button
-              type="button"
-              onClick={() => onSegmentOffsetChange(activeSegment, 0, 0)}
-              className="underline hover:text-foreground"
-            >
-              Center {SEGMENT_LABELS.find((s) => s.id === activeSegment)?.label}
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            <span>Tip: Drag on banner, scroll mouse wheel to resize, right-click for menu.</span>
+            <div className="flex items-center gap-3">
+              {hasHidden && onRestoreHiddenSegments && (
+                <button type="button" onClick={onRestoreHiddenSegments} className="inline-flex items-center gap-1 underline hover:text-foreground">
+                  <Eye className="w-3 h-3" /> Show hidden
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => moveActive(0, selectedLine ? selectedLine.y : 0)}
+                className="underline hover:text-foreground"
+              >
+                Center {selectedLine ? "Line" : SEGMENT_LABELS.find((s) => s.id === activeSegment)?.label}
+              </button>
+            </div>
           </div>
         </div>
       )}

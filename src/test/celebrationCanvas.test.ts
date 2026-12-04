@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   clampLogoScale,
+  clampLineThickness,
+  clampLineWidth,
   clampTextScale,
+  computeDecorativeLineRect,
   computePhotoDrawRect,
   computeSegmentShift,
   hitTestBannerSegment,
   resolveBannerEventMeta,
   resolveBannerFont,
+  resolveBannerLines,
 } from "@/lib/celebrationCanvas";
-import { BANNER_FONTS, resolveCelebrationTheme } from "@/lib/celebrationPresets";
+import { BANNER_FONTS, DEFAULT_DIVIDER_LINE, resolveCelebrationTheme } from "@/lib/celebrationPresets";
 
 describe("Celebration banner framing & text scaling", () => {
   it("centers a landscape photo at 100% zoom and shifts it on vertical and horizontal offsets", () => {
@@ -134,5 +138,31 @@ describe("Celebration banner framing & text scaling", () => {
     expect(hitTestBannerSegment(boxes, 450, 660)).toBe("greeting");
     expect(hitTestBannerSegment(boxes, 500, 980)).toBe("footer");
     expect(hitTestBannerSegment(boxes, 20, 20)).toBeNull();
+  });
+
+  it("resolves default divider line for graphic banners, respects empty arrays, and hit-tests decorative lines", () => {
+    const defaultGraphicLines = resolveBannerLines({});
+    expect(defaultGraphicLines).toHaveLength(1);
+    expect(defaultGraphicLines[0]?.id).toBe(DEFAULT_DIVIDER_LINE.id);
+
+    expect(resolveBannerLines({ backgroundImageUrl: "data:image/png;base64,abc" })).toEqual([]);
+    expect(resolveBannerLines({ decorativeLines: [] })).toEqual([]);
+
+    expect(clampLineWidth(2)).toBe(8);
+    expect(clampLineWidth(150)).toBe(92);
+    expect(clampLineThickness(0)).toBe(1);
+    expect(clampLineThickness(30)).toBe(14);
+
+    const lineRect = computeDecorativeLineRect(
+      { id: "l1", x: 0, y: 0, width: 40, thickness: 3, style: "solid" },
+      1000,
+      1000,
+    );
+    expect(lineRect.x1).toBeCloseTo(300, 1);
+    expect(lineRect.x2).toBeCloseTo(700, 1);
+    expect(lineRect.y).toBeCloseTo(500, 1);
+    expect(hitTestBannerSegment([lineRect.box], 500, 500)).toBe("line:l1");
+    expect(hitTestBannerSegment([lineRect.box], 500, 510)).toBe("line:l1");
+    expect(hitTestBannerSegment([lineRect.box], 500, 700)).toBeNull();
   });
 });
