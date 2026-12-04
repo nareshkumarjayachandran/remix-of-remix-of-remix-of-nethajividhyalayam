@@ -1,6 +1,8 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Minus, Plus, RotateCcw, Type, ZoomIn, ZoomOut } from "lucide-react";
+import { useState } from "react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Minus, Palette, Plus, RotateCcw, SlidersHorizontal, Type, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { BANNER_COLOR_SWATCHES, BANNER_FONTS, type BannerFontId } from "@/lib/celebrationPresets";
 
 interface PhotoFramingControlsProps {
   zoom: number;
@@ -157,10 +159,20 @@ export const PhotoFramingControls = ({
   );
 };
 
-interface TextSizeControlsProps {
+interface BannerStyleControlsProps {
+  logoScale: number;
+  fontFamily: BannerFontId;
+  titleColor?: string;
+  subtitleColor?: string;
+  greetingColor?: string;
   titleScale: number;
   subtitleScale: number;
   greetingScale: number;
+  onLogoScaleChange: (value: number) => void;
+  onFontFamilyChange: (value: BannerFontId) => void;
+  onTitleColorChange: (value: string | undefined) => void;
+  onSubtitleColorChange: (value: string | undefined) => void;
+  onGreetingColorChange: (value: string | undefined) => void;
   onTitleScaleChange: (value: number) => void;
   onSubtitleScaleChange: (value: number) => void;
   onGreetingScaleChange: (value: number) => void;
@@ -170,79 +182,217 @@ interface TextSizeControlsProps {
 const ScaleRow = ({
   label,
   value,
+  min = 0.6,
+  max = 1.6,
   onChange,
 }: {
   label: string;
   value: number;
+  min?: number;
+  max?: number;
   onChange: (next: number) => void;
 }) => {
   const pct = Math.round(value * 100);
   return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between">
-        <span className="font-medium text-foreground">{label}</span>
-        <span className="text-muted-foreground tabular-nums">{pct}%</span>
-      </div>
-      <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className="h-7 w-7 shrink-0"
-          aria-label={`Decrease ${label.toLowerCase()}`}
-          onClick={() => onChange(clamp(Math.round((value - 0.1) * 100) / 100, 0.6, 1.6))}
-        >
-          <Minus className="w-3.5 h-3.5" />
-        </Button>
-        <input
-          type="range"
-          aria-label={label}
-          min={60}
-          max={160}
-          step={5}
-          value={pct}
-          onChange={(e) => onChange(Number(e.target.value) / 100)}
-          className="w-full accent-primary"
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className="h-7 w-7 shrink-0"
-          aria-label={`Increase ${label.toLowerCase()}`}
-          onClick={() => onChange(clamp(Math.round((value + 0.1) * 100) / 100, 0.6, 1.6))}
-        >
-          <Plus className="w-3.5 h-3.5" />
-        </Button>
-      </div>
+    <div className="flex items-center gap-2">
+      <span className="w-24 shrink-0 font-medium text-foreground truncate">{label}</span>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className="h-6 w-6 shrink-0"
+        aria-label={`Decrease ${label.toLowerCase()}`}
+        onClick={() => onChange(clamp(Math.round((value - 0.1) * 100) / 100, min, max))}
+      >
+        <Minus className="w-3 h-3" />
+      </Button>
+      <input
+        type="range"
+        aria-label={label}
+        min={Math.round(min * 100)}
+        max={Math.round(max * 100)}
+        step={5}
+        value={pct}
+        onChange={(e) => onChange(Number(e.target.value) / 100)}
+        className="w-full accent-primary"
+      />
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className="h-6 w-6 shrink-0"
+        aria-label={`Increase ${label.toLowerCase()}`}
+        onClick={() => onChange(clamp(Math.round((value + 0.1) * 100) / 100, min, max))}
+      >
+        <Plus className="w-3 h-3" />
+      </Button>
+      <span className="w-9 text-right text-muted-foreground tabular-nums shrink-0">{pct}%</span>
     </div>
   );
 };
 
-export const TextSizeControls = ({
+export const BannerStyleControls = ({
+  logoScale,
+  fontFamily,
+  titleColor,
+  subtitleColor,
+  greetingColor,
   titleScale,
   subtitleScale,
   greetingScale,
+  onLogoScaleChange,
+  onFontFamilyChange,
+  onTitleColorChange,
+  onSubtitleColorChange,
+  onGreetingColorChange,
   onTitleScaleChange,
   onSubtitleScaleChange,
   onGreetingScaleChange,
   onReset,
-}: TextSizeControlsProps) => (
-  <div className="rounded-xl border border-border bg-muted/35 p-3.5 space-y-3">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <Label className="text-sm font-semibold text-primary inline-flex items-center gap-1.5">
-        <Type className="w-4 h-4" />
-        Text &amp; Sentence Sizes
-      </Label>
-      <Button type="button" variant="ghost" size="sm" onClick={onReset} className="h-7 px-2 text-xs">
-        <RotateCcw className="w-3.5 h-3.5 mr-1" />
-        Reset Sizes
-      </Button>
+}: BannerStyleControlsProps) => {
+  const [panel, setPanel] = useState<"size" | "font" | "color">("size");
+  const [colorTarget, setColorTarget] = useState<"title" | "subtitle" | "greeting">("title");
+
+  const activeColor =
+    colorTarget === "title" ? titleColor : colorTarget === "subtitle" ? subtitleColor : greetingColor;
+  const setActiveColor = (hex: string | undefined) => {
+    if (colorTarget === "title") onTitleColorChange(hex);
+    else if (colorTarget === "subtitle") onSubtitleColorChange(hex);
+    else onGreetingColorChange(hex);
+  };
+
+  return (
+    <div className="rounded-xl border border-border bg-muted/35 p-3 space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1 bg-background border border-border rounded-lg p-0.5">
+          <button
+            type="button"
+            onClick={() => setPanel("size")}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+              panel === "size" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            Logo &amp; Size
+          </button>
+          <button
+            type="button"
+            onClick={() => setPanel("font")}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+              panel === "font" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Type className="w-3.5 h-3.5" />
+            Font
+          </button>
+          <button
+            type="button"
+            onClick={() => setPanel("color")}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+              panel === "color" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Palette className="w-3.5 h-3.5" />
+            Colors
+          </button>
+        </div>
+
+        <Button type="button" variant="ghost" size="sm" onClick={onReset} className="h-7 px-2 text-xs">
+          <RotateCcw className="w-3.5 h-3.5 mr-1" />
+          Reset
+        </Button>
+      </div>
+
+      {panel === "size" && (
+        <div className="space-y-2 text-xs">
+          <ScaleRow label="Logo Size" value={logoScale} min={0.5} max={1.8} onChange={onLogoScaleChange} />
+          <ScaleRow label="Title Size" value={titleScale} onChange={onTitleScaleChange} />
+          <ScaleRow label="Subtitle Size" value={subtitleScale} onChange={onSubtitleScaleChange} />
+          <ScaleRow label="Greeting Size" value={greetingScale} onChange={onGreetingScaleChange} />
+        </div>
+      )}
+
+      {panel === "font" && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+          {BANNER_FONTS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => onFontFamilyChange(f.id)}
+              style={{ fontFamily: f.titleStack, fontStyle: f.titleStyle ?? "normal" }}
+              className={`px-2.5 py-2 rounded-lg border text-xs font-semibold text-center transition-all ${
+                fontFamily === f.id
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-background text-foreground border-border hover:bg-muted"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {panel === "color" && (
+        <div className="space-y-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1">
+              {(["title", "subtitle", "greeting"] as const).map((target) => (
+                <button
+                  key={target}
+                  type="button"
+                  onClick={() => setColorTarget(target)}
+                  className={`px-2.5 py-1 rounded-md border text-xs font-medium capitalize transition-colors ${
+                    colorTarget === target
+                      ? "bg-accent text-accent-foreground border-accent"
+                      : "bg-background text-muted-foreground border-border hover:text-foreground"
+                  }`}
+                >
+                  {target}
+                </button>
+              ))}
+            </div>
+            {activeColor && (
+              <button
+                type="button"
+                onClick={() => setActiveColor(undefined)}
+                className="text-[11px] text-muted-foreground hover:text-foreground underline"
+              >
+                Use theme default
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {BANNER_COLOR_SWATCHES.map((swatch) => (
+              <button
+                key={swatch.hex}
+                type="button"
+                aria-label={`${colorTarget} color ${swatch.label}`}
+                title={swatch.label}
+                onClick={() => setActiveColor(swatch.hex)}
+                className={`w-6 h-6 rounded-full border transition-transform ${
+                  activeColor?.toLowerCase() === swatch.hex
+                    ? "ring-2 ring-primary ring-offset-1 scale-110 border-primary"
+                    : "border-border hover:scale-105"
+                }`}
+                style={{ backgroundColor: swatch.hex }}
+              />
+            ))}
+            <label
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-border bg-background cursor-pointer text-[11px] font-medium"
+              title="Pick custom color"
+            >
+              <span>Custom</span>
+              <input
+                type="color"
+                aria-label={`Custom ${colorTarget} color`}
+                value={activeColor || "#ffffff"}
+                onChange={(e) => setActiveColor(e.target.value)}
+                className="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer"
+              />
+            </label>
+          </div>
+        </div>
+      )}
     </div>
-    <div className="space-y-2.5 text-xs">
-      <ScaleRow label="Title Size" value={titleScale} onChange={onTitleScaleChange} />
-      <ScaleRow label="Subtitle Size" value={subtitleScale} onChange={onSubtitleScaleChange} />
-      <ScaleRow label="Greeting Sentence Size" value={greetingScale} onChange={onGreetingScaleChange} />
-    </div>
-  </div>
-);
+  );
+};

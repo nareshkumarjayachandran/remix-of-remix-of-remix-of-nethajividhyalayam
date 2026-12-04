@@ -27,10 +27,64 @@ export interface CelebrationDraft {
   photoZoom?: number;
   photoOffsetX?: number;
   photoOffsetY?: number;
+  logoScale?: number;
+  fontFamily?: BannerFontId;
+  titleColor?: string;
+  subtitleColor?: string;
+  greetingColor?: string;
   titleScale?: number;
   subtitleScale?: number;
   greetingScale?: number;
 }
+
+export type BannerFontId = "classic" | "modern" | "bold" | "elegant";
+
+export interface BannerFontOption {
+  id: BannerFontId;
+  label: string;
+  titleStack: string;
+  bodyStack: string;
+  titleStyle?: "normal" | "italic";
+}
+
+export const BANNER_FONTS: BannerFontOption[] = [
+  {
+    id: "classic",
+    label: "Classic Serif",
+    titleStack: 'Georgia, "Times New Roman", serif',
+    bodyStack: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+  },
+  {
+    id: "modern",
+    label: "Modern Sans",
+    titleStack: '"Trebuchet MS", system-ui, -apple-system, sans-serif',
+    bodyStack: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+  },
+  {
+    id: "bold",
+    label: "Bold Display",
+    titleStack: '"Arial Black", Impact, "Trebuchet MS", sans-serif',
+    bodyStack: '"Trebuchet MS", system-ui, sans-serif',
+  },
+  {
+    id: "elegant",
+    label: "Elegant Italic",
+    titleStack: '"Palatino Linotype", "Book Antiqua", Georgia, serif',
+    bodyStack: 'Georgia, "Times New Roman", serif',
+    titleStyle: "italic",
+  },
+];
+
+export const BANNER_COLOR_SWATCHES = [
+  { label: "White", hex: "#ffffff" },
+  { label: "Royal Gold", hex: "#f4b942" },
+  { label: "Saffron", hex: "#ff7a00" },
+  { label: "Sunshine", hex: "#fde047" },
+  { label: "Emerald", hex: "#34d399" },
+  { label: "Sky Blue", hex: "#38bdf8" },
+  { label: "Rose", hex: "#f43f5e" },
+  { label: "Royal Navy", hex: "#0f294a" },
+] as const;
 
 export type CelebrationCategory = "global" | "leaders" | "festivals";
 

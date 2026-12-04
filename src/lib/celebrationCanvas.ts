@@ -1,7 +1,9 @@
 import {
   BANNER_FORMATS,
+  BANNER_FONTS,
   getThemeById,
   SCHOOL_BRAND,
+  type BannerFontId,
   type BannerFormatId,
   type CelebrationDraft,
 } from "./celebrationPresets";
@@ -46,6 +48,11 @@ export type BannerCanvasDraft = Pick<
   | "photoZoom"
   | "photoOffsetX"
   | "photoOffsetY"
+  | "logoScale"
+  | "fontFamily"
+  | "titleColor"
+  | "subtitleColor"
+  | "greetingColor"
   | "titleScale"
   | "subtitleScale"
   | "greetingScale"
@@ -54,6 +61,15 @@ export type BannerCanvasDraft = Pick<
 export function clampTextScale(scale?: number): number {
   if (typeof scale !== "number" || !Number.isFinite(scale)) return 1;
   return Math.min(1.6, Math.max(0.6, Math.round(scale * 100) / 100));
+}
+
+export function clampLogoScale(scale?: number): number {
+  if (typeof scale !== "number" || !Number.isFinite(scale)) return 1;
+  return Math.min(1.8, Math.max(0.5, Math.round(scale * 100) / 100));
+}
+
+export function resolveBannerFont(fontId?: BannerFontId) {
+  return BANNER_FONTS.find((f) => f.id === fontId) ?? BANNER_FONTS[0]!;
 }
 
 export function computePhotoDrawRect(
@@ -236,7 +252,10 @@ export async function renderCelebrationBanner(
   ctx.stroke();
 
   // School Emblem + Header
-  const emblemSize = isStory ? 168 : isLandscape ? 116 : 132;
+  const logoScale = clampLogoScale(draft.logoScale);
+  const font = resolveBannerFont(draft.fontFamily);
+  const titleFontPrefix = font.titleStyle === "italic" ? "italic " : "";
+  const emblemSize = Math.round((isStory ? 168 : isLandscape ? 116 : 132) * logoScale);
   const emblemY = isStory ? 130 : isLandscape ? 72 : 84;
   const centerX = width / 2;
 
@@ -277,8 +296,8 @@ export async function renderCelebrationBanner(
   const subtitleScale = clampTextScale(draft.subtitleScale);
   const greetingScale = clampTextScale(draft.greetingScale);
   const titleFontSize = Math.round((isStory ? 84 : isLandscape ? 66 : 72) * titleScale);
-  ctx.font = `700 ${titleFontSize}px Georgia, "Times New Roman", serif`;
-  ctx.fillStyle = theme.textPrimary;
+  ctx.font = `${titleFontPrefix}700 ${titleFontSize}px ${font.titleStack}`;
+  ctx.fillStyle = draft.titleColor?.trim() || theme.textPrimary;
   const titleLines = wrapText(ctx, draft.title || "School Celebration", width - 170, titleScale > 1.15 ? 3 : 2);
   let cursorY = divY + (isStory ? 135 : isLandscape ? 82 : 98);
   for (const line of titleLines) {
@@ -289,14 +308,14 @@ export async function renderCelebrationBanner(
   // Subtitle badge
   if (draft.subtitle.trim()) {
     const subFont = Math.round((isStory ? 30 : isLandscape ? 24 : 26) * subtitleScale);
-    ctx.font = `700 ${subFont}px system-ui, -apple-system, sans-serif`;
+    ctx.font = `700 ${subFont}px ${font.bodyStack}`;
     const textW = Math.min(ctx.measureText(draft.subtitle.trim()).width + 64, width - 160);
     const pillH = subFont + 26;
     const pillY = cursorY - (isLandscape ? 22 : 16);
     ctx.fillStyle = theme.pillBg;
     drawRoundedRect(ctx, centerX - textW / 2, pillY, textW, pillH, pillH / 2);
     ctx.fill();
-    ctx.fillStyle = theme.pillText;
+    ctx.fillStyle = draft.subtitleColor?.trim() || theme.pillText;
     ctx.fillText(draft.subtitle.trim(), centerX, pillY + pillH * 0.68, width - 200);
     cursorY = pillY + pillH + (isStory ? 82 : isLandscape ? 46 : 54);
   } else {
@@ -305,8 +324,8 @@ export async function renderCelebrationBanner(
 
   // Greeting paragraph
   const greetFont = Math.round((isStory ? 34 : isLandscape ? 25 : 28) * greetingScale);
-  ctx.font = `400 ${greetFont}px system-ui, -apple-system, sans-serif`;
-  ctx.fillStyle = theme.textSecondary;
+  ctx.font = `400 ${greetFont}px ${font.bodyStack}`;
+  ctx.fillStyle = draft.greetingColor?.trim() || theme.textSecondary;
   const greetLines = wrapText(ctx, draft.greeting, width - 190, isStory ? 5 : 3);
   for (const line of greetLines) {
     ctx.fillText(line, centerX, cursorY, width - 160);
@@ -379,7 +398,10 @@ function renderPhotoPosterLayout(
   ctx.stroke();
 
   // Top School Emblem badge (centered)
-  const emblemSize = isStory ? 132 : isLandscape ? 88 : 104;
+  const logoScale = clampLogoScale(draft.logoScale);
+  const font = resolveBannerFont(draft.fontFamily);
+  const titleFontPrefix = font.titleStyle === "italic" ? "italic " : "";
+  const emblemSize = Math.round((isStory ? 132 : isLandscape ? 88 : 104) * logoScale);
   const emblemY = isStory ? 56 : isLandscape ? 30 : 38;
   if (emblem) {
     ctx.save();
@@ -402,7 +424,7 @@ function renderPhotoPosterLayout(
   const subtitleScale = clampTextScale(draft.subtitleScale);
   const greetingScale = clampTextScale(draft.greetingScale);
   const titleFontSize = Math.round((isStory ? 84 : isLandscape ? 62 : 70) * titleScale);
-  ctx.font = `800 ${titleFontSize}px Georgia, "Times New Roman", serif`;
+  ctx.font = `${titleFontPrefix}800 ${titleFontSize}px ${font.titleStack}`;
   const titleLines = wrapText(
     ctx,
     (draft.title || "School Celebration").toUpperCase(),
@@ -416,7 +438,7 @@ function renderPhotoPosterLayout(
   ctx.shadowBlur = 18;
   ctx.shadowOffsetY = 4;
   titleLines.forEach((line, idx) => {
-    ctx.fillStyle = idx === 0 ? "#ffffff" : theme.accent;
+    ctx.fillStyle = draft.titleColor?.trim() || (idx === 0 ? "#ffffff" : theme.accent);
     ctx.fillText(line, centerX, cursorY, width - 100);
     cursorY += titleFontSize * 1.1;
   });
@@ -425,27 +447,27 @@ function renderPhotoPosterLayout(
   // Subtitle accent pill
   if (draft.subtitle.trim()) {
     const subFont = Math.round((isStory ? 28 : isLandscape ? 21 : 24) * subtitleScale);
-    ctx.font = `700 ${subFont}px system-ui, -apple-system, sans-serif`;
+    ctx.font = `700 ${subFont}px ${font.bodyStack}`;
     const textW = Math.min(ctx.measureText(draft.subtitle.trim()).width + 52, width - 120);
     const pillH = subFont + 22;
     const pillY = cursorY - (isLandscape ? 26 : 22);
     ctx.fillStyle = theme.pillBg;
     drawRoundedRect(ctx, centerX - textW / 2, pillY, textW, pillH, pillH / 2);
     ctx.fill();
-    ctx.fillStyle = theme.pillText;
+    ctx.fillStyle = draft.subtitleColor?.trim() || theme.pillText;
     ctx.fillText(draft.subtitle.trim(), centerX, pillY + pillH * 0.68, width - 150);
   }
 
   // Short greeting line above the footer strip
   const greetFont = Math.round((isStory ? 30 : isLandscape ? 21 : 24) * greetingScale);
-  ctx.font = `600 ${greetFont}px system-ui, -apple-system, sans-serif`;
+  ctx.font = `600 ${greetFont}px ${font.bodyStack}`;
   const greetLines = wrapText(ctx, draft.greeting, width - 130, 3);
   const greetBlockH = greetLines.length > 1 ? greetFont * (1.32 * (greetLines.length - 1) + 0.55) : greetFont * 0.9;
   let greetY = height - footerHeight - greetBlockH - 10;
   ctx.save();
   ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
   ctx.shadowBlur = 10;
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = draft.greetingColor?.trim() || "#ffffff";
   for (const line of greetLines) {
     ctx.fillText(line, centerX, greetY, width - 120);
     greetY += greetFont * 1.32;

@@ -11,7 +11,7 @@ import CelebrationBannerPreview from "@/components/celebration/CelebrationBanner
 import PosterArtworkPanel from "@/components/celebration/PosterArtworkPanel";
 import StaffPublishPanel from "@/components/celebration/StaffPublishPanel";
 import DailyOccasionPicker from "@/components/celebration/DailyOccasionPicker";
-import { PhotoFramingControls, TextSizeControls } from "@/components/celebration/BannerAdjustControls";
+import { BannerStyleControls, PhotoFramingControls } from "@/components/celebration/BannerAdjustControls";
 import { dailyPosterContent, occasionsForDate, schoolDate } from "@/lib/dailyCelebrations";
 import { downloadCelebrationBannerPng } from "@/lib/celebrationCanvas";
 import {
@@ -226,15 +226,35 @@ const CelebrationStudio = () => {
                 </div>
               </div>
 
-              <TextSizeControls
+              <BannerStyleControls
+                logoScale={draft.logoScale ?? 1}
+                fontFamily={draft.fontFamily ?? "classic"}
+                titleColor={draft.titleColor}
+                subtitleColor={draft.subtitleColor}
+                greetingColor={draft.greetingColor}
                 titleScale={draft.titleScale ?? 1}
                 subtitleScale={draft.subtitleScale ?? 1}
                 greetingScale={draft.greetingScale ?? 1}
+                onLogoScaleChange={(val) => updateField("logoScale", val)}
+                onFontFamilyChange={(val) => updateField("fontFamily", val)}
+                onTitleColorChange={(val) => updateField("titleColor", val)}
+                onSubtitleColorChange={(val) => updateField("subtitleColor", val)}
+                onGreetingColorChange={(val) => updateField("greetingColor", val)}
                 onTitleScaleChange={(val) => updateField("titleScale", val)}
                 onSubtitleScaleChange={(val) => updateField("subtitleScale", val)}
                 onGreetingScaleChange={(val) => updateField("greetingScale", val)}
                 onReset={() =>
-                  setDraft((prev) => ({ ...prev, titleScale: 1, subtitleScale: 1, greetingScale: 1 }))
+                  setDraft((prev) => ({
+                    ...prev,
+                    logoScale: 1,
+                    fontFamily: "classic",
+                    titleColor: undefined,
+                    subtitleColor: undefined,
+                    greetingColor: undefined,
+                    titleScale: 1,
+                    subtitleScale: 1,
+                    greetingScale: 1,
+                  }))
                 }
               />
 

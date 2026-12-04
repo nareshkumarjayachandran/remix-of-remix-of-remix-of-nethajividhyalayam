@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampTextScale, computePhotoDrawRect } from "@/lib/celebrationCanvas";
+import { clampLogoScale, clampTextScale, computePhotoDrawRect, resolveBannerFont } from "@/lib/celebrationCanvas";
 
 describe("Celebration banner framing & text scaling", () => {
   it("centers a landscape photo at 100% zoom and shifts it on vertical and horizontal offsets", () => {
@@ -38,5 +38,20 @@ describe("Celebration banner framing & text scaling", () => {
     expect(clampTextScale(0.2)).toBe(0.6);
     expect(clampTextScale(1.25)).toBe(1.25);
     expect(clampTextScale(3)).toBe(1.6);
+  });
+
+  it("clamps logo size scale between 50% and 180%", () => {
+    expect(clampLogoScale(undefined)).toBe(1);
+    expect(clampLogoScale(NaN)).toBe(1);
+    expect(clampLogoScale(0.2)).toBe(0.5);
+    expect(clampLogoScale(1.4)).toBe(1.4);
+    expect(clampLogoScale(3)).toBe(1.8);
+  });
+
+  it("resolves banner font options and falls back to classic serif", () => {
+    expect(resolveBannerFont(undefined).id).toBe("classic");
+    expect(resolveBannerFont("modern").id).toBe("modern");
+    expect(resolveBannerFont("bold").id).toBe("bold");
+    expect(resolveBannerFont("elegant").titleStyle).toBe("italic");
   });
 });
