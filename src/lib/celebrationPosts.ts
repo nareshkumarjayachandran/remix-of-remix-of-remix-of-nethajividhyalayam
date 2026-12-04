@@ -17,6 +17,10 @@ export interface CelebrationPostRecord {
   is_published: boolean;
   created_at: string;
   banner_path: string | null;
+  media_type: string;
+  video_path: string | null;
+  video_duration: number | null;
+  video_branding: boolean;
 }
 
 export interface CreateCelebrationPostInput {
@@ -36,7 +40,7 @@ export interface CreateCelebrationPostInput {
 }
 
 const PUBLIC_COLUMNS =
-  "id, title, subtitle, greeting, event_date, event_time, location, preset_id, theme_id, caption_en, caption_ta, show_on_home, show_on_events, is_published, created_at, banner_path";
+  "id, title, subtitle, greeting, event_date, event_time, location, preset_id, theme_id, caption_en, caption_ta, show_on_home, show_on_events, is_published, created_at, banner_path, media_type, video_path, video_duration, video_branding";
 
 export async function fetchPublishedCelebrations(filter?: {
   homeOnly?: boolean;
@@ -64,6 +68,7 @@ export async function fetchAllCelebrationsForStaff(): Promise<CelebrationPostRec
   const { data, error } = await supabase
     .from("celebration_posts")
     .select(PUBLIC_COLUMNS)
+    .eq("media_type", "image")
     .order("created_at", { ascending: false });
   if (error) throw error;
   return (data ?? []) as CelebrationPostRecord[];

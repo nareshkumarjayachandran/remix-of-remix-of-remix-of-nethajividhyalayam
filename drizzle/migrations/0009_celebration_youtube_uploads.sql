@@ -1,0 +1,5 @@
+CREATE TABLE public.celebration_youtube_uploads (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), post_id uuid NOT NULL UNIQUE REFERENCES public.celebration_posts(id) ON DELETE CASCADE, requested_by uuid NOT NULL, status text NOT NULL DEFAULT 'sending' CHECK (status IN ('sending','processing','published','failed','uncertain')), video_id text, privacy text NOT NULL CHECK (privacy IN ('private','unlisted','public')), made_for_kids boolean NOT NULL, message text NOT NULL DEFAULT '', created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT ON public.celebration_youtube_uploads TO authenticated;
+GRANT ALL ON public.celebration_youtube_uploads TO service_role;
+ALTER TABLE public.celebration_youtube_uploads ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Staff view YouTube uploads" ON public.celebration_youtube_uploads FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'staff'));

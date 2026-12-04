@@ -394,6 +394,54 @@ export type Database = {
           },
         ]
       }
+      celebration_youtube_uploads: {
+        Row: {
+          created_at: string
+          id: string
+          made_for_kids: boolean
+          message: string
+          post_id: string
+          privacy: string
+          requested_by: string
+          status: string
+          updated_at: string
+          video_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          made_for_kids: boolean
+          message?: string
+          post_id: string
+          privacy: string
+          requested_by: string
+          status?: string
+          updated_at?: string
+          video_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          made_for_kids?: boolean
+          message?: string
+          post_id?: string
+          privacy?: string
+          requested_by?: string
+          status?: string
+          updated_at?: string
+          video_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "celebration_youtube_uploads_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "celebration_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fee_payments: {
         Row: {
           academic_year: string | null

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Calendar, Clock, MapPin, Sparkles } from "lucide-react";
 import { fetchPublishedCelebrations, type CelebrationPostRecord } from "@/lib/celebrationPosts";
 import PublishedPosterImage from "@/components/celebration/PublishedPosterImage";
+import PublishedVideoPlayer from "@/components/celebration/PublishedVideoPlayer";
 
 const HomeCelebrationBanner = () => {
   const [posts, setPosts] = useState<CelebrationPostRecord[]>([]);
@@ -27,7 +28,7 @@ const HomeCelebrationBanner = () => {
   return (
     <section aria-label="School Celebration Announcement" className="pt-8 pb-12 px-4 bg-background text-foreground">
       <div className="container-custom !px-12 md:!px-16">
-        {latest.banner_path && <div className="mb-6"><PublishedPosterImage postId={latest.id} title={latest.title} /></div>}
+        {latest.media_type === 'video' ? <div className="mb-6"><PublishedVideoPlayer postId={latest.id} title={latest.title} date={latest.event_date} branding={latest.video_branding} /></div> : latest.banner_path && <div className="mb-6"><PublishedPosterImage postId={latest.id} title={latest.title} /></div>}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-3xl">
             <span

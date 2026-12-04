@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Calendar, MapPin, Clock, X, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { fetchPublishedCelebrations, type CelebrationPostRecord } from "@/lib/celebrationPosts";
 import PublishedPosterImage from "@/components/celebration/PublishedPosterImage";
+import PublishedVideoPlayer from "@/components/celebration/PublishedVideoPlayer";
 
 const events = [
   { title: "Annual Day Celebration", date: "March 15, 2025", time: "9:00 AM - 4:00 PM", location: "School Auditorium", description: "A grand celebration showcasing student talents through performances, awards, and cultural programs. Parents and guests are invited to witness the extraordinary skills of our students across dance, drama, music, and public speaking. Prize distribution ceremony honours outstanding achievements in academics, sports, and extracurricular activities.", image: "/photos/events/annual-day-celebration.jpg", status: "Upcoming" },
@@ -62,7 +63,7 @@ const Events = () => {
                       key={post.id}
                       className="rounded-lg p-4 border border-border bg-card text-card-foreground flex flex-col gap-4"
                     >
-                      {post.banner_path && <PublishedPosterImage postId={post.id} title={post.title} />}
+                      {post.media_type === 'video' ? <PublishedVideoPlayer postId={post.id} title={post.title} date={post.event_date} branding={post.video_branding} /> : post.banner_path && <PublishedPosterImage postId={post.id} title={post.title} />}
                       <div className="space-y-2">
                         <span
                           className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-primary"

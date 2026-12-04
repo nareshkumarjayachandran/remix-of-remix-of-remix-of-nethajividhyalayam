@@ -64,6 +64,13 @@
       "when": 1796357888716,
       "tag": "0008_celebration_video_publishing",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796362096681,
+      "tag": "0009_celebration_youtube_uploads",
+      "breakpoints": true
     }
   ]
 }

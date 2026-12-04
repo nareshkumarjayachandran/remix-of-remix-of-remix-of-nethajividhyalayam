@@ -2,24 +2,31 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Film, Loader2, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { validateReelFile, validateReelDuration, readReelDuration } from '@/lib/celebrationVideo';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import BrandedVideoPlayer from './BrandedVideoPlayer';
+import VideoPublishPanel from './VideoPublishPanel';
 
-type SelectedReel = { url: string; name: string; size: number; duration: number };
+type SelectedReel = { url: string; name: string; size: number; duration: number; file: File };
 
 export default function EventVideoPanel({ active }: { active: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const playerRef = useRef<HTMLVideoElement>(null);
   const selectionVersion = useRef(0);
   const pendingUrl = useRef<string | null>(null);
   const [reel, setReel] = useState<SelectedReel | null>(null);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
+  const [title, setTitle] = useState('');
+  const [date, setDate] = useState('');
+  const [alreadyBranded, setAlreadyBranded] = useState(false);
+  const [publishing, setPublishing] = useState(false);
 
   useEffect(() => () => { if (reel) URL.revokeObjectURL(reel.url); }, [reel]);
   useEffect(() => () => {
     selectionVersion.current += 1;
     if (pendingUrl.current) URL.revokeObjectURL(pendingUrl.current);
   }, []);
-  useEffect(() => { if (!active) playerRef.current?.pause(); }, [active]);
 
   const selectVideo = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -40,7 +47,7 @@ export default function EventVideoPanel({ active }: { active: boolean }) {
       if (version !== selectionVersion.current) return;
       const durationError = validateReelDuration(duration);
       if (durationError) throw new Error(durationError);
-      setReel({ url, name: file.name, size: file.size, duration });
+      setReel({ url, name: file.name, size: file.size, duration, file });
       pendingUrl.current = null;
     } catch (cause) {
       if (version === selectionVersion.current) {
@@ -57,26 +64,32 @@ export default function EventVideoPanel({ active }: { active: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif text-xl font-bold text-primary">Event Video Reel</h2>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => inputRef.current?.click()} disabled={checking}>
+          <Button onClick={() => inputRef.current?.click()} disabled={checking || publishing}>
             {checking ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
             {checking ? 'Checking Video…' : reel ? 'Replace MP4 Video' : 'Upload MP4 Video'}
           </Button>
-          {reel && <Button variant="outline" aria-label="Remove video" title="Remove video" onClick={() => { playerRef.current?.pause(); setReel(null); setError(''); }}><Trash2 className="w-4 h-4" /></Button>}
+          {reel && <Button variant="outline" aria-label="Remove video" title="Remove video" disabled={publishing} onClick={() => { setReel(null); setError(''); }}><Trash2 className="w-4 h-4" /></Button>}
         </div>
       </div>
       <input ref={inputRef} type="file" accept="video/mp4,.mp4" aria-label="Choose MP4 video" className="hidden" onChange={(event) => void selectVideo(event)} />
       <p className="text-sm text-muted-foreground">MP4 · Up to 90 seconds · Maximum 50 MB</p>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <fieldset disabled={publishing} className="grid sm:grid-cols-2 gap-4">
+        <div className="space-y-2"><Label htmlFor="reel-title">Event Title</Label><Input id="reel-title" maxLength={160} value={title} onChange={event => setTitle(event.target.value)} /></div>
+        <div className="space-y-2"><Label htmlFor="reel-date">Event Date</Label><Input id="reel-date" type="date" value={date} onChange={event => setDate(event.target.value)} /></div>
+        <Label className="flex items-center gap-2 sm:col-span-2"><Checkbox checked={alreadyBranded} onCheckedChange={value => setAlreadyBranded(value === true)} />MP4 already includes the school logo and title</Label>
+      </fieldset>
       {reel ? (
         <div className="space-y-3">
-          <video ref={playerRef} key={reel.url} src={reel.url} controls playsInline preload="metadata" aria-label="Event video preview" className="w-full max-h-[65vh] min-h-48 object-contain rounded-lg bg-muted" onError={() => setError('This video cannot play here. Try an MP4 with H.264 video and AAC audio.')} />
+          <BrandedVideoPlayer key={reel.url} src={reel.url} title={title} date={date} branding={!alreadyBranded} active={active} onError={() => setError('This video cannot play here. Try an MP4 with H.264 video and AAC audio.')} />
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="font-medium break-all">{reel.name}</span>
             <span className="text-muted-foreground">{reel.duration.toFixed(1)} seconds · {(reel.size / (1024 * 1024)).toFixed(1)} MB</span>
           </div>
         </div>
       ) : <div className="min-h-64 flex items-center justify-center border border-dashed border-border rounded-lg bg-muted/30 text-muted-foreground"><Film className="w-12 h-12" aria-hidden="true" /></div>}
-      <p className="text-xs text-muted-foreground">Preview only — video is not saved, published, or sent to Facebook or Instagram.</p>
+      {!alreadyBranded && <p className="text-xs text-muted-foreground">Animated title and school logo appear in the website player, not in the original MP4 download.</p>}
+      <VideoPublishPanel file={reel?.file ?? null} duration={reel?.duration ?? 0} title={title} date={date} alreadyBranded={alreadyBranded} onBusyChange={setPublishing} />
     </div>
   );
 }

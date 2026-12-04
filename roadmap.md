@@ -1,8 +1,9 @@
 # Approved SEO corrections
 # Celebration video publishing
-- [ ] Add isolated staff video upload/publication and a logo/title-branded player on Home and Events; verify uploaded playback without altering photos.
-- [ ] Add separate Facebook/Instagram video delivery with per-platform status and duplicate protection.
-- [ ] Enable automatic YouTube uploads after authorising the school channel; hold uploads until channel authorisation is available.
+- [x] Add isolated staff video upload/publication and a logo/title-branded player on Home and Events; verified sample upload, visitor playback, hiding/removal, mobile fit, and intact photo canvas.
+- [x] Add separate Facebook/Instagram video delivery with per-platform status and duplicate protection; authenticated status confirmed both configured.
+- [x] Add automatic YouTube upload controls, channel authorisation, explicit audience/privacy selection, bounded upload chunks, and duplicate protection; verified school channel connection.
+- [ ] Confirm real Facebook, Instagram, and YouTube video uploads after the owner chooses a finished branded MP4, its audience/privacy, and initiates each destination; no social test upload was sent.
 # Celebration video preview
 - [x] Add optional video fields with image defaults, without changing existing photo publishing.
 - [x] Add isolated MP4 selection and playback with 50 MB / 90-second validation; verify tab switching, replacement, removal, and mobile playback.
