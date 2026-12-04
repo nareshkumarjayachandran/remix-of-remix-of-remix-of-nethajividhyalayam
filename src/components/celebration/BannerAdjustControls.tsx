@@ -1,9 +1,28 @@
-import { useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Crop, Minus, Palette, Plus, RotateCcw, SlidersHorizontal, Type, ZoomIn, ZoomOut } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Crop, Minus, Move, Palette, Plus, RotateCcw, SlidersHorizontal, Type, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BANNER_COLOR_SWATCHES, BANNER_FONTS, type BannerFontId } from "@/lib/celebrationPresets";
+import { Input } from "@/components/ui/input";
+import { ensureStudioFontsStylesheet } from "@/lib/bannerFonts";
+import {
+  BANNER_COLOR_SWATCHES,
+  BANNER_FONT_GROUPS,
+  BANNER_FONTS,
+  SCHOOL_BRAND,
+  type BannerFontId,
+  type BannerSegmentId,
+  type BannerSegmentOffsets,
+} from "@/lib/celebrationPresets";
 
 const clamp = (val: number, min: number, max: number) => Math.min(max, Math.max(min, val));
+
+const SEGMENT_LABELS: { id: BannerSegmentId; label: string }[] = [
+  { id: "title", label: "Title" },
+  { id: "subtitle", label: "Subtitle" },
+  { id: "greeting", label: "Greeting" },
+  { id: "logo", label: "Logo" },
+  { id: "eventMeta", label: "Date / Venue" },
+  { id: "footer", label: "Footer" },
+];
 
 interface BannerStyleControlsProps {
   hasPhoto: boolean;
@@ -30,6 +49,25 @@ interface BannerStyleControlsProps {
   onTitleScaleChange: (value: number) => void;
   onSubtitleScaleChange: (value: number) => void;
   onGreetingScaleChange: (value: number) => void;
+  activeSegment: BannerSegmentId;
+  onActiveSegmentChange: (segment: BannerSegmentId) => void;
+  segmentOffsets: BannerSegmentOffsets;
+  onSegmentOffsetChange: (segment: BannerSegmentId, x: number, y: number) => void;
+  onResetSegmentPositions: () => void;
+  titleText: string;
+  subtitleText: string;
+  greetingText: string;
+  schoolNameText?: string;
+  schoolSubnameText?: string;
+  footerContactText?: string;
+  footerAddressText?: string;
+  onTitleTextChange: (value: string) => void;
+  onSubtitleTextChange: (value: string) => void;
+  onGreetingTextChange: (value: string) => void;
+  onSchoolNameTextChange: (value: string) => void;
+  onSchoolSubnameTextChange: (value: string) => void;
+  onFooterContactTextChange: (value: string) => void;
+  onFooterAddressTextChange: (value: string) => void;
   onReset: () => void;
 }
 
@@ -110,11 +148,36 @@ export const BannerStyleControls = ({
   onTitleScaleChange,
   onSubtitleScaleChange,
   onGreetingScaleChange,
+  activeSegment,
+  onActiveSegmentChange,
+  segmentOffsets,
+  onSegmentOffsetChange,
+  onResetSegmentPositions,
+  titleText,
+  subtitleText,
+  greetingText,
+  schoolNameText,
+  schoolSubnameText,
+  footerContactText,
+  footerAddressText,
+  onTitleTextChange,
+  onSubtitleTextChange,
+  onGreetingTextChange,
+  onSchoolNameTextChange,
+  onSchoolSubnameTextChange,
+  onFooterContactTextChange,
+  onFooterAddressTextChange,
   onReset,
 }: BannerStyleControlsProps) => {
-  const [panel, setPanel] = useState<"photo" | "size" | "font" | "color">("photo");
+  const [panel, setPanel] = useState<"photo" | "size" | "font" | "color" | "move">("photo");
   const [colorTarget, setColorTarget] = useState<"title" | "subtitle" | "greeting">("title");
   const zoomPct = Math.round(zoom * 100);
+  const activeFont = BANNER_FONTS.find((f) => f.id === fontFamily) ?? BANNER_FONTS[0]!;
+  const currentSegOffset = segmentOffsets[activeSegment] ?? { x: 0, y: 0 };
+
+  useEffect(() => {
+    ensureStudioFontsStylesheet();
+  }, []);
 
   const activeColor =
     colorTarget === "title" ? titleColor : colorTarget === "subtitle" ? subtitleColor : greetingColor;
@@ -168,13 +231,23 @@ export const BannerStyleControls = ({
             <Palette className="w-3.5 h-3.5" />
             Colors
           </button>
+          <button
+            type="button"
+            onClick={() => setPanel("move")}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+              panel === "move" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Move className="w-3.5 h-3.5" />
+            Move &amp; Edit
+          </button>
         </div>
 
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          onClick={panel === "photo" ? onResetPhoto : onReset}
+          onClick={panel === "photo" ? onResetPhoto : panel === "move" ? onResetSegmentPositions : onReset}
           className="h-7 px-2 text-xs"
         >
           <RotateCcw className="w-3.5 h-3.5 mr-1" />
@@ -307,22 +380,196 @@ export const BannerStyleControls = ({
       )}
 
       {panel === "font" && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-          {BANNER_FONTS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => onFontFamilyChange(f.id)}
-              style={{ fontFamily: f.titleStack, fontStyle: f.titleStyle ?? "normal" }}
-              className={`px-2.5 py-2 rounded-lg border text-xs font-semibold text-center transition-all ${
-                fontFamily === f.id
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-background text-foreground border-border hover:bg-muted"
-              }`}
+        <div className="space-y-2 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <label htmlFor="banner-font-select" className="font-medium text-foreground shrink-0">
+              Choose Font Style
+            </label>
+            <select
+              id="banner-font-select"
+              aria-label="Banner font family"
+              value={fontFamily}
+              onChange={(e) => onFontFamilyChange(e.target.value as BannerFontId)}
+              className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              {f.label}
+              {BANNER_FONT_GROUPS.map((group) => (
+                <optgroup key={group.id} label={group.label}>
+                  {BANNER_FONTS.filter((f) => f.category === group.id).map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+          <div
+            className="rounded-lg border border-border/70 bg-background px-3 py-2 text-center text-base font-semibold text-foreground truncate"
+            style={{ fontFamily: activeFont.titleStack, fontStyle: activeFont.titleStyle ?? "normal" }}
+          >
+            {titleText.trim() || "Nethaji Vidhyalayam Celebration"}
+          </div>
+        </div>
+      )}
+
+      {panel === "move" && (
+        <div className="space-y-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-1">
+            {SEGMENT_LABELS.map((seg) => (
+              <button
+                key={seg.id}
+                type="button"
+                onClick={() => onActiveSegmentChange(seg.id)}
+                className={`px-2 py-1 rounded-md border text-xs font-medium transition-colors ${
+                  activeSegment === seg.id
+                    ? "bg-accent text-accent-foreground border-accent"
+                    : "bg-background text-muted-foreground border-border hover:text-foreground"
+                }`}
+              >
+                {seg.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="w-24 shrink-0 font-medium text-foreground truncate">Left / Right</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-6 w-6 shrink-0"
+              aria-label="Move segment left"
+              onClick={() => onSegmentOffsetChange(activeSegment, clamp(currentSegOffset.x - 5, -100, 100), currentSegOffset.y)}
+            >
+              <ArrowLeft className="w-3 h-3" />
+            </Button>
+            <input
+              type="range"
+              aria-label="Move segment horizontally"
+              min={-100}
+              max={100}
+              step={1}
+              value={Math.round(currentSegOffset.x)}
+              onChange={(e) => onSegmentOffsetChange(activeSegment, Number(e.target.value), currentSegOffset.y)}
+              className="w-full accent-primary"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-6 w-6 shrink-0"
+              aria-label="Move segment right"
+              onClick={() => onSegmentOffsetChange(activeSegment, clamp(currentSegOffset.x + 5, -100, 100), currentSegOffset.y)}
+            >
+              <ArrowRight className="w-3 h-3" />
+            </Button>
+            <span className="w-9 text-right text-muted-foreground tabular-nums shrink-0">{Math.round(currentSegOffset.x)}</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="w-24 shrink-0 font-medium text-foreground truncate">Up / Down</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-6 w-6 shrink-0"
+              aria-label="Move segment up"
+              onClick={() => onSegmentOffsetChange(activeSegment, currentSegOffset.x, clamp(currentSegOffset.y - 5, -100, 100))}
+            >
+              <ArrowUp className="w-3 h-3" />
+            </Button>
+            <input
+              type="range"
+              aria-label="Move segment vertically"
+              min={-100}
+              max={100}
+              step={1}
+              value={Math.round(currentSegOffset.y)}
+              onChange={(e) => onSegmentOffsetChange(activeSegment, currentSegOffset.x, Number(e.target.value))}
+              className="w-full accent-primary"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-6 w-6 shrink-0"
+              aria-label="Move segment down"
+              onClick={() => onSegmentOffsetChange(activeSegment, currentSegOffset.x, clamp(currentSegOffset.y + 5, -100, 100))}
+            >
+              <ArrowDown className="w-3 h-3" />
+            </Button>
+            <span className="w-9 text-right text-muted-foreground tabular-nums shrink-0">{Math.round(currentSegOffset.y)}</span>
+          </div>
+
+          {activeSegment === "title" && (
+            <Input
+              aria-label="Edit title segment text"
+              value={titleText}
+              onChange={(e) => onTitleTextChange(e.target.value)}
+              placeholder="Celebration title"
+              className="h-8 text-xs"
+            />
+          )}
+          {activeSegment === "subtitle" && (
+            <Input
+              aria-label="Edit subtitle segment text"
+              value={subtitleText}
+              onChange={(e) => onSubtitleTextChange(e.target.value)}
+              placeholder="Subtitle text"
+              className="h-8 text-xs"
+            />
+          )}
+          {activeSegment === "greeting" && (
+            <Input
+              aria-label="Edit greeting segment text"
+              value={greetingText}
+              onChange={(e) => onGreetingTextChange(e.target.value)}
+              placeholder="Greeting message"
+              className="h-8 text-xs"
+            />
+          )}
+          {activeSegment === "footer" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              <Input
+                aria-label="Edit school name text"
+                value={schoolNameText ?? SCHOOL_BRAND.name}
+                onChange={(e) => onSchoolNameTextChange(e.target.value)}
+                placeholder="School name"
+                className="h-8 text-xs"
+              />
+              <Input
+                aria-label="Edit school subname text"
+                value={schoolSubnameText ?? SCHOOL_BRAND.subname}
+                onChange={(e) => onSchoolSubnameTextChange(e.target.value)}
+                placeholder="School subname"
+                className="h-8 text-xs"
+              />
+              <Input
+                aria-label="Edit footer contact text"
+                value={footerContactText ?? `${SCHOOL_BRAND.phones}   |   ${SCHOOL_BRAND.website}`}
+                onChange={(e) => onFooterContactTextChange(e.target.value)}
+                placeholder="Phone & website"
+                className="h-8 text-xs"
+              />
+              <Input
+                aria-label="Edit footer address text"
+                value={footerAddressText ?? SCHOOL_BRAND.address}
+                onChange={(e) => onFooterAddressTextChange(e.target.value)}
+                placeholder="School address"
+                className="h-8 text-xs"
+              />
+            </div>
+          )}
+          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+            <span>Tip: You can also drag directly on the banner preview.</span>
+            <button
+              type="button"
+              onClick={() => onSegmentOffsetChange(activeSegment, 0, 0)}
+              className="underline hover:text-foreground"
+            >
+              Center {SEGMENT_LABELS.find((s) => s.id === activeSegment)?.label}
             </button>
-          ))}
+          </div>
         </div>
       )}
 

@@ -1,3 +1,14 @@
+import {
+  BANNER_FONTS,
+  BANNER_FONT_GROUPS,
+  type BannerFontCategory,
+  type BannerFontId,
+  type BannerFontOption,
+} from "./bannerFonts";
+
+export { BANNER_FONTS, BANNER_FONT_GROUPS };
+export type { BannerFontCategory, BannerFontId, BannerFontOption };
+
 export interface CelebrationTheme {
   id: string;
   name: string;
@@ -11,9 +22,38 @@ export interface CelebrationTheme {
   pillText: string;
 }
 
+export interface CustomBannerTheme {
+  bgStart: string;
+  bgEnd: string;
+  accent: string;
+}
+
+export const DEFAULT_CUSTOM_3D_THEME: CustomBannerTheme = {
+  bgStart: "#1e1b4b",
+  bgEnd: "#0f766e",
+  accent: "#fbbf24",
+};
+
+export const CUSTOM_3D_THEME_PRESETS: { label: string; theme: CustomBannerTheme }[] = [
+  { label: "Royal Indigo & Teal", theme: { bgStart: "#1e1b4b", bgEnd: "#0f766e", accent: "#fbbf24" } },
+  { label: "Sunset Saffron & Plum", theme: { bgStart: "#7c2d12", bgEnd: "#581c87", accent: "#fde047" } },
+  { label: "Emerald & Sapphire", theme: { bgStart: "#064e3b", bgEnd: "#1d4ed8", accent: "#facc15" } },
+  { label: "Crimson & Gold", theme: { bgStart: "#881337", bgEnd: "#9a3412", accent: "#fde047" } },
+];
+
+export type BannerSegmentId = "logo" | "title" | "subtitle" | "greeting" | "eventMeta" | "footer";
+
+export interface SegmentOffset {
+  x: number;
+  y: number;
+}
+
+export type BannerSegmentOffsets = Partial<Record<BannerSegmentId, SegmentOffset>>;
+
 export interface CelebrationDraft {
   presetId: string;
   themeId: string;
+  customTheme?: CustomBannerTheme;
   title: string;
   subtitle: string;
   greeting: string;
@@ -21,6 +61,10 @@ export interface CelebrationDraft {
   eventTime: string;
   location: string;
   showEventDetails?: boolean;
+  schoolNameText?: string;
+  schoolSubnameText?: string;
+  footerContactText?: string;
+  footerAddressText?: string;
   captionEn: string;
   captionTa: string;
   aiPrompt: string;
@@ -36,45 +80,8 @@ export interface CelebrationDraft {
   titleScale?: number;
   subtitleScale?: number;
   greetingScale?: number;
+  segmentOffsets?: BannerSegmentOffsets;
 }
-
-export type BannerFontId = "classic" | "modern" | "bold" | "elegant";
-
-export interface BannerFontOption {
-  id: BannerFontId;
-  label: string;
-  titleStack: string;
-  bodyStack: string;
-  titleStyle?: "normal" | "italic";
-}
-
-export const BANNER_FONTS: BannerFontOption[] = [
-  {
-    id: "classic",
-    label: "Classic Serif",
-    titleStack: 'Georgia, "Times New Roman", serif',
-    bodyStack: 'system-ui, -apple-system, "Segoe UI", sans-serif',
-  },
-  {
-    id: "modern",
-    label: "Modern Sans",
-    titleStack: '"Trebuchet MS", system-ui, -apple-system, sans-serif',
-    bodyStack: 'system-ui, -apple-system, "Segoe UI", sans-serif',
-  },
-  {
-    id: "bold",
-    label: "Bold Display",
-    titleStack: '"Arial Black", Impact, "Trebuchet MS", sans-serif',
-    bodyStack: '"Trebuchet MS", system-ui, sans-serif',
-  },
-  {
-    id: "elegant",
-    label: "Elegant Italic",
-    titleStack: '"Palatino Linotype", "Book Antiqua", Georgia, serif',
-    bodyStack: 'Georgia, "Times New Roman", serif',
-    titleStyle: "italic",
-  },
-];
 
 export const BANNER_COLOR_SWATCHES = [
   { label: "White", hex: "#ffffff" },
@@ -535,6 +542,40 @@ export const CELEBRATION_PRESETS: CelebrationPreset[] = [
 
 export function getThemeById(themeId: string): CelebrationTheme {
   return CELEBRATION_THEMES.find((t) => t.id === themeId) ?? CELEBRATION_THEMES[0]!;
+}
+
+function hexLuminance(hex: string): number {
+  const cleaned = hex.replace("#", "").trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) return 0.2;
+  const r = parseInt(cleaned.slice(0, 2), 16) / 255;
+  const g = parseInt(cleaned.slice(2, 4), 16) / 255;
+  const b = parseInt(cleaned.slice(4, 6), 16) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function resolveCelebrationTheme(
+  themeId: string,
+  customTheme?: CustomBannerTheme,
+): CelebrationTheme {
+  if (themeId === "custom-3d") {
+    const c = customTheme ?? DEFAULT_CUSTOM_3D_THEME;
+    const bgLum = (hexLuminance(c.bgStart) + hexLuminance(c.bgEnd)) / 2;
+    const accentLum = hexLuminance(c.accent);
+    const lightBg = bgLum > 0.62;
+    return {
+      id: "custom-3d",
+      name: "Custom 3D Theme",
+      bgStart: c.bgStart,
+      bgEnd: c.bgEnd,
+      accent: c.accent,
+      border: c.accent,
+      textPrimary: lightBg ? "#0f172a" : "#ffffff",
+      textSecondary: lightBg ? "#334155" : "#e2e8f0",
+      pillBg: c.accent,
+      pillText: accentLum > 0.52 ? "#0f172a" : "#ffffff",
+    };
+  }
+  return getThemeById(themeId);
 }
 
 export function buildCelebrationCaptions(preset: Pick<CelebrationPreset, "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location" | "tamilGreeting" | "hashtags">) {

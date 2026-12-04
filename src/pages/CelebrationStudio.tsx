@@ -20,10 +20,14 @@ import {
   CELEBRATION_CATEGORIES,
   CELEBRATION_PRESETS,
   CELEBRATION_THEMES,
+  CUSTOM_3D_THEME_PRESETS,
+  DEFAULT_CUSTOM_3D_THEME,
   draftFromPreset,
   type BannerFormatId,
+  type BannerSegmentId,
   type CelebrationCategory,
   type CelebrationDraft,
+  type CustomBannerTheme,
 } from "@/lib/celebrationPresets";
 
 const CelebrationStudio = () => {
@@ -37,6 +41,7 @@ const CelebrationStudio = () => {
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [mediaTab, setMediaTab] = useState('photo');
+  const [activeSegment, setActiveSegment] = useState<BannerSegmentId>("title");
 
   const visiblePresets =
     category === "all"
@@ -59,6 +64,24 @@ const CelebrationStudio = () => {
 
   const updateField = <K extends keyof CelebrationDraft>(key: K, value: CelebrationDraft[K]) => {
     setDraft((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const updateSegmentOffset = (segment: BannerSegmentId, x: number, y: number) => {
+    setDraft((prev) => ({
+      ...prev,
+      segmentOffsets: {
+        ...(prev.segmentOffsets ?? {}),
+        [segment]: { x, y },
+      },
+    }));
+  };
+
+  const updateCustomTheme = (patch: Partial<CustomBannerTheme>) => {
+    setDraft((prev) => ({
+      ...prev,
+      themeId: "custom-3d",
+      customTheme: { ...(prev.customTheme ?? DEFAULT_CUSTOM_3D_THEME), ...patch },
+    }));
   };
 
   const regenerateCaptions = () => {
@@ -223,6 +246,25 @@ const CelebrationStudio = () => {
                 onTitleScaleChange={(val) => updateField("titleScale", val)}
                 onSubtitleScaleChange={(val) => updateField("subtitleScale", val)}
                 onGreetingScaleChange={(val) => updateField("greetingScale", val)}
+                activeSegment={activeSegment}
+                onActiveSegmentChange={setActiveSegment}
+                segmentOffsets={draft.segmentOffsets ?? {}}
+                onSegmentOffsetChange={updateSegmentOffset}
+                onResetSegmentPositions={() => updateField("segmentOffsets", {})}
+                titleText={draft.title}
+                subtitleText={draft.subtitle}
+                greetingText={draft.greeting}
+                schoolNameText={draft.schoolNameText}
+                schoolSubnameText={draft.schoolSubnameText}
+                footerContactText={draft.footerContactText}
+                footerAddressText={draft.footerAddressText}
+                onTitleTextChange={(val) => updateField("title", val)}
+                onSubtitleTextChange={(val) => updateField("subtitle", val)}
+                onGreetingTextChange={(val) => updateField("greeting", val)}
+                onSchoolNameTextChange={(val) => updateField("schoolNameText", val)}
+                onSchoolSubnameTextChange={(val) => updateField("schoolSubnameText", val)}
+                onFooterContactTextChange={(val) => updateField("footerContactText", val)}
+                onFooterAddressTextChange={(val) => updateField("footerAddressText", val)}
                 onReset={() =>
                   setDraft((prev) => ({
                     ...prev,
@@ -312,7 +354,85 @@ const CelebrationStudio = () => {
                       </div>
                     );
                   })}
+                  {/* Custom 3D Color Picker Icon */}
+                  <div className="group relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => updateCustomTheme({})}
+                      title="Custom 3D Color Picker"
+                      aria-label="Custom 3D Color Picker"
+                      aria-pressed={draft.themeId === "custom-3d"}
+                      className={`relative flex h-9 w-9 items-center justify-center rounded-full border-2 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                        draft.themeId === "custom-3d" ? "ring-2 ring-primary ring-offset-2 border-primary scale-105" : "border-border"
+                      }`}
+                      style={{
+                        background: `radial-gradient(circle at 30% 25%, #ffffff 0%, ${(draft.customTheme ?? DEFAULT_CUSTOM_3D_THEME).accent} 24%, ${(draft.customTheme ?? DEFAULT_CUSTOM_3D_THEME).bgStart} 62%, ${(draft.customTheme ?? DEFAULT_CUSTOM_3D_THEME).bgEnd} 100%)`,
+                        boxShadow: "inset -3px -4px 8px rgba(0,0,0,0.45), inset 2px 2px 5px rgba(255,255,255,0.45)",
+                      }}
+                    >
+                      <span className="text-[10px] font-extrabold text-white drop-shadow">3D</span>
+                      {draft.themeId === "custom-3d" && (
+                        <Check className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-primary p-0.5 text-primary-foreground shadow" />
+                      )}
+                    </button>
+                    <span className="pointer-events-none absolute top-full left-1/2 z-20 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-foreground px-2 py-0.5 text-[11px] font-medium text-background opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                      Custom 3D Picker
+                    </span>
+                  </div>
                 </div>
+                {draft.themeId === "custom-3d" && (
+                  <div className="mt-2 rounded-xl border border-border bg-muted/35 p-3 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+                        <span>Top 3D</span>
+                        <input
+                          type="color"
+                          aria-label="Custom 3D top color"
+                          value={(draft.customTheme ?? DEFAULT_CUSTOM_3D_THEME).bgStart}
+                          onChange={(e) => updateCustomTheme({ bgStart: e.target.value })}
+                          className="h-6 w-7 rounded border border-border bg-transparent cursor-pointer"
+                        />
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+                        <span>Bottom 3D</span>
+                        <input
+                          type="color"
+                          aria-label="Custom 3D bottom color"
+                          value={(draft.customTheme ?? DEFAULT_CUSTOM_3D_THEME).bgEnd}
+                          onChange={(e) => updateCustomTheme({ bgEnd: e.target.value })}
+                          className="h-6 w-7 rounded border border-border bg-transparent cursor-pointer"
+                        />
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+                        <span>Accent &amp; Rim</span>
+                        <input
+                          type="color"
+                          aria-label="Custom 3D accent color"
+                          value={(draft.customTheme ?? DEFAULT_CUSTOM_3D_THEME).accent}
+                          onChange={(e) => updateCustomTheme({ accent: e.target.value })}
+                          className="h-6 w-7 rounded border border-border bg-transparent cursor-pointer"
+                        />
+                      </label>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] text-muted-foreground">3D Presets:</span>
+                      {CUSTOM_3D_THEME_PRESETS.map((preset) => (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          title={preset.label}
+                          aria-label={preset.label}
+                          onClick={() => updateCustomTheme(preset.theme)}
+                          className="h-6 w-6 rounded-full border border-border transition-transform hover:scale-110"
+                          style={{
+                            background: `radial-gradient(circle at 30% 25%, #ffffff 0%, ${preset.theme.accent} 26%, ${preset.theme.bgStart} 65%, ${preset.theme.bgEnd} 100%)`,
+                            boxShadow: "inset -2px -2px 5px rgba(0,0,0,0.45)",
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Format Picker */}

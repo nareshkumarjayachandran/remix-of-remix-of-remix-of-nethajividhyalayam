@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { clampLogoScale, clampTextScale, computePhotoDrawRect, resolveBannerEventMeta, resolveBannerFont } from "@/lib/celebrationCanvas";
+import {
+  clampLogoScale,
+  clampTextScale,
+  computePhotoDrawRect,
+  computeSegmentShift,
+  resolveBannerEventMeta,
+  resolveBannerFont,
+} from "@/lib/celebrationCanvas";
+import { BANNER_FONTS, resolveCelebrationTheme } from "@/lib/celebrationPresets";
 
 describe("Celebration banner framing & text scaling", () => {
   it("centers a landscape photo at 100% zoom and shifts it on vertical and horizontal offsets", () => {
@@ -53,6 +61,39 @@ describe("Celebration banner framing & text scaling", () => {
     expect(resolveBannerFont("modern").id).toBe("modern");
     expect(resolveBannerFont("bold").id).toBe("bold");
     expect(resolveBannerFont("elegant").titleStyle).toBe("italic");
+    expect(resolveBannerFont("great-vibes").category).toBe("cursive");
+    expect(resolveBannerFont("cinzel").category).toBe("designing");
+    expect(resolveBannerFont("montserrat").category).toBe("photo");
+    expect(BANNER_FONTS.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it("resolves custom 3D theme with readable contrast colors", () => {
+    const darkTheme = resolveCelebrationTheme("custom-3d", {
+      bgStart: "#1e1b4b",
+      bgEnd: "#0f766e",
+      accent: "#fbbf24",
+    });
+    expect(darkTheme.id).toBe("custom-3d");
+    expect(darkTheme.textPrimary).toBe("#ffffff");
+    expect(darkTheme.pillText).toBe("#0f172a");
+
+    const lightTheme = resolveCelebrationTheme("custom-3d", {
+      bgStart: "#fef3c7",
+      bgEnd: "#e0f2fe",
+      accent: "#1e1b4b",
+    });
+    expect(lightTheme.textPrimary).toBe("#0f172a");
+    expect(lightTheme.pillText).toBe("#ffffff");
+  });
+
+  it("computes clamped pixel shifts for freely moved banner segments", () => {
+    expect(computeSegmentShift(undefined, 1080, 1080)).toEqual({ dx: 0, dy: 0 });
+    const shifted = computeSegmentShift({ x: 50, y: -50 }, 1000, 1000);
+    expect(shifted.dx).toBe(210);
+    expect(shifted.dy).toBe(-210);
+    const clamped = computeSegmentShift({ x: 500, y: -500 }, 1000, 1000);
+    expect(clamped.dx).toBe(420);
+    expect(clamped.dy).toBe(-420);
   });
 
   it("omits event date, time, and venue when showEventDetails is disabled", () => {
