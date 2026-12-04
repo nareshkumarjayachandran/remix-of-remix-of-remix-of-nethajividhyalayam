@@ -41,7 +41,14 @@ export const CUSTOM_3D_THEME_PRESETS: { label: string; theme: CustomBannerTheme 
   { label: "Crimson & Gold", theme: { bgStart: "#881337", bgEnd: "#9a3412", accent: "#fde047" } },
 ];
 
-export type BannerSegmentId = "logo" | "title" | "subtitle" | "greeting" | "eventMeta" | "footer";
+export type BannerSegmentId =
+  | "logo"
+  | "schoolName"
+  | "title"
+  | "subtitle"
+  | "greeting"
+  | "eventMeta"
+  | "footer";
 
 export interface SegmentOffset {
   x: number;
@@ -80,6 +87,9 @@ export interface CelebrationDraft {
   titleScale?: number;
   subtitleScale?: number;
   greetingScale?: number;
+  schoolNameScale?: number;
+  eventMetaScale?: number;
+  footerScale?: number;
   segmentOffsets?: BannerSegmentOffsets;
 }
 

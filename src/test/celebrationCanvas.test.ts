@@ -4,6 +4,7 @@ import {
   clampTextScale,
   computePhotoDrawRect,
   computeSegmentShift,
+  hitTestBannerSegment,
   resolveBannerEventMeta,
   resolveBannerFont,
 } from "@/lib/celebrationCanvas";
@@ -114,5 +115,24 @@ describe("Celebration banner framing & text scaling", () => {
         showEventDetails: true,
       }),
     ).toEqual(["2026-12-04", "9:00 AM IST", "School Campus, Kovilambakkam"]);
+  });
+
+  it("hit-tests clicked coordinates against all movable banner segments including school name and footer", () => {
+    const boxes = [
+      { id: "logo" as const, x: 470, y: 70, w: 140, h: 140 },
+      { id: "schoolName" as const, x: 240, y: 230, w: 600, h: 70 },
+      { id: "title" as const, x: 180, y: 380, w: 720, h: 110 },
+      { id: "subtitle" as const, x: 300, y: 510, w: 480, h: 60 },
+      { id: "greeting" as const, x: 200, y: 620, w: 680, h: 120 },
+      { id: "footer" as const, x: 160, y: 940, w: 760, h: 80 },
+    ];
+
+    expect(hitTestBannerSegment(boxes, 540, 140)).toBe("logo");
+    expect(hitTestBannerSegment(boxes, 500, 260)).toBe("schoolName");
+    expect(hitTestBannerSegment(boxes, 400, 420)).toBe("title");
+    expect(hitTestBannerSegment(boxes, 450, 540)).toBe("subtitle");
+    expect(hitTestBannerSegment(boxes, 450, 660)).toBe("greeting");
+    expect(hitTestBannerSegment(boxes, 500, 980)).toBe("footer");
+    expect(hitTestBannerSegment(boxes, 20, 20)).toBeNull();
   });
 });

@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { renderCelebrationBanner, type BannerCanvasDraft } from "@/lib/celebrationCanvas";
+import {
+  hitTestBannerSegment,
+  renderCelebrationBanner,
+  type BannerCanvasDraft,
+  type BannerSegmentBox,
+} from "@/lib/celebrationCanvas";
 import type { BannerFormatId, BannerSegmentId } from "@/lib/celebrationPresets";
 
 interface CelebrationBannerPreviewProps {
@@ -7,6 +12,7 @@ interface CelebrationBannerPreviewProps {
   formatId: BannerFormatId;
   onPhotoOffsetChange?: (offsetX: number, offsetY: number) => void;
   activeSegment?: BannerSegmentId;
+  onActiveSegmentChange?: (segment: BannerSegmentId) => void;
   onSegmentOffsetChange?: (segment: BannerSegmentId, x: number, y: number) => void;
 }
 
@@ -14,22 +20,41 @@ const clampOffset = (val: number) => Math.min(100, Math.max(-100, Math.round(val
 
 const SEGMENT_DISPLAY_NAMES: Record<BannerSegmentId, string> = {
   logo: "Logo",
+  schoolName: "School Name",
   title: "Title",
   subtitle: "Subtitle",
   greeting: "Greeting",
   eventMeta: "Date / Venue",
-  footer: "Footer",
+  footer: "Contact",
 };
+
+const QUICK_SEGMENTS: BannerSegmentId[] = [
+  "logo",
+  "schoolName",
+  "title",
+  "subtitle",
+  "greeting",
+  "eventMeta",
+  "footer",
+];
 
 const CelebrationBannerPreview = ({
   draft,
   formatId,
   onPhotoOffsetChange,
   activeSegment = "title",
+  onActiveSegmentChange,
   onSegmentOffsetChange,
 }: CelebrationBannerPreviewProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const dragStartRef = useRef<{ x: number; y: number; offsetX: number; offsetY: number } | null>(null);
+  const segmentBoxesRef = useRef<BannerSegmentBox[]>([]);
+  const dragStartRef = useRef<{
+    x: number;
+    y: number;
+    offsetX: number;
+    offsetY: number;
+    segment: BannerSegmentId;
+  } | null>(null);
   const [dragTarget, setDragTarget] = useState<"photo" | "segment">("segment");
   const hasPhoto = Boolean(draft.backgroundImageUrl && onPhotoOffsetChange);
   const effectiveMode: "photo" | "segment" = hasPhoto && dragTarget === "photo" ? "photo" : "segment";
@@ -39,7 +64,9 @@ const CelebrationBannerPreview = ({
     const canvas = canvasRef.current;
     if (!canvas) return;
     let cancelled = false;
-    void renderCelebrationBanner(canvas, draft, formatId, () => cancelled);
+    void renderCelebrationBanner(canvas, draft, formatId, () => cancelled).then((boxes) => {
+      if (!cancelled) segmentBoxesRef.current = boxes;
+    });
     return () => {
       cancelled = true;
     };
@@ -49,14 +76,29 @@ const CelebrationBannerPreview = ({
     formatId === "story" ? "max-w-[300px]" : formatId === "landscape" ? "max-w-full" : "max-w-[440px]";
 
   const handlePointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
-    if (!canDrag) return;
+    const canvas = canvasRef.current;
+    if (!canDrag || !canvas) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    const segOffset = draft.segmentOffsets?.[activeSegment] ?? { x: 0, y: 0 };
+    let targetSegment = activeSegment;
+    if (effectiveMode === "segment") {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const canvasX = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        const canvasY = ((e.clientY - rect.top) / rect.height) * canvas.height;
+        const hit = hitTestBannerSegment(segmentBoxesRef.current, canvasX, canvasY);
+        if (hit) {
+          targetSegment = hit;
+          if (hit !== activeSegment) onActiveSegmentChange?.(hit);
+        }
+      }
+    }
+    const segOffset = draft.segmentOffsets?.[targetSegment] ?? { x: 0, y: 0 };
     dragStartRef.current = {
       x: e.clientX,
       y: e.clientY,
       offsetX: effectiveMode === "photo" ? draft.photoOffsetX ?? 0 : segOffset.x,
       offsetY: effectiveMode === "photo" ? draft.photoOffsetY ?? 0 : segOffset.y,
+      segment: targetSegment,
     };
   };
 
@@ -72,7 +114,7 @@ const CelebrationBannerPreview = ({
     if (effectiveMode === "photo" && onPhotoOffsetChange) {
       onPhotoOffsetChange(nextX, nextY);
     } else if (effectiveMode === "segment" && onSegmentOffsetChange) {
-      onSegmentOffsetChange(activeSegment, nextX, nextY);
+      onSegmentOffsetChange(start.segment, nextX, nextY);
     }
   };
 
@@ -94,33 +136,50 @@ const CelebrationBannerPreview = ({
         }`}
       />
       {canDrag && (
-        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
-          {hasPhoto && (
-            <div className="inline-flex items-center rounded-md border border-border bg-background p-0.5">
-              <button
-                type="button"
-                onClick={() => setDragTarget("segment")}
-                className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
-                  effectiveMode === "segment" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Move {SEGMENT_DISPLAY_NAMES[activeSegment]}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDragTarget("photo")}
-                className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
-                  effectiveMode === "photo" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Move Photo
-              </button>
+        <div className="w-full flex flex-col items-center gap-1.5 text-xs text-muted-foreground">
+          {onActiveSegmentChange && (
+            <div className="flex flex-wrap items-center justify-center gap-1" role="group" aria-label="Choose banner item to move">
+              {QUICK_SEGMENTS.filter((seg) => seg !== "eventMeta" || draft.showEventDetails !== false).map((seg) => {
+                const selected = effectiveMode === "segment" && activeSegment === seg;
+                return (
+                  <button
+                    key={seg}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setDragTarget("segment");
+                      onActiveSegmentChange(seg);
+                    }}
+                    className={`px-2 py-0.5 rounded-md border text-[11px] font-medium transition-colors ${
+                      selected
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background text-muted-foreground border-border hover:text-foreground"
+                    }`}
+                  >
+                    {SEGMENT_DISPLAY_NAMES[seg]}
+                  </button>
+                );
+              })}
+              {hasPhoto && (
+                <button
+                  type="button"
+                  aria-pressed={effectiveMode === "photo"}
+                  onClick={() => setDragTarget("photo")}
+                  className={`px-2 py-0.5 rounded-md border text-[11px] font-medium transition-colors ${
+                    effectiveMode === "photo"
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-background text-muted-foreground border-border hover:text-foreground"
+                  }`}
+                >
+                  Photo
+                </button>
+              )}
             </div>
           )}
           <span>
             {effectiveMode === "photo"
               ? "Drag on banner to move photo"
-              : `Drag on banner to move ${SEGMENT_DISPLAY_NAMES[activeSegment]}`}
+              : `Click & drag any item directly on the banner (Selected: ${SEGMENT_DISPLAY_NAMES[activeSegment]})`}
           </span>
         </div>
       )}

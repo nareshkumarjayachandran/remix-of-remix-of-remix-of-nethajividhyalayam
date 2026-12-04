@@ -238,6 +238,9 @@ const CelebrationStudio = () => {
                 titleScale={draft.titleScale ?? 1}
                 subtitleScale={draft.subtitleScale ?? 1}
                 greetingScale={draft.greetingScale ?? 1}
+                schoolNameScale={draft.schoolNameScale ?? 1}
+                eventMetaScale={draft.eventMetaScale ?? 1}
+                footerScale={draft.footerScale ?? 1}
                 onLogoScaleChange={(val) => updateField("logoScale", val)}
                 onFontFamilyChange={(val) => updateField("fontFamily", val)}
                 onTitleColorChange={(val) => updateField("titleColor", val)}
@@ -246,6 +249,9 @@ const CelebrationStudio = () => {
                 onTitleScaleChange={(val) => updateField("titleScale", val)}
                 onSubtitleScaleChange={(val) => updateField("subtitleScale", val)}
                 onGreetingScaleChange={(val) => updateField("greetingScale", val)}
+                onSchoolNameScaleChange={(val) => updateField("schoolNameScale", val)}
+                onEventMetaScaleChange={(val) => updateField("eventMetaScale", val)}
+                onFooterScaleChange={(val) => updateField("footerScale", val)}
                 activeSegment={activeSegment}
                 onActiveSegmentChange={setActiveSegment}
                 segmentOffsets={draft.segmentOffsets ?? {}}
@@ -276,6 +282,9 @@ const CelebrationStudio = () => {
                     titleScale: 1,
                     subtitleScale: 1,
                     greetingScale: 1,
+                    schoolNameScale: 1,
+                    eventMetaScale: 1,
+                    footerScale: 1,
                   }))
                 }
               />
@@ -470,6 +479,7 @@ const CelebrationStudio = () => {
                   draft={draft}
                   formatId={formatId}
                   activeSegment={activeSegment}
+                  onActiveSegmentChange={setActiveSegment}
                   onSegmentOffsetChange={updateSegmentOffset}
                   onPhotoOffsetChange={(x, y) =>
                     setDraft((prev) => ({ ...prev, photoOffsetX: x, photoOffsetY: y }))

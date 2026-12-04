@@ -16,12 +16,13 @@ import {
 const clamp = (val: number, min: number, max: number) => Math.min(max, Math.max(min, val));
 
 const SEGMENT_LABELS: { id: BannerSegmentId; label: string }[] = [
+  { id: "logo", label: "Logo" },
+  { id: "schoolName", label: "School Name" },
   { id: "title", label: "Title" },
   { id: "subtitle", label: "Subtitle" },
   { id: "greeting", label: "Greeting" },
-  { id: "logo", label: "Logo" },
   { id: "eventMeta", label: "Date / Venue" },
-  { id: "footer", label: "Footer" },
+  { id: "footer", label: "Contact" },
 ];
 
 interface BannerStyleControlsProps {
@@ -41,6 +42,9 @@ interface BannerStyleControlsProps {
   titleScale: number;
   subtitleScale: number;
   greetingScale: number;
+  schoolNameScale: number;
+  eventMetaScale: number;
+  footerScale: number;
   onLogoScaleChange: (value: number) => void;
   onFontFamilyChange: (value: BannerFontId) => void;
   onTitleColorChange: (value: string | undefined) => void;
@@ -49,6 +53,9 @@ interface BannerStyleControlsProps {
   onTitleScaleChange: (value: number) => void;
   onSubtitleScaleChange: (value: number) => void;
   onGreetingScaleChange: (value: number) => void;
+  onSchoolNameScaleChange: (value: number) => void;
+  onEventMetaScaleChange: (value: number) => void;
+  onFooterScaleChange: (value: number) => void;
   activeSegment: BannerSegmentId;
   onActiveSegmentChange: (segment: BannerSegmentId) => void;
   segmentOffsets: BannerSegmentOffsets;
@@ -140,6 +147,9 @@ export const BannerStyleControls = ({
   titleScale,
   subtitleScale,
   greetingScale,
+  schoolNameScale,
+  eventMetaScale,
+  footerScale,
   onLogoScaleChange,
   onFontFamilyChange,
   onTitleColorChange,
@@ -148,6 +158,9 @@ export const BannerStyleControls = ({
   onTitleScaleChange,
   onSubtitleScaleChange,
   onGreetingScaleChange,
+  onSchoolNameScaleChange,
+  onEventMetaScaleChange,
+  onFooterScaleChange,
   activeSegment,
   onActiveSegmentChange,
   segmentOffsets,
@@ -373,9 +386,12 @@ export const BannerStyleControls = ({
       {panel === "size" && (
         <div className="space-y-2 text-xs">
           <ScaleRow label="Logo Size" value={logoScale} min={0.5} max={1.8} onChange={onLogoScaleChange} />
+          <ScaleRow label="School Name" value={schoolNameScale} onChange={onSchoolNameScaleChange} />
           <ScaleRow label="Title Size" value={titleScale} onChange={onTitleScaleChange} />
           <ScaleRow label="Subtitle Size" value={subtitleScale} onChange={onSubtitleScaleChange} />
           <ScaleRow label="Greeting Size" value={greetingScale} onChange={onGreetingScaleChange} />
+          <ScaleRow label="Date / Venue" value={eventMetaScale} onChange={onEventMetaScaleChange} />
+          <ScaleRow label="Contact Size" value={footerScale} onChange={onFooterScaleChange} />
         </div>
       )}
 
@@ -501,6 +517,28 @@ export const BannerStyleControls = ({
             <span className="w-9 text-right text-muted-foreground tabular-nums shrink-0">{Math.round(currentSegOffset.y)}</span>
           </div>
 
+          {activeSegment === "logo" && (
+            <ScaleRow label="Logo Size" value={logoScale} min={0.5} max={1.8} onChange={onLogoScaleChange} />
+          )}
+          {activeSegment === "schoolName" && (
+            <ScaleRow label="Font Size" value={schoolNameScale} onChange={onSchoolNameScaleChange} />
+          )}
+          {activeSegment === "title" && (
+            <ScaleRow label="Font Size" value={titleScale} onChange={onTitleScaleChange} />
+          )}
+          {activeSegment === "subtitle" && (
+            <ScaleRow label="Font Size" value={subtitleScale} onChange={onSubtitleScaleChange} />
+          )}
+          {activeSegment === "greeting" && (
+            <ScaleRow label="Font Size" value={greetingScale} onChange={onGreetingScaleChange} />
+          )}
+          {activeSegment === "eventMeta" && (
+            <ScaleRow label="Font Size" value={eventMetaScale} onChange={onEventMetaScaleChange} />
+          )}
+          {activeSegment === "footer" && (
+            <ScaleRow label="Font Size" value={footerScale} onChange={onFooterScaleChange} />
+          )}
+
           {activeSegment === "title" && (
             <Input
               aria-label="Edit title segment text"
@@ -528,7 +566,7 @@ export const BannerStyleControls = ({
               className="h-8 text-xs"
             />
           )}
-          {activeSegment === "footer" && (
+          {activeSegment === "schoolName" && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               <Input
                 aria-label="Edit school name text"
@@ -544,6 +582,10 @@ export const BannerStyleControls = ({
                 placeholder="School subname"
                 className="h-8 text-xs"
               />
+            </div>
+          )}
+          {activeSegment === "footer" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               <Input
                 aria-label="Edit footer contact text"
                 value={footerContactText ?? `${SCHOOL_BRAND.phones}   |   ${SCHOOL_BRAND.website}`}
