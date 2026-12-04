@@ -22,8 +22,9 @@ interface CelebrationBannerPreviewProps {
   formatId: BannerFormatId;
   onPhotoOffsetChange?: (offsetX: number, offsetY: number) => void;
   onPhotoZoomChange?: (zoom: number) => void;
-  activeSegment?: BannerSelectionId;
-  onActiveSegmentChange?: (segment: BannerSelectionId) => void;
+  activeSegment?: BannerSelectionId | null;
+  onActiveSegmentChange?: (segment: BannerSelectionId | null) => void;
+  onDoubleClickSelect?: (segment: BannerSelectionId) => void;
   onSegmentOffsetChange?: (segment: BannerSegmentId, x: number, y: number) => void;
   onAdjustSegmentSize?: (selection: BannerSelectionId, direction: 1 | -1, shiftKey?: boolean) => string | void;
   onResetSegmentSize?: (selection: BannerSelectionId) => void;
@@ -78,8 +79,9 @@ const CelebrationBannerPreview = ({
   formatId,
   onPhotoOffsetChange,
   onPhotoZoomChange,
-  activeSegment = "title",
+  activeSegment = null,
   onActiveSegmentChange,
+  onDoubleClickSelect,
   onSegmentOffsetChange,
   onAdjustSegmentSize,
   onResetSegmentSize,
@@ -94,6 +96,7 @@ const CelebrationBannerPreview = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const segmentBoxesRef = useRef<BannerSegmentBox[]>([]);
+  const [selectedBoxPct, setSelectedBoxPct] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const dragStartRef = useRef<{
     x: number;
     y: number;
@@ -111,6 +114,24 @@ const CelebrationBannerPreview = ({
   const activeLines = resolveBannerLines(draft);
   const hiddenMap = draft.hiddenSegments ?? {};
   const hasHiddenSegments = Object.values(hiddenMap).some(Boolean);
+
+  const syncSelectedBox = (boxes: BannerSegmentBox[], sel: BannerSelectionId | null, canvas: HTMLCanvasElement | null) => {
+    if (!sel || !canvas || canvas.width <= 0 || canvas.height <= 0 || effectiveMode === "photo") {
+      setSelectedBoxPct(null);
+      return;
+    }
+    const found = boxes.find((b) => b.id === sel);
+    if (!found) {
+      setSelectedBoxPct(null);
+      return;
+    }
+    setSelectedBoxPct({
+      left: Math.max(0, (found.x / canvas.width) * 100),
+      top: Math.max(0, (found.y / canvas.height) * 100),
+      width: Math.min(100, (found.w / canvas.width) * 100),
+      height: Math.min(100, (found.h / canvas.height) * 100),
+    });
+  };
 
   const showWheelFeedback = (label: string) => {
     setWheelBadge(label);
@@ -132,56 +153,50 @@ const CelebrationBannerPreview = ({
     if (!canvas) return;
     let cancelled = false;
     void renderCelebrationBanner(canvas, draft, formatId, () => cancelled).then((boxes) => {
-      if (!cancelled) segmentBoxesRef.current = boxes;
+      if (!cancelled) {
+        segmentBoxesRef.current = boxes;
+        syncSelectedBox(boxes, activeSegment, canvas);
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [draft, formatId]);
+  }, [draft, formatId, activeSegment, effectiveMode]);
 
-  // Mouse roller / scroll wheel size control on the banner canvas
+  // Mouse roller / scroll wheel size control on the banner canvas (only when an object is selected or in photo mode)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || (!onAdjustSegmentSize && !onPhotoZoomChange)) return;
     const handleWheel = (e: WheelEvent) => {
       if (e.deltaY === 0) return;
-      e.preventDefault();
       const direction: 1 | -1 = e.deltaY < 0 ? 1 : -1;
-      const rect = canvas.getBoundingClientRect();
-      let hit: BannerSelectionId | null = null;
-      if (rect.width > 0 && rect.height > 0) {
-        const canvasX = ((e.clientX - rect.left) / rect.width) * canvas.width;
-        const canvasY = ((e.clientY - rect.top) / rect.height) * canvas.height;
-        hit = hitTestBannerSegment(segmentBoxesRef.current, canvasX, canvasY);
-      }
-      if (effectiveMode === "photo" && !hit && onPhotoZoomChange) {
+      if (effectiveMode === "photo" && onPhotoZoomChange) {
+        e.preventDefault();
         const nextZoom = Math.min(2.5, Math.max(0.5, Math.round(((draft.photoZoom ?? 1) + direction * 0.08) * 100) / 100));
         onPhotoZoomChange(nextZoom);
         showWheelFeedback(`Photo Zoom: ${Math.round(nextZoom * 100)}%`);
         return;
       }
-      const target = hit ?? activeSegment;
-      if (hit && hit !== activeSegment) {
-        setDragTarget("segment");
-        onActiveSegmentChange?.(hit);
-      }
+      if (!activeSegment) return;
+      e.preventDefault();
       if (onAdjustSegmentSize) {
-        const msg = onAdjustSegmentSize(target, direction, e.shiftKey);
+        const msg = onAdjustSegmentSize(activeSegment, direction, e.shiftKey);
         if (msg) showWheelFeedback(msg);
       }
     };
     canvas.addEventListener("wheel", handleWheel, { passive: false });
     return () => canvas.removeEventListener("wheel", handleWheel);
-  }, [activeSegment, draft.photoZoom, effectiveMode, onActiveSegmentChange, onAdjustSegmentSize, onPhotoZoomChange]);
+  }, [activeSegment, draft.photoZoom, effectiveMode, onAdjustSegmentSize, onPhotoZoomChange]);
 
   // Close context menu on outside click or Escape, and allow Delete key to remove selected line
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && contextMenu) {
-        setContextMenu(null);
+      if (e.key === "Escape") {
+        if (contextMenu) setContextMenu(null);
+        else if (activeSegment) onActiveSegmentChange?.(null);
         return;
       }
-      if ((e.key === "Delete" || e.key === "Backspace") && isLineSelection(activeSegment) && onDeleteLine) {
+      if ((e.key === "Delete" || e.key === "Backspace") && activeSegment && isLineSelection(activeSegment) && onDeleteLine) {
         const tag = (e.target as HTMLElement | null)?.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
         e.preventDefault();
@@ -197,30 +212,50 @@ const CelebrationBannerPreview = ({
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("click", handleWindowClick);
     };
-  }, [activeSegment, contextMenu, onDeleteLine]);
+  }, [activeSegment, contextMenu, onActiveSegmentChange, onDeleteLine]);
 
   const maxWidthClass =
     formatId === "story" ? "max-w-[300px]" : formatId === "landscape" ? "max-w-full" : "max-w-[440px]";
+
+  const handleDoubleClick = (e: MouseEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const canvasX = ((e.clientX - rect.left) / rect.width) * canvas.width;
+    const canvasY = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    const hit = hitTestBannerSegment(segmentBoxesRef.current, canvasX, canvasY);
+    if (hit) {
+      setDragTarget("segment");
+      onActiveSegmentChange?.(hit);
+      onDoubleClickSelect?.(hit);
+      showWheelFeedback(`Selected: ${getSelectionLabel(hit)}`);
+    } else if (activeSegment) {
+      onActiveSegmentChange?.(null);
+    }
+  };
 
   const handlePointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
     if (e.button === 2) return; // Right-click opens context menu instead of dragging
     if (contextMenu) setContextMenu(null);
     const canvas = canvasRef.current;
     if (!canDrag || !canvas) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    let targetSegment = activeSegment;
     if (effectiveMode === "segment") {
+      if (!activeSegment) return; // Require double-click to select an object first
       const rect = canvas.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
         const canvasX = ((e.clientX - rect.left) / rect.width) * canvas.width;
         const canvasY = ((e.clientY - rect.top) / rect.height) * canvas.height;
         const hit = hitTestBannerSegment(segmentBoxesRef.current, canvasX, canvasY);
-        if (hit) {
-          targetSegment = hit;
-          if (hit !== activeSegment) onActiveSegmentChange?.(hit);
+        if (hit !== activeSegment) {
+          // Single-clicking outside the selected object deselects instead of accidentally moving another object
+          if (!hit) onActiveSegmentChange?.(null);
+          return;
         }
       }
     }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const targetSegment: BannerSelectionId = activeSegment ?? "title";
     let startOffset = { x: 0, y: 0 };
     if (effectiveMode === "photo") {
       startOffset = { x: draft.photoOffsetX ?? 0, y: draft.photoOffsetY ?? 0 };
@@ -300,15 +335,28 @@ const CelebrationBannerPreview = ({
         <canvas
           ref={canvasRef}
           aria-label={`Banner preview for ${draft.title}`}
+          onDoubleClick={handleDoubleClick}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
           onPointerCancel={handlePointerEnd}
           onContextMenu={handleContextMenu}
           className={`w-full h-auto rounded-lg shadow-lg ${
-            canDrag ? "cursor-grab active:cursor-grabbing touch-none" : ""
+            effectiveMode === "photo" || activeSegment ? "cursor-grab active:cursor-grabbing touch-none" : "cursor-pointer"
           }`}
         />
+        {selectedBoxPct && activeSegment && (
+          <div
+            aria-hidden="true"
+            style={{
+              left: `${selectedBoxPct.left}%`,
+              top: `${selectedBoxPct.top}%`,
+              width: `${selectedBoxPct.width}%`,
+              height: `${selectedBoxPct.height}%`,
+            }}
+            className="pointer-events-none absolute rounded border-2 border-dashed border-amber-400 shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
+          />
+        )}
         {wheelBadge && (
           <div
             role="status"
@@ -603,7 +651,7 @@ const CelebrationBannerPreview = ({
                   <Plus className="w-3 h-3" /> Add Line
                 </button>
               )}
-              {isLineSelection(activeSegment) && onDeleteLine && (
+              {activeSegment && isLineSelection(activeSegment) && onDeleteLine && (
                 <button
                   type="button"
                   aria-label="Delete selected line"
@@ -641,7 +689,9 @@ const CelebrationBannerPreview = ({
           <span className="text-center">
             {effectiveMode === "photo"
               ? "Drag to move photo • Scroll wheel to zoom"
-              : `Drag to move • Scroll wheel to resize • Right-click for menu (${getSelectionLabel(activeSegment)})`}
+              : activeSegment
+                ? `Selected: ${getSelectionLabel(activeSegment)} • Drag to move • Scroll wheel to resize • Click blank area to deselect`
+                : "Double-click any item on the banner to select & edit • Right-click for menu"}
           </span>
         </div>
       )}

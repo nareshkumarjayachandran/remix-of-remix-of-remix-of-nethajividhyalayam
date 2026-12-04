@@ -7,6 +7,7 @@ import {
   computeDecorativeLineRect,
   computePhotoDrawRect,
   computeSegmentShift,
+  getDefaultBannerContactItems,
   hitTestBannerSegment,
   resolveBannerEventMeta,
   resolveBannerFont,
@@ -164,5 +165,14 @@ describe("Celebration banner framing & text scaling", () => {
     expect(hitTestBannerSegment([lineRect.box], 500, 500)).toBe("line:l1");
     expect(hitTestBannerSegment([lineRect.box], 500, 510)).toBe("line:l1");
     expect(hitTestBannerSegment([lineRect.box], 500, 700)).toBeNull();
+  });
+
+  it("provides the 3D contact strip with single phone/WhatsApp, email, and www website", () => {
+    const items = getDefaultBannerContactItems();
+    expect(items).toEqual([
+      { icons: ["phone", "whatsapp"], text: "+91 9841594945" },
+      { icons: ["mail"], text: "nethajividhyalayam@gmail.com" },
+      { icons: ["website"], text: "www.nethajividhyalayam.org" },
+    ]);
   });
 });

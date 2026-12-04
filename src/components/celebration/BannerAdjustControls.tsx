@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, Crop, Eye, Minus, Move, Palette, Plus, RotateCcw, SlidersHorizontal, Trash2, Type, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, Crop, Eye, Minus, Move, Palette, Plus, Redo2, RotateCcw, SlidersHorizontal, Trash2, Type, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ensureStudioFontsStylesheet } from "@/lib/bannerFonts";
@@ -62,8 +62,9 @@ interface BannerStyleControlsProps {
   onSchoolNameScaleChange: (value: number) => void;
   onEventMetaScaleChange: (value: number) => void;
   onFooterScaleChange: (value: number) => void;
-  activeSegment: BannerSelectionId;
-  onActiveSegmentChange: (segment: BannerSelectionId) => void;
+  activeSegment: BannerSelectionId | null;
+  onActiveSegmentChange: (segment: BannerSelectionId | null) => void;
+  focusMoveSignal?: number;
   segmentOffsets: BannerSegmentOffsets;
   onSegmentOffsetChange: (segment: BannerSegmentId, x: number, y: number) => void;
   onResetSegmentPositions: () => void;
@@ -88,6 +89,10 @@ interface BannerStyleControlsProps {
   onSchoolSubnameTextChange: (value: string) => void;
   onFooterContactTextChange: (value: string) => void;
   onFooterAddressTextChange: (value: string) => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
   onReset: () => void;
 }
 
@@ -176,6 +181,7 @@ export const BannerStyleControls = ({
   onFooterScaleChange,
   activeSegment,
   onActiveSegmentChange,
+  focusMoveSignal,
   segmentOffsets,
   onSegmentOffsetChange,
   onResetSegmentPositions,
@@ -200,24 +206,28 @@ export const BannerStyleControls = ({
   onSchoolSubnameTextChange,
   onFooterContactTextChange,
   onFooterAddressTextChange,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
   onReset,
 }: BannerStyleControlsProps) => {
   const [panel, setPanel] = useState<"photo" | "size" | "font" | "color" | "move">("photo");
   const [colorTarget, setColorTarget] = useState<"title" | "subtitle" | "greeting">("title");
   const zoomPct = Math.round(zoom * 100);
   const activeFont = BANNER_FONTS.find((f) => f.id === fontFamily) ?? BANNER_FONTS[0]!;
-  const selectedLine = isLineSelection(activeSegment)
+  const selectedLine = activeSegment && isLineSelection(activeSegment)
     ? decorativeLines.find((l) => l.id === lineIdFromSelection(activeSegment))
     : undefined;
   const currentSegOffset = selectedLine
     ? { x: selectedLine.x, y: selectedLine.y }
-    : !isLineSelection(activeSegment)
+    : activeSegment && !isLineSelection(activeSegment)
       ? segmentOffsets[activeSegment] ?? { x: 0, y: 0 }
       : { x: 0, y: 0 };
   const moveActive = (x: number, y: number) => {
     if (selectedLine) {
       onUpdateLine(selectedLine.id, { x, y });
-    } else if (!isLineSelection(activeSegment)) {
+    } else if (activeSegment && !isLineSelection(activeSegment)) {
       onSegmentOffsetChange(activeSegment, x, y);
     }
   };
@@ -226,6 +236,12 @@ export const BannerStyleControls = ({
   useEffect(() => {
     ensureStudioFontsStylesheet();
   }, []);
+
+  useEffect(() => {
+    if (focusMoveSignal && focusMoveSignal > 0) {
+      setPanel("move");
+    }
+  }, [focusMoveSignal]);
 
   const activeColor =
     colorTarget === "title" ? titleColor : colorTarget === "subtitle" ? subtitleColor : greetingColor;
@@ -291,16 +307,49 @@ export const BannerStyleControls = ({
           </button>
         </div>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={panel === "photo" ? onResetPhoto : panel === "move" ? onResetSegmentPositions : onReset}
-          className="h-7 px-2 text-xs"
-        >
-          <RotateCcw className="w-3.5 h-3.5 mr-1" />
-          Reset
-        </Button>
+        <div className="flex items-center gap-1">
+          {onUndo && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onUndo}
+              disabled={!canUndo}
+              title="Undo (Ctrl+Z)"
+              aria-label="Undo"
+              className="h-7 px-2 text-xs"
+            >
+              <Undo2 className="w-3.5 h-3.5 mr-1" />
+              Undo
+            </Button>
+          )}
+          {onRedo && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onRedo}
+              disabled={!canRedo}
+              title="Redo (Ctrl+Y)"
+              aria-label="Redo"
+              className="h-7 px-2 text-xs"
+            >
+              <Redo2 className="w-3.5 h-3.5 mr-1" />
+              Redo
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onReset}
+            title="Reset banner to default state"
+            className="h-7 px-2 text-xs"
+          >
+            <RotateCcw className="w-3.5 h-3.5 mr-1" />
+            Reset
+          </Button>
+        </div>
       </div>
 
       {panel === "photo" && (
@@ -506,6 +555,14 @@ export const BannerStyleControls = ({
             </button>
           </div>
 
+          {!activeSegment && (
+            <p className="text-xs text-muted-foreground py-1">
+              Double-click any item on the banner preview or pick one above to move, resize, or edit it.
+            </p>
+          )}
+
+          {activeSegment && (
+          <>
           <div className="flex items-center gap-2">
             <span className="w-24 shrink-0 font-medium text-foreground truncate">Left / Right</span>
             <Button
@@ -770,9 +827,9 @@ export const BannerStyleControls = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               <Input
                 aria-label="Edit footer contact text"
-                value={footerContactText ?? `${SCHOOL_BRAND.phones}   |   ${SCHOOL_BRAND.website}`}
+                value={footerContactText ?? ""}
                 onChange={(e) => onFooterContactTextChange(e.target.value)}
-                placeholder="Phone & website"
+                placeholder={`${SCHOOL_BRAND.primaryPhone} | ${SCHOOL_BRAND.email} | ${SCHOOL_BRAND.websiteDisplay}`}
                 className="h-8 text-xs"
               />
               <Input
@@ -783,6 +840,8 @@ export const BannerStyleControls = ({
                 className="h-8 text-xs"
               />
             </div>
+          )}
+          </>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
             <span>Tip: Drag on banner, scroll mouse wheel to resize, right-click for menu.</span>

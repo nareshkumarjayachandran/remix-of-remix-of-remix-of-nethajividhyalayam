@@ -142,6 +142,198 @@ export function computeDecorativeLineRect(
   };
 }
 
+export type ContactIconKind = "phone" | "whatsapp" | "mail" | "website";
+
+export interface BannerContactItem {
+  icons: ContactIconKind[];
+  text: string;
+}
+
+export function getDefaultBannerContactItems(): BannerContactItem[] {
+  return [
+    { icons: ["phone", "whatsapp"], text: SCHOOL_BRAND.primaryPhone },
+    { icons: ["mail"], text: SCHOOL_BRAND.email },
+    { icons: ["website"], text: SCHOOL_BRAND.websiteDisplay },
+  ];
+}
+
+function draw3DContactBadge(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  kind: ContactIconKind,
+) {
+  const palettes: Record<ContactIconKind, [string, string, string]> = {
+    phone: ["#38bdf8", "#2563eb", "#1e3a8a"],
+    whatsapp: ["#4ade80", "#22c55e", "#15803d"],
+    mail: ["#fb923c", "#ef4444", "#991b1b"],
+    website: ["#a78bfa", "#6366f1", "#312e81"],
+  };
+  const [topC, midC, botC] = palettes[kind];
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.42)";
+  ctx.shadowBlur = Math.max(4, r * 0.5);
+  ctx.shadowOffsetY = Math.max(2, r * 0.18);
+
+  const grad = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
+  grad.addColorStop(0, topC);
+  grad.addColorStop(0.55, midC);
+  grad.addColorStop(1, botC);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.shadowColor = "transparent";
+  ctx.lineWidth = Math.max(1.2, r * 0.11);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(cx - r * 0.12, cy - r * 0.42, r * 0.52, r * 0.24, -0.25, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.36)";
+  ctx.fill();
+
+  ctx.strokeStyle = "#ffffff";
+  ctx.fillStyle = "#ffffff";
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  if (kind === "phone") {
+    ctx.lineWidth = Math.max(1.6, r * 0.17);
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.32, cy - r * 0.32);
+    ctx.quadraticCurveTo(cx - r * 0.4, cy + r * 0.05, cx - r * 0.08, cy + r * 0.26);
+    ctx.quadraticCurveTo(cx + r * 0.16, cy + r * 0.4, cx + r * 0.35, cy + r * 0.22);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx - r * 0.28, cy - r * 0.28, r * 0.14, 0, Math.PI * 2);
+    ctx.arc(cx + r * 0.3, cy + r * 0.24, r * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === "whatsapp") {
+    ctx.lineWidth = Math.max(1.5, r * 0.14);
+    ctx.beginPath();
+    ctx.arc(cx, cy - r * 0.03, r * 0.52, 0.35, Math.PI * 2 - 0.1, false);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.36, cy + r * 0.32);
+    ctx.lineTo(cx - r * 0.54, cy + r * 0.54);
+    ctx.lineTo(cx - r * 0.18, cy + r * 0.44);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.4, r * 0.14);
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.2, cy - r * 0.22);
+    ctx.quadraticCurveTo(cx - r * 0.18, cy + r * 0.08, cx + r * 0.2, cy + r * 0.16);
+    ctx.stroke();
+  } else if (kind === "mail") {
+    const ew = r * 1.05;
+    const eh = r * 0.72;
+    const ex = cx - ew / 2;
+    const ey = cy - eh / 2;
+    ctx.lineWidth = Math.max(1.4, r * 0.13);
+    ctx.strokeRect(ex, ey, ew, eh);
+    ctx.beginPath();
+    ctx.moveTo(ex, ey);
+    ctx.lineTo(cx, cy + eh * 0.1);
+    ctx.lineTo(ex + ew, ey);
+    ctx.stroke();
+  } else {
+    const gr = r * 0.52;
+    ctx.lineWidth = Math.max(1.3, r * 0.12);
+    ctx.beginPath();
+    ctx.arc(cx, cy, gr, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, gr * 0.48, gr, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - gr, cy);
+    ctx.lineTo(cx + gr, cy);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function draw3DContactStrip(
+  ctx: CanvasRenderingContext2D,
+  centerX: number,
+  baselineY: number,
+  maxWidth: number,
+  fontSize: number,
+  textColor: string,
+): { width: number; height: number; bottomY: number } {
+  const items = getDefaultBannerContactItems();
+  const measureRow = (rowItems: BannerContactItem[], fSize: number) => {
+    const r = Math.max(9, Math.round(fSize * 0.62));
+    const iconGap = Math.round(r * 0.36);
+    const textGap = Math.round(r * 0.52);
+    const itemGap = Math.round(fSize * 1.1);
+    ctx.font = `700 ${fSize}px system-ui, -apple-system, sans-serif`;
+    const widths = rowItems.map(
+      (it) =>
+        it.icons.length * (r * 2) +
+        Math.max(0, it.icons.length - 1) * iconGap +
+        textGap +
+        ctx.measureText(it.text).width,
+    );
+    return widths.reduce((a, b) => a + b, 0) + Math.max(0, rowItems.length - 1) * itemGap;
+  };
+
+  const drawRow = (rowItems: BannerContactItem[], rowY: number, fSize: number) => {
+    const r = Math.max(9, Math.round(fSize * 0.62));
+    const iconGap = Math.round(r * 0.36);
+    const textGap = Math.round(r * 0.52);
+    const itemGap = Math.round(fSize * 1.1);
+    const totalW = measureRow(rowItems, fSize);
+    let curX = centerX - totalW / 2;
+    const iconCenterY = rowY - fSize * 0.34;
+    ctx.save();
+    ctx.textAlign = "left";
+    rowItems.forEach((it, idx) => {
+      it.icons.forEach((iconKind, iconIdx) => {
+        draw3DContactBadge(ctx, curX + r, iconCenterY, r, iconKind);
+        curX += r * 2 + (iconIdx < it.icons.length - 1 ? iconGap : 0);
+      });
+      curX += textGap;
+      ctx.fillStyle = textColor;
+      ctx.font = `700 ${fSize}px system-ui, -apple-system, sans-serif`;
+      ctx.fillText(it.text, curX, rowY);
+      curX += ctx.measureText(it.text).width + (idx < rowItems.length - 1 ? itemGap : 0);
+    });
+    ctx.restore();
+    return totalW;
+  };
+
+  const fullW = measureRow(items, fontSize);
+  if (fullW <= maxWidth) {
+    drawRow(items, baselineY, fontSize);
+    return { width: fullW, height: fontSize * 1.4, bottomY: baselineY };
+  }
+
+  const scaledFont = Math.max(13, Math.floor(fontSize * (maxWidth / fullW)));
+  if (scaledFont >= Math.round(fontSize * 0.78)) {
+    const w = drawRow(items, baselineY, scaledFont);
+    return { width: w, height: scaledFont * 1.4, bottomY: baselineY };
+  }
+
+  const row1 = items.slice(0, 2);
+  const row2 = items.slice(2);
+  const r1W = measureRow(row1, fontSize);
+  const twoRowFont = r1W > maxWidth ? Math.max(13, Math.floor(fontSize * (maxWidth / r1W))) : fontSize;
+  const lineStep = Math.round(twoRowFont * 1.5);
+  const w1 = drawRow(row1, baselineY - Math.round(lineStep * 0.32), twoRowFont);
+  const w2 = drawRow(row2, baselineY + Math.round(lineStep * 0.68), twoRowFont);
+  return {
+    width: Math.max(w1, w2),
+    height: lineStep + twoRowFont * 1.3,
+    bottomY: baselineY + Math.round(lineStep * 0.68),
+  };
+}
+
 function drawDecorativeLines(
   ctx: CanvasRenderingContext2D,
   lines: BannerDecorativeLine[],
@@ -622,7 +814,7 @@ export async function renderCelebrationBanner(
   }
 
   // Footer band with official school NAP
-  const footerContact = (draft.footerContactText ?? `${SCHOOL_BRAND.phones}   |   ${SCHOOL_BRAND.website}`).trim();
+  const customContact = draft.footerContactText?.trim();
   const footerAddress = (draft.footerAddressText ?? SCHOOL_BRAND.address).trim();
   const footerY = height - (isStory ? 168 : isLandscape ? 92 : 108) + footerShift.dy;
   const footerX = centerX + footerShift.dx;
@@ -630,23 +822,32 @@ export async function renderCelebrationBanner(
   const addressFontSize = Math.round((isLandscape ? 16 : 17) * footerScale);
   const addressGap = Math.round(contactFontSize * 1.45);
   if (!hidden.footer) {
-    ctx.fillStyle = theme.textPrimary;
-    ctx.font = `600 ${contactFontSize}px system-ui, -apple-system, sans-serif`;
-    const contactW = footerContact ? ctx.measureText(footerContact).width : 0;
-    if (footerContact) ctx.fillText(footerContact, footerX, footerY, width - 120);
+    let contactW = 0;
+    let contactBottomY = footerY;
+    if (customContact !== undefined) {
+      ctx.fillStyle = theme.textPrimary;
+      ctx.font = `600 ${contactFontSize}px system-ui, -apple-system, sans-serif`;
+      contactW = customContact ? ctx.measureText(customContact).width : 0;
+      if (customContact) ctx.fillText(customContact, footerX, footerY, width - 120);
+    } else {
+      const rendered = draw3DContactStrip(ctx, footerX, footerY, width - 96, contactFontSize, theme.textPrimary);
+      contactW = rendered.width;
+      contactBottomY = rendered.bottomY;
+    }
 
     ctx.fillStyle = theme.textSecondary;
     ctx.font = `400 ${addressFontSize}px system-ui, -apple-system, sans-serif`;
     const addressW = footerAddress ? ctx.measureText(footerAddress).width : 0;
-    if (footerAddress) ctx.fillText(footerAddress, footerX, footerY + addressGap, width - 140);
-    if (footerContact || footerAddress) {
+    const resolvedAddressY = contactBottomY + addressGap;
+    if (footerAddress) ctx.fillText(footerAddress, footerX, resolvedAddressY, width - 140);
+    if (contactW > 0 || footerAddress) {
       const boxW = Math.min(width - 100, Math.max(contactW, addressW) + 48);
       boxes.push({
         id: "footer",
         x: footerX - boxW / 2,
         y: footerY - contactFontSize - 6,
         w: boxW,
-        h: contactFontSize + addressGap + addressFontSize + 14,
+        h: resolvedAddressY - (footerY - contactFontSize - 6) + addressFontSize + 8,
       });
     }
   }
@@ -879,14 +1080,14 @@ function renderPhotoPosterLayout(
 
   // School Name + NAP inside footer
   const schoolHeading = `${(draft.schoolNameText ?? SCHOOL_BRAND.name).trim()}  •  ${(draft.schoolSubnameText ?? SCHOOL_BRAND.subname).trim()}`.replace(/^\s*•\s*|\s*•\s*$/g, "");
-  const footerContact = (draft.footerContactText ?? `📞 ${SCHOOL_BRAND.phones}   |   🌐 ${SCHOOL_BRAND.website}`).trim();
+  const customContact = draft.footerContactText?.trim();
   const footerAddress = (draft.footerAddressText ?? SCHOOL_BRAND.address).trim();
   const schoolX = centerX + schoolNameShift.dx;
   const schoolY = footerTop + (isStory ? 54 : isLandscape ? 38 : 44) + schoolNameShift.dy;
   const schoolFontSize = Math.round((isStory ? 30 : isLandscape ? 23 : 26) * schoolNameScale);
   const footerX = centerX + footerShift.dx;
   const footerBaseY = footerTop + footerShift.dy;
-  const contactFontSize = Math.round((isStory ? 24 : isLandscape ? 19 : 21) * footerScale);
+  const contactFontSize = Math.round((isStory ? 22 : isLandscape ? 19 : 19) * footerScale);
   const addressFontSize = Math.round((isStory ? 20 : isLandscape ? 16 : 17) * footerScale);
   if (!hidden.schoolName) {
     ctx.fillStyle = theme.accent;
@@ -906,25 +1107,36 @@ function renderPhotoPosterLayout(
   }
 
   if (!hidden.footer) {
-    ctx.fillStyle = "#ffffff";
-    ctx.font = `700 ${contactFontSize}px system-ui, -apple-system, sans-serif`;
     const contactY = footerBaseY + (isStory ? 104 : isLandscape ? 70 : 82);
-    const contactW = footerContact ? ctx.measureText(footerContact).width : 0;
-    if (footerContact) ctx.fillText(footerContact, footerX, contactY, width - 80);
+    let contactW = 0;
+    let contactBottomY = contactY;
+    if (customContact !== undefined) {
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `700 ${contactFontSize}px system-ui, -apple-system, sans-serif`;
+      contactW = customContact ? ctx.measureText(customContact).width : 0;
+      if (customContact) ctx.fillText(customContact, footerX, contactY, width - 80);
+    } else {
+      const rendered = draw3DContactStrip(ctx, footerX, contactY, width - 64, contactFontSize, "#ffffff");
+      contactW = rendered.width;
+      contactBottomY = rendered.bottomY;
+    }
 
     ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
     ctx.font = `500 ${addressFontSize}px system-ui, -apple-system, sans-serif`;
-    const addressY = footerBaseY + (isStory ? 148 : isLandscape ? 100 : 116);
+    const addressY = Math.max(
+      footerBaseY + (isStory ? 148 : isLandscape ? 100 : 116),
+      contactBottomY + Math.round(addressFontSize * 1.45),
+    );
     const addressW = footerAddress ? ctx.measureText(footerAddress).width : 0;
     if (footerAddress) ctx.fillText(footerAddress, footerX, addressY, width - 90);
-    if (footerContact || footerAddress) {
+    if (contactW > 0 || footerAddress) {
       const boxW = Math.min(width - 60, Math.max(contactW, addressW) + 40);
       boxes.push({
         id: "footer",
         x: footerX - boxW / 2,
         y: contactY - contactFontSize - 6,
         w: boxW,
-        h: addressY - contactY + contactFontSize + addressFontSize + 12,
+        h: addressY - (contactY - contactFontSize - 6) + addressFontSize + 8,
       });
     }
   }

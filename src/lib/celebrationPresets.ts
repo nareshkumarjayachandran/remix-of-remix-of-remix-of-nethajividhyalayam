@@ -162,7 +162,10 @@ export const SCHOOL_BRAND = {
   subname: "NURSERY AND PRIMARY SCHOOL",
   address: "5/325, Rajiv Nagar, S.Kolathur Main Road, Kovilambakkam, Chennai – 600129",
   phones: "+91 9841594945 / +91 6380967675",
+  primaryPhone: "+91 9841594945",
+  email: "nethajividhyalayam@gmail.com",
   website: "nethajividhyalayam.org",
+  websiteDisplay: "www.nethajividhyalayam.org",
   emblemPath: "/pwa-512x512.png",
 } as const;
 

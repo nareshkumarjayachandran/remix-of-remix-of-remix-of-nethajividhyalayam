@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Check, Copy, Download, MessageCircle, RefreshCw, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, Copy, Download, MessageCircle, Redo2, RefreshCw, RotateCcw, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,17 +42,127 @@ import {
 } from "@/lib/celebrationPresets";
 
 const CelebrationStudio = () => {
-  const [draft, setDraft] = useState<CelebrationDraft>(() => ({
+  const initialDraft = () => ({
     ...dailyPosterContent(schoolDate(), occasionsForDate(schoolDate())),
     showEventDetails: false,
+  });
+  const [draftState, setDraftState] = useState<{
+    past: CelebrationDraft[];
+    present: CelebrationDraft;
+    future: CelebrationDraft[];
+  }>(() => ({
+    past: [],
+    present: initialDraft(),
+    future: [],
   }));
+  const draft = draftState.present;
+  const defaultBaselineRef = useRef<CelebrationDraft>(draft);
+  const lastCoalesceRef = useRef<{ key: string; time: number } | null>(null);
   const [category, setCategory] = useState<"all" | CelebrationCategory>("all");
   const [formatId, setFormatId] = useState<BannerFormatId>("square");
   const [captionLang, setCaptionLang] = useState<"en" | "ta">("en");
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [mediaTab, setMediaTab] = useState('photo');
-  const [activeSegment, setActiveSegment] = useState<BannerSelectionId>("title");
+  const [activeSegment, setActiveSegment] = useState<BannerSelectionId | null>(null);
+  const [focusMoveSignal, setFocusMoveSignal] = useState(0);
+
+  const applyDraft = useCallback(
+    (updater: (prev: CelebrationDraft) => CelebrationDraft, coalesceKey?: string) => {
+      setDraftState((s) => {
+        const next = updater(s.present);
+        if (next === s.present) return s;
+        const now = Date.now();
+        const shouldCoalesce =
+          Boolean(coalesceKey) &&
+          lastCoalesceRef.current?.key === coalesceKey &&
+          now - lastCoalesceRef.current.time < 500;
+        lastCoalesceRef.current = coalesceKey ? { key: coalesceKey, time: now } : null;
+        return {
+          past: shouldCoalesce ? s.past : [...s.past.slice(-39), s.present],
+          present: next,
+          future: [],
+        };
+      });
+    },
+    [],
+  );
+
+  const handleUndo = useCallback(() => {
+    lastCoalesceRef.current = null;
+    setDraftState((s) => {
+      if (s.past.length === 0) return s;
+      const previous = s.past[s.past.length - 1]!;
+      return {
+        past: s.past.slice(0, -1),
+        present: previous,
+        future: [s.present, ...s.future.slice(0, 39)],
+      };
+    });
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    lastCoalesceRef.current = null;
+    setDraftState((s) => {
+      if (s.future.length === 0) return s;
+      const next = s.future[0]!;
+      return {
+        past: [...s.past.slice(-39), s.present],
+        present: next,
+        future: s.future.slice(1),
+      };
+    });
+  }, []);
+
+  const handleResetToDefault = useCallback(() => {
+    const baseline = defaultBaselineRef.current;
+    applyDraft(() => ({
+      ...baseline,
+      showEventDetails: false,
+      logoScale: 1,
+      fontFamily: "classic",
+      titleColor: undefined,
+      subtitleColor: undefined,
+      greetingColor: undefined,
+      titleScale: 1,
+      subtitleScale: 1,
+      greetingScale: 1,
+      schoolNameScale: 1,
+      eventMetaScale: 1,
+      footerScale: 1,
+      segmentOffsets: {},
+      hiddenSegments: {},
+      decorativeLines: undefined,
+      photoZoom: 1,
+      photoOffsetX: 0,
+      photoOffsetY: 0,
+      backgroundImageUrl: undefined,
+      schoolNameText: undefined,
+      schoolSubnameText: undefined,
+      footerContactText: undefined,
+      footerAddressText: undefined,
+      customTheme: undefined,
+    }));
+    setActiveSegment(null);
+    toast({ title: "Banner reset to default state" });
+  }, [applyDraft]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleUndo, handleRedo]);
 
   const visiblePresets =
     category === "all"
@@ -60,31 +170,37 @@ const CelebrationStudio = () => {
       : CELEBRATION_PRESETS.filter((preset) => preset.category === category);
 
   const selectPreset = (presetId: string) => {
-    setDraft((prev) => ({
+    const nextBase: CelebrationDraft = {
       ...draftFromPreset(presetId),
-      showEventDetails: prev.showEventDetails ?? false,
-    }));
+      showEventDetails: draft.showEventDetails ?? false,
+    };
+    defaultBaselineRef.current = nextBase;
+    applyDraft(() => nextBase);
+    setActiveSegment(null);
   };
 
   const pickDailyDraft = (nextDraft: CelebrationDraft) => {
-    setDraft((prev) => ({
+    const nextBase: CelebrationDraft = {
       ...nextDraft,
-      showEventDetails: prev.showEventDetails ?? false,
-    }));
+      showEventDetails: draft.showEventDetails ?? false,
+    };
+    defaultBaselineRef.current = nextBase;
+    applyDraft(() => nextBase);
+    setActiveSegment(null);
   };
 
   const updateField = <K extends keyof CelebrationDraft>(key: K, value: CelebrationDraft[K]) => {
-    setDraft((prev) => ({ ...prev, [key]: value }));
+    applyDraft((prev) => ({ ...prev, [key]: value }), `field:${String(key)}`);
   };
 
   const updateSegmentOffset = (segment: BannerSegmentId, x: number, y: number) => {
-    setDraft((prev) => ({
+    applyDraft((prev) => ({
       ...prev,
       segmentOffsets: {
         ...(prev.segmentOffsets ?? {}),
         [segment]: { x, y },
       },
-    }));
+    }), `offset:${segment}`);
   };
 
   const addDecorativeLine = (x = 0, y?: number) => {
@@ -98,7 +214,7 @@ const CelebrationStudio = () => {
       thickness: 3,
       style: "solid",
     };
-    setDraft((prev) => ({
+    applyDraft((prev) => ({
       ...prev,
       decorativeLines: [...resolveBannerLines(prev), newLine],
     }));
@@ -106,12 +222,12 @@ const CelebrationStudio = () => {
   };
 
   const updateDecorativeLine = (lineId: string, patch: Partial<BannerDecorativeLine>) => {
-    setDraft((prev) => ({
+    applyDraft((prev) => ({
       ...prev,
       decorativeLines: resolveBannerLines(prev).map((line) =>
         line.id === lineId ? { ...line, ...patch } : line,
       ),
-    }));
+    }), `line:${lineId}`);
   };
 
   const duplicateDecorativeLine = (lineId: string) => {
@@ -123,7 +239,7 @@ const CelebrationStudio = () => {
       id: `line-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       y: Math.min(90, src.y + 12),
     };
-    setDraft((prev) => ({
+    applyDraft((prev) => ({
       ...prev,
       decorativeLines: [...resolveBannerLines(prev), copy],
     }));
@@ -131,31 +247,31 @@ const CelebrationStudio = () => {
   };
 
   const deleteDecorativeLine = (lineId: string) => {
-    setDraft((prev) => ({
+    applyDraft((prev) => ({
       ...prev,
       decorativeLines: resolveBannerLines(prev).filter((line) => line.id !== lineId),
     }));
     if (activeSegment === `line:${lineId}`) {
-      setActiveSegment("title");
+      setActiveSegment(null);
     }
   };
 
   const hideBannerSegment = (segment: BannerSegmentId) => {
     if (segment === "eventMeta") {
-      setDraft((prev) => ({ ...prev, showEventDetails: false }));
+      applyDraft((prev) => ({ ...prev, showEventDetails: false }));
     } else {
-      setDraft((prev) => ({
+      applyDraft((prev) => ({
         ...prev,
         hiddenSegments: { ...(prev.hiddenSegments ?? {}), [segment]: true },
       }));
     }
     if (activeSegment === segment) {
-      setActiveSegment("title");
+      setActiveSegment(null);
     }
   };
 
   const restoreHiddenSegments = () => {
-    setDraft((prev) => ({ ...prev, hiddenSegments: {} }));
+    applyDraft((prev) => ({ ...prev, hiddenSegments: {} }));
   };
 
   const adjustSelectionSize = (selection: BannerSelectionId, direction: 1 | -1, shiftKey = false): string => {
@@ -211,11 +327,11 @@ const CelebrationStudio = () => {
   };
 
   const updateCustomTheme = (patch: Partial<CustomBannerTheme>) => {
-    setDraft((prev) => ({
+    applyDraft((prev) => ({
       ...prev,
       themeId: "custom-3d",
       customTheme: { ...(prev.customTheme ?? DEFAULT_CUSTOM_3D_THEME), ...patch },
-    }));
+    }), "customTheme");
   };
 
   const regenerateCaptions = () => {
@@ -230,7 +346,7 @@ const CelebrationStudio = () => {
       tamilGreeting: preset?.tamilGreeting ?? "அறிவு, அன்பு, ஒற்றுமை மற்றும் சேவை உணர்வுடன் நம் குழந்தைகளின் எதிர்காலத்தை வளர்ப்போம்.",
       hashtags: preset?.hashtags ?? "#NethajiVidhyalayam #Kovilambakkam #LearningTogether",
     });
-    setDraft((prev) => ({ ...prev, captionEn, captionTa }));
+    applyDraft((prev) => ({ ...prev, captionEn, captionTa }));
     toast({ title: "Captions refreshed from your latest details" });
   };
 
@@ -343,7 +459,7 @@ const CelebrationStudio = () => {
                 formatId={formatId}
                 onPromptChange={(val) => updateField("aiPrompt", val)}
                 onImageChange={(val) =>
-                  setDraft((prev) => ({
+                  applyDraft((prev) => ({
                     ...prev,
                     backgroundImageUrl: val,
                     photoZoom: 1,
@@ -362,7 +478,7 @@ const CelebrationStudio = () => {
                 onOffsetXChange={(val) => updateField("photoOffsetX", val)}
                 onOffsetYChange={(val) => updateField("photoOffsetY", val)}
                 onResetPhoto={() =>
-                  setDraft((prev) => ({ ...prev, photoZoom: 1, photoOffsetX: 0, photoOffsetY: 0 }))
+                  applyDraft((prev) => ({ ...prev, photoZoom: 1, photoOffsetX: 0, photoOffsetY: 0 }))
                 }
                 logoScale={draft.logoScale ?? 1}
                 fontFamily={draft.fontFamily ?? "classic"}
@@ -388,10 +504,11 @@ const CelebrationStudio = () => {
                 onFooterScaleChange={(val) => updateField("footerScale", val)}
                 activeSegment={activeSegment}
                 onActiveSegmentChange={setActiveSegment}
+                focusMoveSignal={focusMoveSignal}
                 segmentOffsets={draft.segmentOffsets ?? {}}
                 onSegmentOffsetChange={updateSegmentOffset}
                 onResetSegmentPositions={() =>
-                  setDraft((prev) => ({
+                  applyDraft((prev) => ({
                     ...prev,
                     segmentOffsets: {},
                     hiddenSegments: {},
@@ -417,24 +534,15 @@ const CelebrationStudio = () => {
                 onGreetingTextChange={(val) => updateField("greeting", val)}
                 onSchoolNameTextChange={(val) => updateField("schoolNameText", val)}
                 onSchoolSubnameTextChange={(val) => updateField("schoolSubnameText", val)}
-                onFooterContactTextChange={(val) => updateField("footerContactText", val)}
-                onFooterAddressTextChange={(val) => updateField("footerAddressText", val)}
-                onReset={() =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    logoScale: 1,
-                    fontFamily: "classic",
-                    titleColor: undefined,
-                    subtitleColor: undefined,
-                    greetingColor: undefined,
-                    titleScale: 1,
-                    subtitleScale: 1,
-                    greetingScale: 1,
-                    schoolNameScale: 1,
-                    eventMetaScale: 1,
-                    footerScale: 1,
-                  }))
+                onFooterContactTextChange={(val) =>
+                  updateField("footerContactText", val.trim() ? val : undefined)
                 }
+                onFooterAddressTextChange={(val) => updateField("footerAddressText", val)}
+                canUndo={draftState.past.length > 0}
+                canRedo={draftState.future.length > 0}
+                onUndo={handleUndo}
+                onRedo={handleRedo}
+                onReset={handleResetToDefault}
               />
 
               <div className="space-y-3">
@@ -618,16 +726,51 @@ const CelebrationStudio = () => {
               <div className="bg-card border border-border rounded-2xl p-6 shadow-sm space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-serif text-xl font-bold text-primary">3. Live Branded Banner</h2>
-                  <Button onClick={() => void handleDownload()} disabled={downloading}>
-                    <Download className="w-4 h-4 mr-1.5" />
-                    {downloading ? "Exporting..." : "Download PNG"}
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleUndo}
+                      disabled={draftState.past.length === 0}
+                      title="Undo (Ctrl+Z)"
+                      aria-label="Undo change"
+                    >
+                      <Undo2 className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleRedo}
+                      disabled={draftState.future.length === 0}
+                      title="Redo (Ctrl+Y)"
+                      aria-label="Redo change"
+                    >
+                      <Redo2 className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleResetToDefault}
+                      title="Reset banner to default state"
+                    >
+                      <RotateCcw className="w-4 h-4 mr-1" />
+                      Reset
+                    </Button>
+                    <Button onClick={() => void handleDownload()} disabled={downloading}>
+                      <Download className="w-4 h-4 mr-1.5" />
+                      {downloading ? "Exporting..." : "Download PNG"}
+                    </Button>
+                  </div>
                 </div>
                 <CelebrationBannerPreview
                   draft={draft}
                   formatId={formatId}
                   activeSegment={activeSegment}
                   onActiveSegmentChange={setActiveSegment}
+                  onDoubleClickSelect={() => setFocusMoveSignal((n) => n + 1)}
                   onSegmentOffsetChange={updateSegmentOffset}
                   onAdjustSegmentSize={adjustSelectionSize}
                   onResetSegmentSize={resetSelectionSize}
@@ -638,7 +781,7 @@ const CelebrationStudio = () => {
                   onHideSegment={hideBannerSegment}
                   onRestoreHiddenSegments={restoreHiddenSegments}
                   onResetAllPositions={() =>
-                    setDraft((prev) => ({
+                    applyDraft((prev) => ({
                       ...prev,
                       segmentOffsets: {},
                       hiddenSegments: {},
@@ -646,7 +789,7 @@ const CelebrationStudio = () => {
                     }))
                   }
                   onPhotoOffsetChange={(x, y) =>
-                    setDraft((prev) => ({ ...prev, photoOffsetX: x, photoOffsetY: y }))
+                    applyDraft((prev) => ({ ...prev, photoOffsetX: x, photoOffsetY: y }), "photoOffset")
                   }
                   onPhotoZoomChange={(z) => updateField("photoZoom", z)}
                 />
