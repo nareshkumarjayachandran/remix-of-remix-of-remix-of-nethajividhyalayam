@@ -21,3 +21,4 @@
 - Keep Celebration Studio AI photo generation in the staff-authenticated `generate-celebration-poster` edge function via `@lovable.dev/ai-gateway` with text-free artwork overlaid client-side by the official school emblem and contact strip.
 - Save Studio artwork to private banner storage for every website publication, independently of social delivery; display the saved image without theme recolouring so website posters match the Studio.
 - Keep homepage shortcuts in normal document flow with depth colours defined in global CSS; negative section offsets can obscure published announcement details.
+- Keep event video selection and validation isolated from the photo draft and publishing flow; preview videos with revocable local URLs so adding reels never changes existing poster automation.

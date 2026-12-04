@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import EventVideoPanel from "@/components/celebration/EventVideoPanel";
 import { toast } from "@/hooks/use-toast";
 import CelebrationBannerPreview from "@/components/celebration/CelebrationBannerPreview";
 import PosterArtworkPanel from "@/components/celebration/PosterArtworkPanel";
@@ -31,6 +33,7 @@ const CelebrationStudio = () => {
   const [captionLang, setCaptionLang] = useState<"en" | "ta">("en");
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [mediaTab, setMediaTab] = useState('photo');
 
   const visiblePresets =
     category === "all"
@@ -107,6 +110,15 @@ const CelebrationStudio = () => {
 
       <section className="py-10 bg-background">
         <div className="container-custom space-y-8">
+          <Tabs value={mediaTab} onValueChange={setMediaTab}>
+            <TabsList className="mb-6">
+              <TabsTrigger value="photo">Photo Poster</TabsTrigger>
+              <TabsTrigger value="video">Event Video Reel</TabsTrigger>
+            </TabsList>
+            <TabsContent value="video" forceMount className="data-[state=inactive]:hidden">
+              <EventVideoPanel active={mediaTab === 'video'} />
+            </TabsContent>
+            <TabsContent value="photo" forceMount className="space-y-8 data-[state=inactive]:hidden">
           <DailyOccasionPicker onPick={setDraft} />
           {/* Step 1: Celebration Preset Bar */}
           <div className="space-y-3">
@@ -339,6 +351,8 @@ const CelebrationStudio = () => {
 
           {/* Step 4: Staff Publishing to Website */}
           <StaffPublishPanel draft={draft} />
+            </TabsContent>
+          </Tabs>
         </div>
       </section>
     </>

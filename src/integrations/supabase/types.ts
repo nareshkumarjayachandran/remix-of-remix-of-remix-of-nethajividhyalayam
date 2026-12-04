@@ -238,6 +238,7 @@ export type Database = {
           id: string
           is_published: boolean
           location: string
+          media_type: string
           preset_id: string
           show_on_events: boolean
           show_on_home: boolean
@@ -245,6 +246,7 @@ export type Database = {
           theme_id: string
           title: string
           updated_at: string
+          video_path: string | null
         }
         ComputedFields: never
         Insert: {
@@ -259,6 +261,7 @@ export type Database = {
           id?: string
           is_published?: boolean
           location?: string
+          media_type?: string
           preset_id?: string
           show_on_events?: boolean
           show_on_home?: boolean
@@ -266,6 +269,7 @@ export type Database = {
           theme_id?: string
           title: string
           updated_at?: string
+          video_path?: string | null
         }
         Update: {
           banner_path?: string | null
@@ -279,6 +283,7 @@ export type Database = {
           id?: string
           is_published?: boolean
           location?: string
+          media_type?: string
           preset_id?: string
           show_on_events?: boolean
           show_on_home?: boolean
@@ -286,6 +291,7 @@ export type Database = {
           theme_id?: string
           title?: string
           updated_at?: string
+          video_path?: string | null
         }
         Relationships: []
       }

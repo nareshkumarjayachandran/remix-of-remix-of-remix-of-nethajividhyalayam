@@ -50,6 +50,13 @@
       "when": 1796271636133,
       "tag": "0006_daily_celebration_automation",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796356116114,
+      "tag": "0007_celebration_video_media_fields",
+      "breakpoints": true
     }
   ]
 }

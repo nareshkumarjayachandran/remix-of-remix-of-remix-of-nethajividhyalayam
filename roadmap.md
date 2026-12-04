@@ -1,4 +1,7 @@
 # Approved SEO corrections
+# Celebration video preview
+- [x] Add optional video fields with image defaults, without changing existing photo publishing.
+- [x] Add isolated MP4 selection and playback with 50 MB / 90-second validation; verify tab switching, replacement, removal, and mobile playback.
 # Homepage desktop visibility and colour
 - [x] Separate shortcut cards from announcement text and add themed 3D-style colour plates; verify desktop and mobile.
 - [x] Keep homepage navigation visible while scrolling and reserve room beside announcements/shortcuts for floating social/date badges.
