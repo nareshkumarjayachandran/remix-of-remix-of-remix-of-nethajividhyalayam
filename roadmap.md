@@ -1,3 +1,6 @@
+# YouTube banner revision
+- [x] Re-compose the standalone banner with a premium bold font, a significantly larger colourful school name, and no Active Child slogan; original logo preserved and full/mobile-safe previews verified.
+
 # Approved SEO corrections
 # Celebration video publishing
 - [x] Add isolated staff video upload/publication and a logo/title-branded player on Home and Events; verified sample upload, visitor playback, hiding/removal, mobile fit, and intact photo canvas.
