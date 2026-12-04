@@ -20,6 +20,7 @@ export interface CelebrationDraft {
   eventDate: string;
   eventTime: string;
   location: string;
+  showEventDetails?: boolean;
   captionEn: string;
   captionTa: string;
   aiPrompt: string;

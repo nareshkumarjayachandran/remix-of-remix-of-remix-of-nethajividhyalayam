@@ -27,7 +27,10 @@ import {
 } from "@/lib/celebrationPresets";
 
 const CelebrationStudio = () => {
-  const [draft, setDraft] = useState<CelebrationDraft>(() => dailyPosterContent(schoolDate(), occasionsForDate(schoolDate())));
+  const [draft, setDraft] = useState<CelebrationDraft>(() => ({
+    ...dailyPosterContent(schoolDate(), occasionsForDate(schoolDate())),
+    showEventDetails: false,
+  }));
   const [category, setCategory] = useState<"all" | CelebrationCategory>("all");
   const [formatId, setFormatId] = useState<BannerFormatId>("square");
   const [captionLang, setCaptionLang] = useState<"en" | "ta">("en");
@@ -41,7 +44,17 @@ const CelebrationStudio = () => {
       : CELEBRATION_PRESETS.filter((preset) => preset.category === category);
 
   const selectPreset = (presetId: string) => {
-    setDraft(draftFromPreset(presetId));
+    setDraft((prev) => ({
+      ...draftFromPreset(presetId),
+      showEventDetails: prev.showEventDetails ?? false,
+    }));
+  };
+
+  const pickDailyDraft = (nextDraft: CelebrationDraft) => {
+    setDraft((prev) => ({
+      ...nextDraft,
+      showEventDetails: prev.showEventDetails ?? false,
+    }));
   };
 
   const updateField = <K extends keyof CelebrationDraft>(key: K, value: CelebrationDraft[K]) => {
@@ -54,9 +67,9 @@ const CelebrationStudio = () => {
       title: draft.title,
       subtitle: draft.subtitle,
       greeting: draft.greeting,
-      eventDate: draft.eventDate,
-      eventTime: draft.eventTime,
-      location: draft.location,
+      eventDate: draft.showEventDetails ? draft.eventDate : "",
+      eventTime: draft.showEventDetails ? draft.eventTime : "",
+      location: draft.showEventDetails ? draft.location : "",
       tamilGreeting: preset?.tamilGreeting ?? "அறிவு, அன்பு, ஒற்றுமை மற்றும் சேவை உணர்வுடன் நம் குழந்தைகளின் எதிர்காலத்தை வளர்ப்போம்.",
       hashtags: preset?.hashtags ?? "#NethajiVidhyalayam #Kovilambakkam #LearningTogether",
     });
@@ -119,7 +132,7 @@ const CelebrationStudio = () => {
               <EventVideoPanel active={mediaTab === 'video'} />
             </TabsContent>
             <TabsContent value="photo" forceMount className="space-y-8 data-[state=inactive]:hidden">
-          <DailyOccasionPicker onPick={setDraft} />
+          <DailyOccasionPicker onPick={pickDailyDraft} />
           {/* Step 1: Celebration Preset Bar */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -183,35 +196,6 @@ const CelebrationStudio = () => {
                 }
               />
 
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="cel-title">Celebration Title</Label>
-                  <Input id="cel-title" value={draft.title} onChange={(e) => updateField("title", e.target.value)} maxLength={100} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="cel-subtitle">Highlight / Subtitle</Label>
-                  <Input id="cel-subtitle" value={draft.subtitle} onChange={(e) => updateField("subtitle", e.target.value)} maxLength={90} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="cel-greeting">Greeting Message</Label>
-                  <Textarea id="cel-greeting" rows={3} value={draft.greeting} onChange={(e) => updateField("greeting", e.target.value)} maxLength={400} />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="cel-date">Date</Label>
-                    <Input id="cel-date" value={draft.eventDate} onChange={(e) => updateField("eventDate", e.target.value)} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="cel-time">Time</Label>
-                    <Input id="cel-time" value={draft.eventTime} onChange={(e) => updateField("eventTime", e.target.value)} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="cel-location">Venue</Label>
-                    <Input id="cel-location" value={draft.location} onChange={(e) => updateField("location", e.target.value)} />
-                  </div>
-                </div>
-              </div>
-
               <BannerStyleControls
                 hasPhoto={Boolean(draft.backgroundImageUrl)}
                 zoom={draft.photoZoom ?? 1}
@@ -254,23 +238,80 @@ const CelebrationStudio = () => {
                 }
               />
 
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="cel-title">Celebration Title</Label>
+                  <Input id="cel-title" value={draft.title} onChange={(e) => updateField("title", e.target.value)} maxLength={100} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cel-subtitle">Highlight / Subtitle</Label>
+                  <Input id="cel-subtitle" value={draft.subtitle} onChange={(e) => updateField("subtitle", e.target.value)} maxLength={90} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cel-greeting">Greeting Message</Label>
+                  <Textarea id="cel-greeting" rows={3} value={draft.greeting} onChange={(e) => updateField("greeting", e.target.value)} maxLength={400} />
+                </div>
+                <div className="space-y-2 rounded-lg border border-border/80 bg-muted/20 p-3">
+                  <label className="flex items-center gap-2 text-sm font-medium text-foreground cursor-pointer select-none">
+                    <input
+                      id="cel-show-event-details"
+                      type="checkbox"
+                      checked={Boolean(draft.showEventDetails)}
+                      onChange={(e) => updateField("showEventDetails", e.target.checked)}
+                      className="h-4 w-4 rounded border-border accent-primary"
+                    />
+                    <span>Show Date, Time &amp; Venue on banner</span>
+                  </label>
+                  <div className={`grid grid-cols-1 sm:grid-cols-3 gap-3 transition-opacity ${draft.showEventDetails ? "" : "opacity-50"}`}>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="cel-date">Date</Label>
+                      <Input id="cel-date" value={draft.eventDate} disabled={!draft.showEventDetails} onChange={(e) => updateField("eventDate", e.target.value)} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="cel-time">Time</Label>
+                      <Input id="cel-time" value={draft.eventTime} disabled={!draft.showEventDetails} onChange={(e) => updateField("eventTime", e.target.value)} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="cel-location">Venue</Label>
+                      <Input id="cel-location" value={draft.location} disabled={!draft.showEventDetails} onChange={(e) => updateField("location", e.target.value)} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               {/* Theme Picker */}
               <div className="space-y-2">
                 <Label>Banner Color Theme</Label>
-                <div className="flex flex-wrap gap-2">
-                  {CELEBRATION_THEMES.map((theme) => (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      onClick={() => updateField("themeId", theme.id)}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all ${
-                        draft.themeId === theme.id ? "ring-2 ring-primary border-primary" : "border-border"
-                      }`}
-                    >
-                      <span className="w-4 h-4 rounded-full border border-border" style={{ background: `linear-gradient(135deg, ${theme.bgStart}, ${theme.accent})` }} />
-                      {theme.name}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap items-center gap-3 pt-1 pb-1">
+                  {CELEBRATION_THEMES.map((theme) => {
+                    const selected = draft.themeId === theme.id;
+                    return (
+                      <div key={theme.id} className="group relative shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => updateField("themeId", theme.id)}
+                          title={theme.name}
+                          aria-label={theme.name}
+                          aria-pressed={selected}
+                          className={`relative flex h-9 w-9 items-center justify-center rounded-full border-2 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                            selected ? "ring-2 ring-primary ring-offset-2 border-primary scale-105" : "border-border"
+                          }`}
+                          style={{ background: `linear-gradient(135deg, ${theme.bgStart} 0%, ${theme.bgEnd} 58%, ${theme.accent} 100%)` }}
+                        >
+                          <span
+                            className="h-3 w-3 rounded-full border border-white/60 shadow-sm"
+                            style={{ backgroundColor: theme.accent }}
+                          />
+                          {selected && (
+                            <Check className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-primary p-0.5 text-primary-foreground shadow" />
+                          )}
+                        </button>
+                        <span className="pointer-events-none absolute top-full left-1/2 z-20 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-foreground px-2 py-0.5 text-[11px] font-medium text-background opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                          {theme.name}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 

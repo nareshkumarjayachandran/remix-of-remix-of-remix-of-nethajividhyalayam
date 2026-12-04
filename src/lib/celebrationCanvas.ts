@@ -44,6 +44,7 @@ export type BannerCanvasDraft = Pick<
   | "eventDate"
   | "eventTime"
   | "location"
+  | "showEventDetails"
   | "backgroundImageUrl"
   | "photoZoom"
   | "photoOffsetX"
@@ -70,6 +71,13 @@ export function clampLogoScale(scale?: number): number {
 
 export function resolveBannerFont(fontId?: BannerFontId) {
   return BANNER_FONTS.find((f) => f.id === fontId) ?? BANNER_FONTS[0]!;
+}
+
+export function resolveBannerEventMeta(
+  draft: Pick<BannerCanvasDraft, "eventDate" | "eventTime" | "location" | "showEventDetails">,
+): string[] {
+  if (draft.showEventDetails === false) return [];
+  return [draft.eventDate, draft.eventTime, draft.location].map((v) => v.trim()).filter(Boolean);
 }
 
 export function computePhotoDrawRect(
@@ -333,9 +341,7 @@ export async function renderCelebrationBanner(
   }
 
   // Event schedule strip
-  const metaParts = [draft.eventDate, draft.eventTime, draft.location]
-    .map((v) => v.trim())
-    .filter(Boolean);
+  const metaParts = resolveBannerEventMeta(draft);
   if (metaParts.length > 0) {
     const metaText = metaParts.join("  •  ");
     const metaY = isStory ? height - 340 : isLandscape ? height - 168 : height - 196;

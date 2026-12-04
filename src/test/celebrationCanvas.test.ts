@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampLogoScale, clampTextScale, computePhotoDrawRect, resolveBannerFont } from "@/lib/celebrationCanvas";
+import { clampLogoScale, clampTextScale, computePhotoDrawRect, resolveBannerEventMeta, resolveBannerFont } from "@/lib/celebrationCanvas";
 
 describe("Celebration banner framing & text scaling", () => {
   it("centers a landscape photo at 100% zoom and shifts it on vertical and horizontal offsets", () => {
@@ -53,5 +53,25 @@ describe("Celebration banner framing & text scaling", () => {
     expect(resolveBannerFont("modern").id).toBe("modern");
     expect(resolveBannerFont("bold").id).toBe("bold");
     expect(resolveBannerFont("elegant").titleStyle).toBe("italic");
+  });
+
+  it("omits event date, time, and venue when showEventDetails is disabled", () => {
+    expect(
+      resolveBannerEventMeta({
+        eventDate: "2026-12-04",
+        eventTime: "9:00 AM IST",
+        location: "School Campus, Kovilambakkam",
+        showEventDetails: false,
+      }),
+    ).toEqual([]);
+
+    expect(
+      resolveBannerEventMeta({
+        eventDate: "2026-12-04",
+        eventTime: "9:00 AM IST",
+        location: "School Campus, Kovilambakkam",
+        showEventDetails: true,
+      }),
+    ).toEqual(["2026-12-04", "9:00 AM IST", "School Campus, Kovilambakkam"]);
   });
 });
