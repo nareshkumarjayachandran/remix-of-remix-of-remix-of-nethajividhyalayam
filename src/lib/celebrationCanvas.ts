@@ -142,7 +142,7 @@ export function computeDecorativeLineRect(
   };
 }
 
-export type ContactIconKind = "phone" | "whatsapp" | "mail" | "website";
+export type ContactIconKind = "whatsapp" | "mail" | "website";
 
 export interface BannerContactItem {
   icons: ContactIconKind[];
@@ -151,10 +151,32 @@ export interface BannerContactItem {
 
 export function getDefaultBannerContactItems(): BannerContactItem[] {
   return [
-    { icons: ["phone", "whatsapp"], text: SCHOOL_BRAND.primaryPhone },
+    { icons: ["whatsapp"], text: SCHOOL_BRAND.primaryPhone },
     { icons: ["mail"], text: SCHOOL_BRAND.email },
     { icons: ["website"], text: SCHOOL_BRAND.websiteDisplay },
   ];
+}
+
+function bannerRoundRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  rad: number,
+) {
+  const r = Math.min(rad, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
 }
 
 function draw3DContactBadge(
@@ -165,7 +187,6 @@ function draw3DContactBadge(
   kind: ContactIconKind,
 ) {
   const palettes: Record<ContactIconKind, [string, string, string]> = {
-    phone: ["#38bdf8", "#2563eb", "#1e3a8a"],
     whatsapp: ["#4ade80", "#22c55e", "#15803d"],
     mail: ["#fb923c", "#ef4444", "#991b1b"],
     website: ["#a78bfa", "#6366f1", "#312e81"],
@@ -201,18 +222,7 @@ function draw3DContactBadge(
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  if (kind === "phone") {
-    ctx.lineWidth = Math.max(1.6, r * 0.17);
-    ctx.beginPath();
-    ctx.moveTo(cx - r * 0.32, cy - r * 0.32);
-    ctx.quadraticCurveTo(cx - r * 0.4, cy + r * 0.05, cx - r * 0.08, cy + r * 0.26);
-    ctx.quadraticCurveTo(cx + r * 0.16, cy + r * 0.4, cx + r * 0.35, cy + r * 0.22);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx - r * 0.28, cy - r * 0.28, r * 0.14, 0, Math.PI * 2);
-    ctx.arc(cx + r * 0.3, cy + r * 0.24, r * 0.14, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (kind === "whatsapp") {
+  if (kind === "whatsapp") {
     ctx.lineWidth = Math.max(1.5, r * 0.14);
     ctx.beginPath();
     ctx.arc(cx, cy - r * 0.03, r * 0.52, 0.35, Math.PI * 2 - 0.1, false);
@@ -241,17 +251,37 @@ function draw3DContactBadge(
     ctx.lineTo(ex + ew, ey);
     ctx.stroke();
   } else {
-    const gr = r * 0.52;
+    // Modern browser-window glyph: rounded card, header bar with three dots, address pill
+    const w = r * 1.3;
+    const h = r * 1.16;
+    const x = cx - w / 2;
+    const y = cy - h / 2;
+    const rad = Math.max(2, r * 0.24);
+    const bar = h * 0.34;
     ctx.lineWidth = Math.max(1.3, r * 0.12);
-    ctx.beginPath();
-    ctx.arc(cx, cy, gr, 0, Math.PI * 2);
+    bannerRoundRectPath(ctx, x, y, w, h, rad);
     ctx.stroke();
     ctx.beginPath();
-    ctx.ellipse(cx, cy, gr * 0.48, gr, 0, 0, Math.PI * 2);
+    ctx.moveTo(x, y + bar);
+    ctx.lineTo(x + w, y + bar);
     ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx - gr, cy);
-    ctx.lineTo(cx + gr, cy);
+    const dotR = Math.max(0.9, r * 0.075);
+    const dotY = y + bar * 0.5;
+    [-1, 0, 1].forEach((i) => {
+      ctx.beginPath();
+      ctx.arc(x + w * 0.5 + i * (w * 0.17), dotY, dotR, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    const pillW = w * 0.62;
+    const pillH = (h - bar) * 0.42;
+    bannerRoundRectPath(
+      ctx,
+      cx - pillW / 2,
+      y + bar + (h - bar - pillH) / 2,
+      pillW,
+      pillH,
+      pillH / 2,
+    );
     ctx.stroke();
   }
 
