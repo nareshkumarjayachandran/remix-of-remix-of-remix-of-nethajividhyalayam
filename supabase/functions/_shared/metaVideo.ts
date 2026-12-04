@@ -1,8 +1,7 @@
 import { buildMetaErrorSummary } from './celebrationSocial.ts';
 const GRAPH_BASE = 'https://graph.facebook.com/v21.0';
 
-export async function metaVideoRequest(path: string, token: string, method = 'GET', body?: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const secret = Deno.env.get('META_APP_SECRET');
+export async function metaVideoRequest(path: string, token: string, method = 'GET', body?: Record<string, unknown>, secret?: string): Promise<Record<string, unknown>> {
   const url = new URL(`${GRAPH_BASE}/${path}`);
   if (secret) {
     const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret.trim()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);

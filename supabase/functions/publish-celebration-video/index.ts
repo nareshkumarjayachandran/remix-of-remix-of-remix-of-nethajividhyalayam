@@ -46,7 +46,7 @@ Deno.serve(async req => {
       const { data: post } = await admin.from('celebration_posts').select('media_type,is_published,show_on_home,show_on_events,video_path').eq('id', delivery.post_id).maybeSingle();
       if (!post || !canExposeVideo(post)) return respond({ error: 'Video is no longer published' }, 409);
       try {
-        const result = await metaVideoRequest(`${delivery.provider_id}?fields=${delivery.platform === 'instagram' ? 'status_code' : 'status'}`, meta.token);
+        const result = await metaVideoRequest(`${delivery.provider_id}?fields=${delivery.platform === 'instagram' ? 'status_code' : 'status'}`, meta.token, 'GET', undefined, Deno.env.get('META_APP_SECRET'));
         const state = videoProcessingState(delivery.platform, result);
         if (state === 'processing') return respond({ delivery });
         if (state === 'failed') {
@@ -58,7 +58,7 @@ Deno.serve(async req => {
           if (claimError) return respond({ error: 'Could not confirm delivery. Refresh status.' }, 503);
           if (claimed) {
             try {
-              await metaVideoRequest(`${meta.instagramAccountId}/media_publish`, meta.token, 'POST', { creation_id: delivery.provider_id });
+              await metaVideoRequest(`${meta.instagramAccountId}/media_publish`, meta.token, 'POST', { creation_id: delivery.provider_id }, Deno.env.get('META_APP_SECRET'));
               await admin.from('celebration_video_deliveries').update({ status: 'published', message: 'Instagram Reel published', updated_at: new Date().toISOString() }).eq('id', delivery.id);
             } catch (error) {
               await admin.from('celebration_video_deliveries').update({ status: 'uncertain', message: error instanceof Error ? error.message : 'Check Instagram before sending again.', updated_at: new Date().toISOString() }).eq('id', delivery.id);
@@ -89,8 +89,8 @@ Deno.serve(async req => {
       }
       try {
         const result = platform === 'facebook'
-          ? await metaVideoRequest(`${meta.facebookPageId}/videos`, meta.token, 'POST', { file_url: signed.signedUrl, title: post.title, description: caption, published: true })
-          : await metaVideoRequest(`${meta.instagramAccountId}/media`, meta.token, 'POST', { media_type: 'REELS', video_url: signed.signedUrl, caption, share_to_feed: true });
+          ? await metaVideoRequest(`${meta.facebookPageId}/videos`, meta.token, 'POST', { file_url: signed.signedUrl, title: post.title, description: caption, published: true }, Deno.env.get('META_APP_SECRET'))
+          : await metaVideoRequest(`${meta.instagramAccountId}/media`, meta.token, 'POST', { media_type: 'REELS', video_url: signed.signedUrl, caption, share_to_feed: true }, Deno.env.get('META_APP_SECRET'));
         if (typeof result.id !== 'string' || !/^\d+$/.test(result.id)) throw new Error('Upload did not return a confirmation. Check the social account.');
         await admin.from('celebration_video_deliveries').update({ status: 'processing', provider_id: result.id, message: `${platform} is processing the video. Refresh status to complete publication.`, updated_at: new Date().toISOString() }).eq('id', claim.id);
       } catch (error) {
