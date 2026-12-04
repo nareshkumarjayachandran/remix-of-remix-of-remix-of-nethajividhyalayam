@@ -469,6 +469,8 @@ const CelebrationStudio = () => {
                 <CelebrationBannerPreview
                   draft={draft}
                   formatId={formatId}
+                  activeSegment={activeSegment}
+                  onSegmentOffsetChange={updateSegmentOffset}
                   onPhotoOffsetChange={(x, y) =>
                     setDraft((prev) => ({ ...prev, photoOffsetX: x, photoOffsetY: y }))
                   }
