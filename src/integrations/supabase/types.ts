@@ -246,6 +246,8 @@ export type Database = {
           theme_id: string
           title: string
           updated_at: string
+          video_branding: boolean
+          video_duration: number | null
           video_path: string | null
         }
         ComputedFields: never
@@ -269,6 +271,8 @@ export type Database = {
           theme_id?: string
           title: string
           updated_at?: string
+          video_branding?: boolean
+          video_duration?: number | null
           video_path?: string | null
         }
         Update: {
@@ -291,6 +295,8 @@ export type Database = {
           theme_id?: string
           title?: string
           updated_at?: string
+          video_branding?: boolean
+          video_duration?: number | null
           video_path?: string | null
         }
         Relationships: []
@@ -338,6 +344,51 @@ export type Database = {
             foreignKeyName: "celebration_social_deliveries_post_id_fkey"
             columns: ["post_id"]
             isOneToOne: true
+            referencedRelation: "celebration_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      celebration_video_deliveries: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          platform: string
+          post_id: string
+          provider_id: string | null
+          requested_by: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message?: string
+          platform: string
+          post_id: string
+          provider_id?: string | null
+          requested_by: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          platform?: string
+          post_id?: string
+          provider_id?: string | null
+          requested_by?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "celebration_video_deliveries_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
             referencedRelation: "celebration_posts"
             referencedColumns: ["id"]
           },

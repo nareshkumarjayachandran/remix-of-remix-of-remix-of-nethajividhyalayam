@@ -1,0 +1,10 @@
+CREATE POLICY "Staff upload event videos" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'celebration-videos' AND (storage.foldername(name))[1] = auth.uid()::text AND (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'staff')));
+CREATE POLICY "Staff read event videos" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'celebration-videos' AND (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'staff')));
+CREATE POLICY "Staff remove event videos" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'celebration-videos' AND (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'staff')));
+ALTER TABLE public.celebration_posts ADD COLUMN video_duration numeric, ADD COLUMN video_branding boolean NOT NULL DEFAULT true;
+COMMENT ON COLUMN public.celebration_posts.video_path IS 'Private event reel attachment; visitors receive temporary playback links only for published celebrations.';
+CREATE TABLE public.celebration_video_deliveries (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), post_id uuid NOT NULL REFERENCES public.celebration_posts(id) ON DELETE CASCADE, platform text NOT NULL CHECK (platform IN ('facebook','instagram')), status text NOT NULL DEFAULT 'sending' CHECK (status IN ('sending','processing','publishing','published','failed','uncertain')), provider_id text, message text NOT NULL DEFAULT '', requested_by uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), UNIQUE(post_id, platform));
+GRANT SELECT ON public.celebration_video_deliveries TO authenticated;
+GRANT ALL ON public.celebration_video_deliveries TO service_role;
+ALTER TABLE public.celebration_video_deliveries ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Staff view video deliveries" ON public.celebration_video_deliveries FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'admin') OR public.has_role(auth.uid(), 'staff'));
