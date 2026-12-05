@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Copy, Download, MessageCircle, Redo2, RefreshCw, RotateCcw, Sparkles, Undo2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Copy, Download, MessageCircle, Redo2, RefreshCw, RotateCcw, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,6 +65,7 @@ const CelebrationStudio = () => {
   const lastCoalesceRef = useRef<{ key: string; time: number } | null>(null);
   const [category, setCategory] = useState<"all" | CelebrationCategory>("all");
   const [presetYear, setPresetYear] = useState(Number(schoolDate().slice(0, 4)));
+  const [showPresets, setShowPresets] = useState(false);
   const [formatId, setFormatId] = useState<BannerFormatId>("square");
   const [captionLang, setCaptionLang] = useState<"en" | "ta">("en");
   const [copied, setCopied] = useState(false);
@@ -436,59 +437,59 @@ const CelebrationStudio = () => {
               <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 1. Choose an Occasion or Celebration Preset
               </h2>
-              <div className="flex flex-wrap gap-1.5">
-                {CELEBRATION_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setCategory(cat.id)}
-                    className={`px-3 py-1 rounded-md text-xs font-semibold border transition-colors ${
-                      category === cat.id
-                        ? "bg-accent text-accent-foreground border-accent"
-                        : "bg-background text-muted-foreground border-border hover:bg-muted"
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowPresets((open) => !open)}
+                aria-expanded={showPresets}
+                className="gap-1.5"
+              >
+                {showPresets ? "Hide Presets" : "Show Presets"}
+                {showPresets ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </Button>
             </div>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="min-w-0 flex-1 basis-64">
-                <Label htmlFor="celebration-preset">Occasion or Celebration Preset</Label>
-                <select id="celebration-preset" className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={visiblePresets.some(p => p.id === draft.presetId) ? draft.presetId : ""} onChange={e => selectPreset(e.target.value)}>
-                  <option value="" disabled>Choose a celebration</option>
-                  {visiblePresets.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-                </select>
+            {showPresets && (
+              <div className="space-y-3 pt-1">
+                <div className="flex flex-wrap gap-1.5">
+                  {CELEBRATION_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setCategory(cat.id)}
+                      className={`px-3 py-1 rounded-md text-xs font-semibold border transition-colors ${
+                        category === cat.id
+                          ? "bg-accent text-accent-foreground border-accent"
+                          : "bg-background text-muted-foreground border-border hover:bg-muted"
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">Fixed Gregorian dates repeat each year. Lunar and Tamil solar festivals update automatically for 50 years (2026–2075) using Chennai Panchangam rules. Eid dates are subject to moon sighting.</p>
+                {presetDateForYear(draft.presetId, presetYear) && <p role="status" className="text-sm font-medium text-primary">Festival date: {draft.eventDate}
+                  {festivalDateForYear(draft.presetId, presetYear)?.source && <a className="ml-2 text-xs underline" href={festivalDateForYear(draft.presetId, presetYear)!.source} target="_blank" rel="noopener noreferrer">Date reference</a>}
+                </p>}
+                <div className="flex flex-wrap gap-2">
+                  {visiblePresets.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => selectPreset(preset.id)}
+                      title={presetDateForYear(preset.id, presetYear) ?? preset.eventDate}
+                      className={`px-3.5 py-2 rounded-full text-sm font-medium border transition-colors ${
+                        draft.presetId === preset.id
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-card text-foreground border-border hover:bg-muted"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div>
-                <Label htmlFor="festival-year">Celebration Year • India</Label>
-                <select id="festival-year" className="mt-1 block h-10 rounded-md border border-input bg-background px-3 text-sm" value={presetYear} onChange={e => changePresetYear(Number(e.target.value))}>
-                  {Array.from({ length: 8 }, (_, i) => Number(schoolDate().slice(0, 4)) - 1 + i).map(y => <option key={y} value={y}>{y}</option>)}
-                </select>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">Fixed Gregorian dates repeat each year. Lunar and Tamil solar festivals use year-specific dates. Available dates: 2026–2028; dates not yet verified stay awaiting confirmation. Eid uses Tamil Nadu holiday dates, subject to moon sighting.</p>
-            {presetDateForYear(draft.presetId, presetYear) && <p role="status" className="text-sm font-medium text-primary">Festival date: {draft.eventDate}
-              {festivalDateForYear(draft.presetId, presetYear)?.source && <a className="ml-2 text-xs underline" href={festivalDateForYear(draft.presetId, presetYear)!.source} target="_blank" rel="noopener noreferrer">Date reference</a>}
-            </p>}
-            <div className="flex flex-wrap gap-2">
-              {visiblePresets.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => selectPreset(preset.id)}
-                  title={presetDateForYear(preset.id, presetYear) ?? preset.eventDate}
-                  className={`px-3.5 py-2 rounded-full text-sm font-medium border transition-colors ${
-                    draft.presetId === preset.id
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-card text-foreground border-border hover:bg-muted"
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
+            )}
           </div>
 
           {/* Step 2: Editor + Live Banner Preview */}
