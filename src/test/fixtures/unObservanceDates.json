@@ -1,0 +1,938 @@
+[
+  {
+    "monthDay": "01-04",
+    "source": "https://www.un.org/en/observances/braille-day"
+  },
+  {
+    "monthDay": "01-24",
+    "source": "https://www.un.org/en/observances/education-day"
+  },
+  {
+    "monthDay": "01-26",
+    "source": "https://www.un.org/en/observances/clean-energy-day"
+  },
+  {
+    "monthDay": "01-27",
+    "source": "https://www.un.org/en/observances/commemoration-holocaust-victims-day"
+  },
+  {
+    "monthDay": "01-28",
+    "source": "https://www.un.org/en/observances/peaceful-coexistence-day"
+  },
+  {
+    "monthDay": "02-01",
+    "source": "https://www.un.org/en/observances/interfaith-harmony-week"
+  },
+  {
+    "monthDay": "02-02",
+    "source": "https://www.un.org/en/observances/world-wetlands-day"
+  },
+  {
+    "monthDay": "02-04",
+    "source": "https://www.un.org/en/observances/human-fraternity"
+  },
+  {
+    "monthDay": "02-06",
+    "source": "https://www.un.org/en/observances/female-genital-mutilation-day"
+  },
+  {
+    "monthDay": "02-10",
+    "source": "https://www.fao.org/world-pulses-day/en"
+  },
+  {
+    "monthDay": "02-10",
+    "source": "https://www.un.org/en/observances/arabian-leopard-day"
+  },
+  {
+    "monthDay": "02-11",
+    "source": "https://www.un.org/en/observances/women-and-girls-in-science-day/"
+  },
+  {
+    "monthDay": "02-12",
+    "source": "https://www.un.org/en/observances/prevention-extremism-when-conducive-terrorism-day"
+  },
+  {
+    "monthDay": "02-13",
+    "source": "https://www.un.org/en/observances/radio-day"
+  },
+  {
+    "monthDay": "02-17",
+    "source": "https://www.un.org/en/observances/tourism-resilience-day"
+  },
+  {
+    "monthDay": "02-20",
+    "source": "https://www.un.org/en/observances/social-justice-day"
+  },
+  {
+    "monthDay": "02-21",
+    "source": "https://www.un.org/en/observances/mother-language-day"
+  },
+  {
+    "monthDay": "03-01",
+    "source": "https://www.unaids.org/en/zero-discrimination-day"
+  },
+  {
+    "monthDay": "03-01",
+    "source": "https://www.un.org/en/observances/seagrass-day"
+  },
+  {
+    "monthDay": "03-03",
+    "source": "https://www.un.org/en/observances/world-wildlife-day"
+  },
+  {
+    "monthDay": "03-05",
+    "source": "https://www.un.org/en/observances/disarmament-non-proliferation-awareness-day"
+  },
+  {
+    "monthDay": "03-08",
+    "source": "https://www.un.org/en/observances/womens-day"
+  },
+  {
+    "monthDay": "03-10",
+    "source": "https://www.un.org/en/observances/women-judges-day"
+  },
+  {
+    "monthDay": "03-15",
+    "source": "https://www.un.org/en/observances/anti-islamophobia-day"
+  },
+  {
+    "monthDay": "03-20",
+    "source": "https://www.un.org/en/observances/happiness-day"
+  },
+  {
+    "monthDay": "03-20",
+    "source": "https://www.un.org/fr/observances/french-language-day/"
+  },
+  {
+    "monthDay": "03-21",
+    "source": "https://www.un.org/en/observances/end-racism-day"
+  },
+  {
+    "monthDay": "03-21",
+    "source": "https://www.unesco.org/en/days/poetry"
+  },
+  {
+    "monthDay": "03-21",
+    "source": "https://www.un.org/en/observances/international-nowruz-day"
+  },
+  {
+    "monthDay": "03-21",
+    "source": "https://www.un.org/en/observances/down-syndrome-day"
+  },
+  {
+    "monthDay": "03-21",
+    "source": "https://www.un.org/en/observances/world-glaciers-day"
+  },
+  {
+    "monthDay": "03-21",
+    "source": "https://www.fao.org/international-day-of-forests/en"
+  },
+  {
+    "monthDay": "03-22",
+    "source": "https://www.un.org/en/observances/water-day"
+  },
+  {
+    "monthDay": "03-23",
+    "source": "https://wmo.int/about-wmo/world-meteorological-day"
+  },
+  {
+    "monthDay": "03-24",
+    "source": "https://www.who.int/campaigns/world-tb-day/"
+  },
+  {
+    "monthDay": "03-24",
+    "source": "https://www.un.org/en/observances/right-to-truth-day"
+  },
+  {
+    "monthDay": "03-25",
+    "source": "https://www.un.org/en/observances/transatlantic-slave-trade"
+  },
+  {
+    "monthDay": "03-25",
+    "source": "https://www.un.org/en/observances/detained-staff-day"
+  },
+  {
+    "monthDay": "03-30",
+    "source": "https://www.un.org/en/observances/zero-waste-day"
+  },
+  {
+    "monthDay": "04-02",
+    "source": "https://www.un.org/en/observances/autism-day"
+  },
+  {
+    "monthDay": "04-04",
+    "source": "https://www.un.org/en/observances/mine-awareness-day"
+  },
+  {
+    "monthDay": "04-05",
+    "source": "https://www.un.org/en/observances/conscience-day"
+  },
+  {
+    "monthDay": "04-06",
+    "source": "https://www.un.org/en/observances/sport-day"
+  },
+  {
+    "monthDay": "04-07",
+    "source": "http://www.un.org/en/preventgenocide/rwanda/commemoration/annualcommemoration.shtml"
+  },
+  {
+    "monthDay": "04-07",
+    "source": "https://www.who.int/campaigns/world-health-day"
+  },
+  {
+    "monthDay": "04-12",
+    "source": "https://www.un.org/en/observances/human-spaceflight-day"
+  },
+  {
+    "monthDay": "04-14",
+    "source": "https://www.who.int/campaigns/world-chagas-disease-day"
+  },
+  {
+    "monthDay": "04-15",
+    "source": "https://www.un.org/en/observances/wellness-day"
+  },
+  {
+    "monthDay": "04-20",
+    "source": "https://www.un.org/zh/observances/chinese-language-day"
+  },
+  {
+    "monthDay": "04-21",
+    "source": "https://www.un.org/en/observances/creativity-and-innovation-day"
+  },
+  {
+    "monthDay": "04-22",
+    "source": "https://www.un.org/en/observances/earth-day"
+  },
+  {
+    "monthDay": "04-23",
+    "source": "https://www.unesco.org/en/days/world-book-and-copyright"
+  },
+  {
+    "monthDay": "04-23",
+    "source": "https://www.un.org/en/observances/english-language-day"
+  },
+  {
+    "monthDay": "04-23",
+    "source": "https://www.un.org/es/observances/spanish-language-day"
+  },
+  {
+    "monthDay": "04-24",
+    "source": "https://www.un.org/en/observances/Multilateralism-for-Peace-day"
+  },
+  {
+    "monthDay": "04-24",
+    "source": "https://www.who.int/campaigns/world-immunization-week/"
+  },
+  {
+    "monthDay": "04-25",
+    "source": "https://www.un.org/en/observances/delegates-day"
+  },
+  {
+    "monthDay": "04-25",
+    "source": "https://www.who.int/campaigns/world-malaria-day/world-malaria-day-2021"
+  },
+  {
+    "monthDay": "04-26",
+    "source": "https://www.un.org/en/observances/chernobyl-remembrance-day"
+  },
+  {
+    "monthDay": "04-26",
+    "source": "http://www.wipo.int/ip-outreach/en/ipday/"
+  },
+  {
+    "monthDay": "04-28",
+    "source": "https://www.un.org/en/observances/work-safety-day"
+  },
+  {
+    "monthDay": "04-29",
+    "source": "https://www.un.org/en/observances/earthquake-victims-day"
+  },
+  {
+    "monthDay": "04-30",
+    "source": "https://www.un.org/en/observances/jazz-day"
+  },
+  {
+    "monthDay": "05-02",
+    "source": "https://www.un.org/en/observances/tuna-day"
+  },
+  {
+    "monthDay": "05-03",
+    "source": "https://www.un.org/en/observances/press-freedom-day"
+  },
+  {
+    "monthDay": "05-05",
+    "source": "https://www.unesco.org/en/days/portuguese-language"
+  },
+  {
+    "monthDay": "05-08",
+    "source": "https://www.un.org/en/observances/second-world-war-remembrance-days"
+  },
+  {
+    "monthDay": "05-10",
+    "source": "https://www.un.org/en/observances/argania-day"
+  },
+  {
+    "monthDay": "05-12",
+    "source": "https://www.fao.org/plant-health-day/en"
+  },
+  {
+    "monthDay": "05-15",
+    "source": "https://www.un.org/en/observances/international-day-of-families"
+  },
+  {
+    "monthDay": "05-16",
+    "source": "https://www.un.org/en/observances/living-in-peace-day"
+  },
+  {
+    "monthDay": "05-16",
+    "source": "https://www.unesco.org/en/days/light"
+  },
+  {
+    "monthDay": "05-17",
+    "source": "https://www.un.org/en/observances/telecommunication-day"
+  },
+  {
+    "monthDay": "05-19",
+    "source": "https://www.un.org/en/observances/fair-play-day"
+  },
+  {
+    "monthDay": "05-20",
+    "source": "https://www.fao.org/world-bee-day/en"
+  },
+  {
+    "monthDay": "05-21",
+    "source": "https://www.fao.org/international-tea-day/en"
+  },
+  {
+    "monthDay": "05-21",
+    "source": "https://www.un.org/en/observances/cultural-diversity-day"
+  },
+  {
+    "monthDay": "05-22",
+    "source": "https://www.un.org/en/observances/biological-diversity-day"
+  },
+  {
+    "monthDay": "05-23",
+    "source": "https://www.un.org/en/observances/end-fistula-day"
+  },
+  {
+    "monthDay": "05-24",
+    "source": "https://www.un.org/en/observances/markhor-day"
+  },
+  {
+    "monthDay": "05-25",
+    "source": "https://www.un.org/en/observances/non-self-governing-week"
+  },
+  {
+    "monthDay": "05-25",
+    "source": "https://www.un.org/en/observances/football-day"
+  },
+  {
+    "monthDay": "05-29",
+    "source": "https://www.un.org/en/observances/peacekeepers-day"
+  },
+  {
+    "monthDay": "05-30",
+    "source": "https://www.fao.org/international-potato-day/en"
+  },
+  {
+    "monthDay": "05-31",
+    "source": "https://www.who.int/campaigns/world-no-tobacco-day"
+  },
+  {
+    "monthDay": "06-01",
+    "source": "https://www.un.org/en/observances/parents-day"
+  },
+  {
+    "monthDay": "06-03",
+    "source": "https://www.un.org/en/observances/bicycle-day"
+  },
+  {
+    "monthDay": "06-04",
+    "source": "https://www.un.org/en/observances/child-victim-day"
+  },
+  {
+    "monthDay": "06-05",
+    "source": "https://www.un.org/en/observances/environment-day"
+  },
+  {
+    "monthDay": "06-05",
+    "source": "https://www.un.org/en/observances/end-illegal-fishing-day"
+  },
+  {
+    "monthDay": "06-06",
+    "source": "https://www.un.org/en/observances/russian-language-day"
+  },
+  {
+    "monthDay": "06-07",
+    "source": "https://www.un.org/en/observances/food-safety-day"
+  },
+  {
+    "monthDay": "06-08",
+    "source": "https://www.un.org/en/observances/oceans-day"
+  },
+  {
+    "monthDay": "06-10",
+    "source": "https://www.un.org/en/observances/international-day-for-dialogue-among-civilizations"
+  },
+  {
+    "monthDay": "06-11",
+    "source": "https://www.un.org/en/observances/international-day-of-play"
+  },
+  {
+    "monthDay": "06-12",
+    "source": "https://www.un.org/en/observances/world-day-against-child-labour"
+  },
+  {
+    "monthDay": "06-13",
+    "source": "https://www.un.org/en/observances/albinism-day"
+  },
+  {
+    "monthDay": "06-14",
+    "source": "https://www.who.int/campaigns/world-blood-donor-day"
+  },
+  {
+    "monthDay": "06-15",
+    "source": "https://www.un.org/en/observances/elder-abuse-awareness-day"
+  },
+  {
+    "monthDay": "06-16",
+    "source": "https://www.un.org/en/observances/remittances-day"
+  },
+  {
+    "monthDay": "06-17",
+    "source": "https://www.un.org/en/observances/desertification-day"
+  },
+  {
+    "monthDay": "06-18",
+    "source": "https://www.fao.org/sustainable-gastronomy-day/en"
+  },
+  {
+    "monthDay": "06-18",
+    "source": "https://www.un.org/en/observances/countering-hate-speech"
+  },
+  {
+    "monthDay": "06-19",
+    "source": "https://www.un.org/en/observances/end-sexual-violence-in-conflict-day"
+  },
+  {
+    "monthDay": "06-20",
+    "source": "https://www.un.org/en/observances/refugee-day"
+  },
+  {
+    "monthDay": "06-21",
+    "source": "https://www.un.org/en/observances/yoga-day"
+  },
+  {
+    "monthDay": "06-21",
+    "source": "https://www.un.org/en/observances/solstice-day"
+  },
+  {
+    "monthDay": "06-23",
+    "source": "https://www.un.org/en/observances/public-service-day"
+  },
+  {
+    "monthDay": "06-23",
+    "source": "https://www.un.org/en/observances/widows-day"
+  },
+  {
+    "monthDay": "06-24",
+    "source": "https://www.un.org/en/observances/women-in-diplomacy-day"
+  },
+  {
+    "monthDay": "06-25",
+    "source": "https://www.imo.org/en/About/Events/Pages/Day-of-the-Seafarer-2025.aspx"
+  },
+  {
+    "monthDay": "06-26",
+    "source": "https://www.un.org/en/observances/end-drug-abuse-day"
+  },
+  {
+    "monthDay": "06-26",
+    "source": "https://www.un.org/en/observances/torture-victims-day"
+  },
+  {
+    "monthDay": "06-27",
+    "source": "https://www.un.org/en/observances/micro-small-medium-businesses-day"
+  },
+  {
+    "monthDay": "06-27",
+    "source": "https://www.un.org/en/observances/deafblindness-day"
+  },
+  {
+    "monthDay": "06-29",
+    "source": "https://www.un.org/en/observances/tropics-day"
+  },
+  {
+    "monthDay": "06-30",
+    "source": "https://www.un.org/en/observances/asteroid-day"
+  },
+  {
+    "monthDay": "06-30",
+    "source": "https://www.un.org/en/observances/parliamentarism-day"
+  },
+  {
+    "monthDay": "07-06",
+    "source": "https://www.un.org/en/observances/rural-development-day"
+  },
+  {
+    "monthDay": "07-07",
+    "source": "https://www.un.org/en/observances/kiswahili-day"
+  },
+  {
+    "monthDay": "07-11",
+    "source": "https://www.un.org/en/observances/world-population-day"
+  },
+  {
+    "monthDay": "07-11",
+    "source": "https://www.un.org/en/observances/srebrenica-genocide-commemoration-day"
+  },
+  {
+    "monthDay": "07-11",
+    "source": "https://www.un.org/en/observances/horse-day"
+  },
+  {
+    "monthDay": "07-12",
+    "source": "https://www.un.org/en/observances/day-of-combating-sand-and-dust-storms"
+  },
+  {
+    "monthDay": "07-12",
+    "source": "https://www.un.org/en/observances/hope-day"
+  },
+  {
+    "monthDay": "07-15",
+    "source": "https://www.un.org/en/observances/world-youth-skills-day"
+  },
+  {
+    "monthDay": "07-18",
+    "source": "http://www.un.org/en/events/mandeladay/"
+  },
+  {
+    "monthDay": "07-20",
+    "source": "https://www.un.org/en/observances/world-chess-day"
+  },
+  {
+    "monthDay": "07-20",
+    "source": "https://www.un.org/en/observances/moon-day"
+  },
+  {
+    "monthDay": "07-25",
+    "source": "https://www.un.org/en/observances/drowning-prevention-day"
+  },
+  {
+    "monthDay": "07-25",
+    "source": "https://www.un.org/en/observances/women-girls-african-descent"
+  },
+  {
+    "monthDay": "07-25",
+    "source": "https://www.un.org/en/observances/judicial-well-being-day"
+  },
+  {
+    "monthDay": "07-28",
+    "source": "https://www.who.int/campaigns/world-hepatitis-day"
+  },
+  {
+    "monthDay": "07-30",
+    "source": "https://www.un.org/en/observances/friendship-day"
+  },
+  {
+    "monthDay": "07-30",
+    "source": "https://www.un.org/en/observances/end-human-trafficking-day"
+  },
+  {
+    "monthDay": "08-01",
+    "source": "https://www.who.int/campaigns/world-breastfeeding-week"
+  },
+  {
+    "monthDay": "08-06",
+    "source": "https://www.un.org/en/observances/landlocked-developing-countries-day"
+  },
+  {
+    "monthDay": "08-09",
+    "source": "https://www.un.org/en/observances/indigenous-day"
+  },
+  {
+    "monthDay": "08-11",
+    "source": "https://www.un.org/en/observances/steelpan-day"
+  },
+  {
+    "monthDay": "08-12",
+    "source": "https://www.un.org/en/observances/youth-day"
+  },
+  {
+    "monthDay": "08-19",
+    "source": "https://www.un.org/en/observances/humanitarian-day"
+  },
+  {
+    "monthDay": "08-21",
+    "source": "https://www.un.org/en/observances/terrorism-victims-day"
+  },
+  {
+    "monthDay": "08-22",
+    "source": "https://www.un.org/en/observances/religious-based-violence-victims-day"
+  },
+  {
+    "monthDay": "08-23",
+    "source": "https://www.unesco.org/en/days/slave-trade-remembrance"
+  },
+  {
+    "monthDay": "08-27",
+    "source": "https://www.un.org/en/observances/world-lake-day"
+  },
+  {
+    "monthDay": "08-29",
+    "source": "https://www.un.org/en/observances/end-nuclear-tests-day"
+  },
+  {
+    "monthDay": "08-30",
+    "source": "https://www.un.org/en/observances/victims-enforced-disappearance"
+  },
+  {
+    "monthDay": "08-31",
+    "source": "https://www.un.org/en/observances/african-descent-day"
+  },
+  {
+    "monthDay": "09-05",
+    "source": "https://www.un.org/en/observances/charity-day"
+  },
+  {
+    "monthDay": "09-05",
+    "source": "https://www.un.org/en/observances/indigenous-women-day"
+  },
+  {
+    "monthDay": "09-07",
+    "source": "https://www.cleanairblueskies.org/"
+  },
+  {
+    "monthDay": "09-07",
+    "source": "https://www.un.org/en/observances/police-cooperation-day"
+  },
+  {
+    "monthDay": "09-07",
+    "source": "https://www.un.org/en/observances/duchenne-awareness-day"
+  },
+  {
+    "monthDay": "09-08",
+    "source": "https://www.unesco.org/en/days/literacy"
+  },
+  {
+    "monthDay": "09-09",
+    "source": "https://www.un.org/en/observances/protect-education-day"
+  },
+  {
+    "monthDay": "09-12",
+    "source": "https://www.un.org/en/observances/south-south-cooperation-day"
+  },
+  {
+    "monthDay": "09-15",
+    "source": "https://www.un.org/en/observances/democracy-day"
+  },
+  {
+    "monthDay": "09-16",
+    "source": "https://www.un.org/en/observances/ozone-day"
+  },
+  {
+    "monthDay": "09-16",
+    "source": "https://www.un.org/en/observances/interventional-cardiology-day"
+  },
+  {
+    "monthDay": "09-16",
+    "source": "https://www.un.org/en/observances/science-technology-and-innovation-for-south-day"
+  },
+  {
+    "monthDay": "09-17",
+    "source": "https://www.who.int/campaigns/world-patient-safety-day/"
+  },
+  {
+    "monthDay": "09-18",
+    "source": "https://www.un.org/en/observances/equal-pay-day"
+  },
+  {
+    "monthDay": "09-20",
+    "source": "https://www.un.org/en/observances/cleanup-day"
+  },
+  {
+    "monthDay": "09-21",
+    "source": "https://www.un.org/en/observances/international-day-peace"
+  },
+  {
+    "monthDay": "09-23",
+    "source": "https://www.un.org/en/observances/sign-languages-day"
+  },
+  {
+    "monthDay": "09-26",
+    "source": "https://www.un.org/en/observances/nuclear-weapons-elimination-day"
+  },
+  {
+    "monthDay": "09-27",
+    "source": "https://www.untourism.int/world-tourism-day-2026"
+  },
+  {
+    "monthDay": "09-28",
+    "source": "https://www.un.org/en/observances/information-access-day"
+  },
+  {
+    "monthDay": "09-29",
+    "source": "https://www.fao.org/platform-food-loss-waste/flw-events/international-day-food-loss-and-waste/en"
+  },
+  {
+    "monthDay": "09-30",
+    "source": "https://www.un.org/en/observances/international-translation-day"
+  },
+  {
+    "monthDay": "10-01",
+    "source": "https://www.un.org/en/observances/older-persons-day"
+  },
+  {
+    "monthDay": "10-01",
+    "source": "https://www.un.org/en/observances/coffee-day"
+  },
+  {
+    "monthDay": "10-02",
+    "source": "https://www.un.org/en/observances/non-violence-day"
+  },
+  {
+    "monthDay": "10-04",
+    "source": "https://www.un.org/en/observances/world-space-week"
+  },
+  {
+    "monthDay": "10-05",
+    "source": "https://www.unesco.org/en/days/teachers"
+  },
+  {
+    "monthDay": "10-07",
+    "source": "https://www.un.org/en/observances/cotton-day"
+  },
+  {
+    "monthDay": "10-09",
+    "source": "https://www.un.org/en/observances/world-post-day"
+  },
+  {
+    "monthDay": "10-10",
+    "source": "http://www.who.int/mental_health/world-mental-health-day/en/"
+  },
+  {
+    "monthDay": "10-11",
+    "source": "https://www.un.org/en/observances/girl-child-day"
+  },
+  {
+    "monthDay": "10-13",
+    "source": "https://www.un.org/en/observances/disaster-reduction-day"
+  },
+  {
+    "monthDay": "10-15",
+    "source": "https://www.un.org/en/observances/rural-women-day"
+  },
+  {
+    "monthDay": "10-16",
+    "source": "http://www.fao.org/world-food-day"
+  },
+  {
+    "monthDay": "10-17",
+    "source": "https://www.un.org/en/observances/day-for-eradicating-poverty"
+  },
+  {
+    "monthDay": "10-23",
+    "source": "https://www.un.org/en/observances/snow-leopard-day"
+  },
+  {
+    "monthDay": "10-24",
+    "source": "https://www.un.org/en/observances/un-day"
+  },
+  {
+    "monthDay": "10-24",
+    "source": "https://www.un.org/en/observances/development-information-day"
+  },
+  {
+    "monthDay": "10-24",
+    "source": "https://www.un.org/en/observances/disarmament-week"
+  },
+  {
+    "monthDay": "10-24",
+    "source": "https://www.un.org/en/observances/media-information-literacy-week"
+  },
+  {
+    "monthDay": "10-27",
+    "source": "https://www.unesco.org/en/days/audiovisual-heritage"
+  },
+  {
+    "monthDay": "10-29",
+    "source": "https://www.un.org/en/observances/care-and-support-day"
+  },
+  {
+    "monthDay": "10-31",
+    "source": "https://www.un.org/en/observances/cities-day"
+  },
+  {
+    "monthDay": "11-02",
+    "source": "https://www.un.org/en/observances/end-impunity-crimes-against-journalists"
+  },
+  {
+    "monthDay": "11-05",
+    "source": "https://www.un.org/en/observances/tsunami-awareness-day"
+  },
+  {
+    "monthDay": "11-06",
+    "source": "https://www.un.org/en/observances/environment-in-war-protection-day"
+  },
+  {
+    "monthDay": "11-09",
+    "source": "https://www.un.org/en/observances/world-science-day/week"
+  },
+  {
+    "monthDay": "11-10",
+    "source": "https://www.un.org/en/observances/world-science-day"
+  },
+  {
+    "monthDay": "11-14",
+    "source": "https://www.un.org/en/observances/diabetes-day"
+  },
+  {
+    "monthDay": "11-15",
+    "source": "https://www.un.org/en/observances/fight-against-transnational-crime-day"
+  },
+  {
+    "monthDay": "11-16",
+    "source": "https://www.unesco.org/en/days/tolerance"
+  },
+  {
+    "monthDay": "11-16",
+    "source": "https://www.un.org/en/observances/mediterranean-diet-day"
+  },
+  {
+    "monthDay": "11-18",
+    "source": "https://www.who.int/campaigns/world-antimicrobial-awareness-week"
+  },
+  {
+    "monthDay": "11-18",
+    "source": "https://www.un.org/en/observances/child-sexual-exploitation-prevention-and-healing-day"
+  },
+  {
+    "monthDay": "11-19",
+    "source": "https://www.un.org/en/observances/toilet-day"
+  },
+  {
+    "monthDay": "11-20",
+    "source": "https://www.un.org/en/observances/africa-industrialization-day"
+  },
+  {
+    "monthDay": "11-20",
+    "source": "https://www.un.org/en/observances/world-childrens-day"
+  },
+  {
+    "monthDay": "11-21",
+    "source": "https://www.un.org/en/observances/world-television-day"
+  },
+  {
+    "monthDay": "11-24",
+    "source": "https://www.un.org/en/observances/conjoined-twins-day"
+  },
+  {
+    "monthDay": "11-25",
+    "source": "https://www.un.org/en/observances/ending-violence-against-women-day"
+  },
+  {
+    "monthDay": "11-26",
+    "source": "https://www.un.org/en/observances/sustainable-transport-day"
+  },
+  {
+    "monthDay": "11-27",
+    "source": "https://www.un.org/en/elimination-of-child-and-forced-marriage-day"
+  },
+  {
+    "monthDay": "11-29",
+    "source": "https://www.un.org/en/observances/international-day-of-solidarity-with-the-palestinian-people"
+  },
+  {
+    "monthDay": "11-30",
+    "source": "https://www.un.org/en/observances/chemical-warfare-victims-day"
+  },
+  {
+    "monthDay": "12-01",
+    "source": "https://www.un.org/en/observances/world-aids-day"
+  },
+  {
+    "monthDay": "12-02",
+    "source": "https://www.un.org/en/observances/slavery-abolition-day"
+  },
+  {
+    "monthDay": "12-03",
+    "source": "https://www.un.org/en/observances/day-of-persons-with-disabilities"
+  },
+  {
+    "monthDay": "12-04",
+    "source": "https://www.un.org/en/observances/international-day-of-banks"
+  },
+  {
+    "monthDay": "12-04",
+    "source": "https://www.un.org/en/observances/day-against-unilateral-coercive-measures"
+  },
+  {
+    "monthDay": "12-05",
+    "source": "https://www.un.org/en/observances/volunteer-day"
+  },
+  {
+    "monthDay": "12-05",
+    "source": "https://www.un.org/en/observances/world-soil-day"
+  },
+  {
+    "monthDay": "12-07",
+    "source": "https://www.un.org/en/observances/civil-aviation-day"
+  },
+  {
+    "monthDay": "12-09",
+    "source": "https://www.un.org/en/observances/genocide-prevention-day"
+  },
+  {
+    "monthDay": "12-09",
+    "source": "https://www.un.org/en/observances/anti-corruption-day"
+  },
+  {
+    "monthDay": "12-10",
+    "source": "https://www.un.org/en/observances/human-rights-day"
+  },
+  {
+    "monthDay": "12-11",
+    "source": "https://www.un.org/en/observances/mountain-day"
+  },
+  {
+    "monthDay": "12-12",
+    "source": "https://www.un.org/en/observances/neutrality-day"
+  },
+  {
+    "monthDay": "12-12",
+    "source": "https://www.un.org/en/observances/universal-health-coverage-day"
+  },
+  {
+    "monthDay": "12-14",
+    "source": "https://www.un.org/en/observances/anti-colonialism-day"
+  },
+  {
+    "monthDay": "12-18",
+    "source": "https://www.un.org/en/observances/migrants-day"
+  },
+  {
+    "monthDay": "12-18",
+    "source": "https://www.un.org/en/observances/arabiclanguageday"
+  },
+  {
+    "monthDay": "12-20",
+    "source": "https://www.un.org/en/observances/human-solidarity-day"
+  },
+  {
+    "monthDay": "12-21",
+    "source": "https://www.un.org/en/observances/world-basketball-day"
+  },
+  {
+    "monthDay": "12-21",
+    "source": "https://www.un.org/en/observances/meditation-day"
+  },
+  {
+    "monthDay": "12-24",
+    "source": "https://www.unodc.org/unodc/en/cybercrime/day.html"
+  },
+  {
+    "monthDay": "12-27",
+    "source": "https://www.un.org/en/observances/epidemic-preparedness-day"
+  }
+]

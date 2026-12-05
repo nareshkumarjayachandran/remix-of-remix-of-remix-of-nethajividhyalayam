@@ -1,3 +1,7 @@
+# Celebration calendar completeness
+- [x] Audit official observances across all months and expand the shared calendar to 366 entries without duplicates or guessed lunar festival dates; cover all UN days/weeks, annual weekday rules, and 11 additional government-confirmed Indian days.
+- [x] Verify multiple occasions per date, individual draft selection, year-changing dates and signed-in automation previews; 282 tests pass, mobile fits, and the updated automation function is deployed without sending posts.
+
 # YouTube banner revision
 - [x] Re-compose the standalone banner with a premium bold font, a significantly larger colourful school name, and no Active Child slogan; original logo preserved and full/mobile-safe previews verified.
 
