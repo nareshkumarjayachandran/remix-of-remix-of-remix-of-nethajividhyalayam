@@ -99,3 +99,8 @@
 # Active Child – Active Bharat wording
 - [x] Add the source attribution and invitation to the Swarnaprashan article, align its reading translations, and mention the movement in Nursery’s Shishuvatika section.
 - [x] Verify the article and Nursery wording on compact and desktop screens.
+
+# Daily School Life themes and wisdom
+- [x] Add weekday campus themes retaining seven existing positive messages and ten source-verified rotating Thirukkural captions.
+- [x] Verify desktop/mobile Studio selection and bilingual caption refresh, special-occasion priority and shared daily automation logic (334 tests); deploy without posting or changing saved settings.
+- [ ] Verify a signed-in live automation preview when a staff session is available; unauthenticated live requests correctly return 401.
