@@ -22,12 +22,15 @@ import {
   resolveBannerLines,
 } from "@/lib/celebrationCanvas";
 import {
+  appendHashtagsToCaption,
   BANNER_FORMATS,
   buildCelebrationCaptions,
+  CAPTION_HASHTAG_BUNDLES,
   CELEBRATION_CATEGORIES,
   CELEBRATION_PRESETS,
   CELEBRATION_THEMES,
   CUSTOM_3D_THEME_PRESETS,
+  DEFAULT_CELEBRATION_HASHTAGS,
   DEFAULT_CUSTOM_3D_THEME,
   draftFromPreset,
   isLineSelection,
@@ -344,10 +347,22 @@ const CelebrationStudio = () => {
       eventTime: draft.showEventDetails ? draft.eventTime : "",
       location: draft.showEventDetails ? draft.location : "",
       tamilGreeting: preset?.tamilGreeting ?? "அறிவு, அன்பு, ஒற்றுமை மற்றும் சேவை உணர்வுடன் நம் குழந்தைகளின் எதிர்காலத்தை வளர்ப்போம்.",
-      hashtags: preset?.hashtags ?? "#NethajiVidhyalayam #Kovilambakkam #LearningTogether",
+      hashtags: preset?.hashtags ?? DEFAULT_CELEBRATION_HASHTAGS,
     });
     applyDraft((prev) => ({ ...prev, captionEn, captionTa }));
     toast({ title: "Captions refreshed from your latest details" });
+  };
+
+  const handleAppendHashtagBundle = (label: string, tags: string) => {
+    const field = captionLang === "en" ? "captionEn" : "captionTa";
+    const current = captionLang === "en" ? draft.captionEn : draft.captionTa;
+    const { caption, addedCount } = appendHashtagsToCaption(current, tags);
+    if (addedCount === 0) {
+      toast({ title: "All tags from this set are already in the caption" });
+      return;
+    }
+    applyDraft((prev) => ({ ...prev, [field]: caption }));
+    toast({ title: `Added ${addedCount} tags (${label.replace(/^\+\s*/, "")})` });
   };
 
   const activeCaption = captionLang === "en" ? draft.captionEn : draft.captionTa;
@@ -832,6 +847,21 @@ const CelebrationStudio = () => {
                   onChange={(e) => updateField(captionLang === "en" ? "captionEn" : "captionTa", e.target.value)}
                   className="font-sans text-sm"
                 />
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-muted-foreground">Quick-add hashtags</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {CAPTION_HASHTAG_BUNDLES.map((bundle) => (
+                      <button
+                        key={bundle.id}
+                        type="button"
+                        onClick={() => handleAppendHashtagBundle(bundle.label, bundle.tags)}
+                        className="px-2.5 py-1 rounded-full text-xs font-medium border border-border bg-muted/50 text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors"
+                      >
+                        {bundle.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" onClick={() => void handleCopyCaption()}>
                     {copied ? <Check className="w-4 h-4 mr-1.5" /> : <Copy className="w-4 h-4 mr-1.5" />}

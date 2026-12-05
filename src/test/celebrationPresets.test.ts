@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  appendHashtagsToCaption,
   CELEBRATION_PRESETS,
+  DEFAULT_CELEBRATION_HASHTAGS,
   draftFromPreset,
+  mergeHashtags,
   SCHOOL_BRAND,
   validateCelebrationDraft,
 } from "@/lib/celebrationPresets";
@@ -43,5 +46,34 @@ describe("Celebration & Banner Studio presets", () => {
     expect(validateCelebrationDraft({ title: "Pongal", greeting: "" })).toMatch(/greeting/i);
     expect(validateCelebrationDraft({ title: "A".repeat(101), greeting: "Welcome" })).toMatch(/100/);
     expect(validateCelebrationDraft({ title: "Happy Pongal", greeting: "Warm wishes to all!" })).toBeNull();
+  });
+
+  it("includes requested school values and South Chennai local hashtags without duplicates", () => {
+    const draft = draftFromPreset("pongal");
+    for (const tag of [
+      "#NethajiVidhyalayam",
+      "#Kovilambakkam",
+      "#LearningTogether",
+      "#SouthChennaiSchools",
+      "#EducationWithValues",
+      "#FutureLeaders",
+      "#BeyondMarks",
+      "#HolisticEducation",
+      "#NethajiVidhyalayamChennai",
+      "#CBSESchool",
+      "#Madipakkam",
+      "#Keelkattalai",
+      "#Nanmangalam",
+      "#Medavakkam",
+    ]) {
+      expect(draft.captionEn).toContain(tag);
+      expect(draft.captionTa).toContain(tag);
+    }
+    const merged = mergeHashtags("#NethajiVidhyalayam, #Kovilambakkam", "#nethajividhyalayam #Madipakkam");
+    expect(merged).toBe("#NethajiVidhyalayam #Kovilambakkam #Madipakkam");
+    const firstAppend = appendHashtagsToCaption("Happy Day!", DEFAULT_CELEBRATION_HASHTAGS);
+    expect(firstAppend.addedCount).toBeGreaterThan(20);
+    const secondAppend = appendHashtagsToCaption(firstAppend.caption, DEFAULT_CELEBRATION_HASHTAGS);
+    expect(secondAppend.addedCount).toBe(0);
   });
 });

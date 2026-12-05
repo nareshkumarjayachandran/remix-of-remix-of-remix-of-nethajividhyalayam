@@ -625,8 +625,67 @@ export function resolveCelebrationTheme(
   return getThemeById(themeId);
 }
 
+export const SCHOOL_CORE_HASHTAGS =
+  "#NethajiVidhyalayam #Kovilambakkam #LearningTogether #SouthChennaiSchools #EducationWithValues #FutureLeaders #BeyondMarks #HolisticEducation #StudentDevelopment #LeadershipSkills #KindnessMatters #Discipline #ConfidenceBuilding #ValueBasedEducation #SchoolLife #LearningForLife #AcademicExcellence #CompassionateLeaders #QualityEducation #ChennaiSchools #CBSESchool #NethajiVidhyalayamChennai";
+
+export const SCHOOL_LOCAL_HASHTAGS =
+  "#Kovilambakkam #Madipakkam #Keelkattalai #Nanmangalam #Medavakkam #SKolathur #SouthChennaiSchools #ChennaiSchools #ChennaiEducation #NurseryAndPrimarySchool #FoundationalLearning";
+
+export function mergeHashtags(...tagStrings: string[]): string {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of tagStrings) {
+    for (const token of raw.split(/[\s,]+/)) {
+      const trimmed = token.trim();
+      if (!trimmed.startsWith("#") || trimmed.length < 2) continue;
+      const key = trimmed.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(trimmed);
+    }
+  }
+  return result.join(" ");
+}
+
+export const DEFAULT_CELEBRATION_HASHTAGS = mergeHashtags(SCHOOL_CORE_HASHTAGS, SCHOOL_LOCAL_HASHTAGS);
+
+export const CAPTION_HASHTAG_BUNDLES: ReadonlyArray<{ id: string; label: string; tags: string }> = [
+  { id: "local", label: "+ Local Area Tags", tags: SCHOOL_LOCAL_HASHTAGS },
+  {
+    id: "values",
+    label: "+ Values & Ethos",
+    tags: "#EducationWithValues #FutureLeaders #BeyondMarks #HolisticEducation #StudentDevelopment #LeadershipSkills #KindnessMatters #Discipline #ConfidenceBuilding #ValueBasedEducation #CompassionateLeaders",
+  },
+  {
+    id: "academics",
+    label: "+ School & Excellence",
+    tags: "#NethajiVidhyalayam #LearningTogether #SchoolLife #LearningForLife #AcademicExcellence #QualityEducation #ChennaiSchools #CBSESchool #NethajiVidhyalayamChennai",
+  },
+  { id: "all", label: "+ All Official & Local Tags", tags: DEFAULT_CELEBRATION_HASHTAGS },
+];
+
+export function appendHashtagsToCaption(caption: string, tags: string): { caption: string; addedCount: number } {
+  const existing = new Set(
+    (caption.match(/#[A-Za-z0-9_]+/g) ?? []).map((t) => t.toLowerCase()),
+  );
+  const toAdd: string[] = [];
+  for (const token of tags.split(/[\s,]+/)) {
+    const trimmed = token.trim();
+    if (!trimmed.startsWith("#") || trimmed.length < 2) continue;
+    const key = trimmed.toLowerCase();
+    if (existing.has(key)) continue;
+    existing.add(key);
+    toAdd.push(trimmed);
+  }
+  if (toAdd.length === 0) return { caption, addedCount: 0 };
+  const base = caption.trimEnd();
+  const separator = !base ? "" : /#[A-Za-z0-9_]+$/.test(base) ? " " : "\n\n";
+  return { caption: `${base}${separator}${toAdd.join(" ")}`, addedCount: toAdd.length };
+}
+
 export function buildCelebrationCaptions(preset: Pick<CelebrationPreset, "title" | "subtitle" | "greeting" | "eventDate" | "eventTime" | "location" | "tamilGreeting" | "hashtags">) {
   const schedule = [preset.eventDate, preset.eventTime, preset.location].filter((v) => v.trim()).join(" • ");
+  const combinedHashtags = mergeHashtags(preset.hashtags, DEFAULT_CELEBRATION_HASHTAGS);
   const captionEn = [
     `✨ ${preset.title} — ${SCHOOL_BRAND.name}`,
     preset.subtitle ? `🎉 ${preset.subtitle}` : "",
@@ -638,7 +697,7 @@ export function buildCelebrationCaptions(preset: Pick<CelebrationPreset, "title"
     `📞 ${SCHOOL_BRAND.phones}`,
     `🌐 https://${SCHOOL_BRAND.website}`,
     "",
-    preset.hashtags,
+    combinedHashtags,
   ]
     .filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""))
     .join("\n");
@@ -653,7 +712,7 @@ export function buildCelebrationCaptions(preset: Pick<CelebrationPreset, "title"
     `📞 ${SCHOOL_BRAND.phones}`,
     `🌐 https://${SCHOOL_BRAND.website}`,
     "",
-    preset.hashtags,
+    combinedHashtags,
   ]
     .filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""))
     .join("\n");

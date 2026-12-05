@@ -111,6 +111,10 @@ describe('Daily celebration automation', () => {
     const content=dailyPosterContent('2026-12-03',occasionsForDate('2026-12-03'));
     expect(content.captionEn).toContain('Khudiram Bose');
     expect(content.captionEn).toContain('International Day of Persons with Disabilities');
+    expect(content.captionEn).toContain('#SouthChennaiSchools');
+    expect(content.captionEn).toContain('#EducationWithValues');
+    expect(content.captionEn).toContain('#Madipakkam');
+    expect(content.captionTa).toContain('#NethajiVidhyalayamChennai');
   });
   it('uses a confirmed date entry for a changing festival', () => {
     const extra={id:'diwali-2026',monthDay:'11-08',title:'Deepavali',category:'festivals' as const,description:'Festival of lights',source:''};
