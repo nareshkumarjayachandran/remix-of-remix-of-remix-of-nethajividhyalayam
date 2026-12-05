@@ -1,5 +1,3 @@
-import { schoolLifeForDate, schoolLifeWisdomCaption } from './dailySchoolLife.ts';
-export { SCHOOL_LIFE_WEEK, SCHOOL_LIFE_KURALS, schoolLifeForDate, schoolLifeWisdomCaption, retainSchoolLifeWisdom } from './dailySchoolLife.ts';
 import { festivalsForYear } from './festivalDates.ts';
 export { FESTIVAL_DEFINITIONS, festivalDateForYear, festivalDateLabel } from './festivalDates.ts';
 export type DailyCategory = 'global' | 'leaders' | 'festivals' | 'daily';
@@ -381,6 +379,7 @@ export function annualOccasionsForYear(year: number): DailyOccasion[] {
   return {...occasion, monthDay: `${String(rule.month).padStart(2,'0')}-${String(day).padStart(2,'0')}`};
  }), ...festivalsForYear(year)].sort((a,b) => a.monthDay.localeCompare(b.monthDay) || a.title.localeCompare(b.title));
 }
+const dailyThemes = ['Every Child Deserves a Place to Shine','Kindness Makes Our School Stronger','Curious Minds, Bright Futures','Healthy Children, Happy Learning','Protect Our Soil, Grow Our Future','Read, Imagine, Discover','Together We Learn and Grow'];
 export function occasionsForDate(date:string, categories:DailyCategory[]=DAILY_CATEGORIES.map(c=>c.id), extras:DailyOccasion[]=[]):DailyOccasion[] {
  const monthDay=date.slice(5);
  const annual = annualOccasionsForYear(Number(date.slice(0,4)));
@@ -389,8 +388,9 @@ export function occasionsForDate(date:string, categories:DailyCategory[]=DAILY_C
  const dated = annual.filter(o=>o.endMonthDay ? monthDay>=o.monthDay && monthDay<=o.endMonthDay : o.monthDay===monthDay);
  const matches=[...dated.filter(o=>!extras.some(e=>e.category===o.category && (e.id===o.id || normalize(e.title)===normalize(o.title)))),...extras].filter(o=>categories.includes(o.category));
  if(matches.length || !categories.includes('daily')) return matches;
- const {theme}=schoolLifeForDate(date);
- return [{id:`daily-${date}`,monthDay,title:theme.title,category:'daily',description:theme.focus,source:''}];
+ const day=Math.floor(Date.parse(`${date}T00:00:00Z`)/86400000);
+ const title=dailyThemes[((day%7)+7)%7];
+ return [{id:`daily-${date}`,monthDay,title,category:'daily',description:'Nurturing values, creativity, care for nature and joyful learning at Nethaji Vidhyalayam.',source:''}];
 }
 export function dailyRunDecision(settings:{enabled:boolean;pause_reason:string}, manual:boolean):'run'|'off'|'paused' {
  if(settings.pause_reason) return 'paused';
@@ -401,13 +401,12 @@ export function dailyPosterContent(date:string, occasions:DailyOccasion[]) {
  if(!primary) throw new Error('No occasion selected');
  const titles=occasions.map(o=>o.title);
  const title=primary.title.slice(0,100);
- const schoolLife=primary.category==='daily'?schoolLifeForDate(date):null;
- const subtitle=schoolLife?schoolLife.theme.message:occasions.length>1?`Today we honour ${occasions.length} leaders & occasions`:'Learn • Celebrate • Inspire';
+ const subtitle=occasions.length>1?`Today we honour ${occasions.length} leaders & occasions`:'Learn • Celebrate • Inspire';
  const greeting=occasions.length>1?`${primary.description} Also today: ${titles.slice(1).join('; ')}.`.slice(0,400):primary.description;
  const footer='NETHAJI VIDHYALAYAM NURSERY AND PRIMARY SCHOOL\n5/325, Rajiv Nagar, S.Kolathur Main Road, S.Kolathur Post, Kovilambakkam, Chennai - 600129\n9841594945 / 6380967675\nhttps://nethajividhyalayam.org';
  const hashtags='#NethajiVidhyalayam #Kovilambakkam #LearningTogether #SouthChennaiSchools #EducationWithValues #FutureLeaders #BeyondMarks #HolisticEducation #StudentDevelopment #LeadershipSkills #KindnessMatters #Discipline #ConfidenceBuilding #ValueBasedEducation #SchoolLife #LearningForLife #AcademicExcellence #CompassionateLeaders #QualityEducation #ChennaiSchools #CBSESchool #NethajiVidhyalayamChennai #Madipakkam #Keelkattalai #Nanmangalam #Medavakkam #SKolathur #ChennaiEducation #NurseryAndPrimarySchool #FoundationalLearning';
- const captionEn=`${date} • ${schoolLife?'Daily School Life':"Today's leaders & occasions"}\n\n${occasions.map(o=>`${o.title}\n${o.description}`).join('\n\n')}${schoolLife?`\n\n${schoolLifeWisdomCaption(date,'en')}`:''}\n\n${footer}\n\n${hashtags}`;
- const captionTa=`${date} • ${schoolLife?'அன்றாட பள்ளி வாழ்க்கை':'இன்றைய தலைவர்கள் மற்றும் சிறப்பு நாட்கள்'}\n\n${titles.join('\n')}${schoolLife?`\n\n${schoolLife.theme.focusTa}\n\n${schoolLifeWisdomCaption(date,'ta')}`:''}\n\nஅறிவு, அன்பு, ஒற்றுமை மற்றும் சேவை உணர்வுடன் நம் குழந்தைகளின் எதிர்காலத்தை வளர்ப்போம்.\n\nநேதாஜி வித்யாலயம் நர்சரி மற்றும் பிரைமரி பள்ளி\n${footer}\n\n${hashtags}`;
- const scene=schoolLife?`Bright editorial Indian primary-school learning scene: ${schoolLife.theme.scene} Natural light, age-appropriate inclusive activities. Illustrative artwork, not documentation of an actual school event.`:primary.category==='leaders'?`Dignified fine-art portrait tribute to ${primary.title.split(' — ')[0]}, accurate respectful historical likeness, with young Indian pupils respectfully learning about the leader, calm school assembly.`:primary.category==='global'?`Bright editorial Indian primary school classroom scene celebrating ${primary.title}, children engaged in age-appropriate inclusive activities, clear subjects, natural light.`:`Joyful Indian primary school children enjoying ${primary.title}, warm daylight, clean school campus and garden.`;
+ const captionEn=`${date} • Today's leaders & occasions\n\n${occasions.map(o=>`${o.title}\n${o.description}`).join('\n\n')}\n\n${footer}\n\n${hashtags}`;
+ const captionTa=`${date} • இன்றைய தலைவர்கள் மற்றும் சிறப்பு நாட்கள்\n\n${titles.join('\n')}\n\nஅறிவு, அன்பு, ஒற்றுமை மற்றும் சேவை உணர்வுடன் நம் குழந்தைகளின் எதிர்காலத்தை வளர்ப்போம்.\n\nநேதாஜி வித்யாலயம் நர்சரி மற்றும் பிரைமரி பள்ளி\n${footer}\n\n${hashtags}`;
+ const scene=primary.category==='leaders'?`Dignified fine-art portrait tribute to ${primary.title.split(' — ')[0]}, accurate respectful historical likeness, with young Indian pupils respectfully learning about the leader, calm school assembly.`:primary.category==='global'?`Bright editorial Indian primary school classroom scene celebrating ${primary.title}, children engaged in age-appropriate inclusive activities, clear subjects, natural light.`:`Joyful Indian primary school children enjoying ${primary.title}, warm daylight, clean school campus and garden.`;
  return {title,subtitle,greeting,captionEn,captionTa,presetId:primary.id,themeId:'patriotic-tri',eventDate:date,eventTime:'9:00 AM IST',location:'School Campus, Kovilambakkam',aiPrompt:scene};
 }

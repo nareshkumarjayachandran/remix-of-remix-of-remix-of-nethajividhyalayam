@@ -1,4 +1,3 @@
-import { retainSchoolLifeWisdom } from '@/lib/dailyCelebrations';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronUp, Copy, Download, MessageCircle, Redo2, RefreshCw, RotateCcw, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -360,7 +359,7 @@ const CelebrationStudio = () => {
       tamilGreeting: preset?.tamilGreeting ?? "அறிவு, அன்பு, ஒற்றுமை மற்றும் சேவை உணர்வுடன் நம் குழந்தைகளின் எதிர்காலத்தை வளர்ப்போம்.",
       hashtags: preset?.hashtags ?? DEFAULT_CELEBRATION_HASHTAGS,
     });
-    applyDraft((prev) => ({ ...prev, ...retainSchoolLifeWisdom({captionEn, captionTa}, prev.presetId) }));
+    applyDraft((prev) => ({ ...prev, captionEn, captionTa }));
     toast({ title: "Captions refreshed from your latest details" });
   };
 
@@ -874,7 +873,6 @@ const CelebrationStudio = () => {
                 </div>
                 <Textarea
                   rows={7}
-                  aria-label="Social Media Caption"
                   value={activeCaption}
                   onChange={(e) => updateField(captionLang === "en" ? "captionEn" : "captionTa", e.target.value)}
                   className="font-sans text-sm"

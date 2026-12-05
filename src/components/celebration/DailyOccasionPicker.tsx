@@ -3,7 +3,7 @@ import { CalendarDays, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { schoolDate, occasionsForDate, annualOccasionsForYear, dailyPosterContent, DAILY_CATEGORIES, SCHOOL_LIFE_WEEK, schoolLifeForDate, type DailyCategory } from '@/lib/dailyCelebrations';
+import { schoolDate, occasionsForDate, annualOccasionsForYear, dailyPosterContent, DAILY_CATEGORIES, type DailyCategory } from '@/lib/dailyCelebrations';
 import type { DailyOccasion } from '@/lib/dailyCelebrations';
 import type { CelebrationDraft } from '@/lib/celebrationPresets';
 
@@ -42,7 +42,6 @@ export default function DailyOccasionPicker({onPick,onYearChange,selectedYear}:{
  const [category,setCategory]=useState<'all'|DailyCategory>('all');
  const [search,setSearch]=useState('');
  const year = date.slice(0, 4);
- const wisdom=schoolLifeForDate(date).kural;
  const selected=useMemo(()=>occasionsForDate(date,category==='all'?undefined:[category]),[date,category]);
  const catalog=useMemo(()=>annualOccasionsForYear(Number(year)).filter(o=>(category==='all'||category===o.category)&&(`${o.title} ${o.monthDay} ${occasionDateLabel(o)}`).toLowerCase().includes(search.toLowerCase())),[category,search,year]);
  return <div data-testid="daily-occasion-picker" className="space-y-4 border-y border-border py-5">
@@ -67,8 +66,8 @@ export default function DailyOccasionPicker({onPick,onYearChange,selectedYear}:{
             </div>
             <p className="text-xs text-muted-foreground">
               {DAILY_CATEGORIES.find(c=>c.id===o.category)?.label}
-              <a className="underline ml-2" href={o.category==='daily'?wisdom.source:refUrl} target="_blank" rel="noopener noreferrer" title={o.category==='daily'?`Read Thirukkural ${wisdom.number}`:`Open date reference for ${readableDate}`}>
-                {o.category==='daily'?'Thirukkural source':'Date reference'}
+              <a className="underline ml-2" href={refUrl} target="_blank" rel="noopener noreferrer" title={`Open date reference for ${readableDate}`}>
+                Date reference
               </a>
             </p>
           </div>
@@ -79,20 +78,12 @@ export default function DailyOccasionPicker({onPick,onYearChange,selectedYear}:{
       );
     }) : <p className="text-muted-foreground py-3">No dated occasion in this category.</p>}
   </div>
-  {selected.some(o=>o.category==='daily') && <section aria-label="Daily Thirukkural wisdom" className="rounded-lg border border-border bg-muted/30 p-4 space-y-2">
-    <h3 className="font-semibold text-primary">Daily Thirukkural • {wisdom.number}</h3>
-    <p lang="ta" className="whitespace-pre-line leading-relaxed">{wisdom.lines.join('\n')}</p>
-    <p lang="ta" className="text-sm leading-relaxed">எளிய பொருள்: {wisdom.meaningTa}</p>
-    <p className="text-sm text-muted-foreground">Simple meaning: {wisdom.meaningEn}</p>
-    <p className="text-xs text-muted-foreground">Included in both captions. Meanings are child-friendly paraphrases; artwork illustrates learning, not a confirmed campus event.</p>
-    <details><summary className="text-sm font-semibold cursor-pointer">Weekly school-life rhythm</summary><ul className="pt-2 space-y-2 text-sm">{SCHOOL_LIFE_WEEK.map(t=><li key={t.day}><strong>{t.day}:</strong> {t.title}<span className="block text-xs text-muted-foreground">{t.message}</span></li>)}</ul></details>
-  </section>}
   <details>
     <summary
       className="cursor-pointer text-sm font-semibold text-primary"
       title={`Browse all ${annualOccasionsForYear(Number(year)).length} annual occasions with dates and references`}
     >
-      {category==='daily'?'Browse annual calendar (school-life themes are shown above)':`Browse annual calendar (${annualOccasionsForYear(Number(year)).length} dated entries)`}
+      Browse annual calendar ({annualOccasionsForYear(Number(year)).length} dated entries)
     </summary>
     <div className="space-y-3 pt-3">
       <p className="text-xs text-muted-foreground">Festival dates are for {year}, Chennai / Tamil Nadu (50-year Panchangam schedule, 2026–2075). Eid dates are subject to moon sighting.</p>
