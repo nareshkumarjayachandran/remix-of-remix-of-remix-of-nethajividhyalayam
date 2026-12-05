@@ -71,6 +71,13 @@
       "when": 1796362096681,
       "tag": "0009_celebration_youtube_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796494758679,
+      "tag": "0010_add_lunar_daily_category",
+      "breakpoints": true
     }
   ]
 }

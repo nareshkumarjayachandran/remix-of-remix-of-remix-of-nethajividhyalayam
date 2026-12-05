@@ -329,7 +329,7 @@ export function festivalsForYear(year: number) {
   return FESTIVAL_DEFINITIONS.flatMap(f => {
     const entry = festivalDateForYear(f.id, year);
     if (!entry || entry.status === 'tentative') return [];
-    return [{ id: f.id, monthDay: entry.date.slice(5), title: f.title, category: 'festivals' as const,
+    return [{ id: f.id, monthDay: entry.date.slice(5), title: f.title, category: 'lunar' as const,
       description: `Celebrating ${f.title} with joy, kindness and respect at Nethaji Vidhyalayam.`, source: entry.source }];
   });
 }

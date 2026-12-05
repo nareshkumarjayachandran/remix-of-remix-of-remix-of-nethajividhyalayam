@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DAILY_OCCASIONS, DAILY_SCHEDULE_UTC, annualOccasionsForYear, dailyRunDecision, occasionsForDate, schoolDate, dailyPosterContent } from '@/lib/dailyCelebrations';
+import { DAILY_CATEGORIES, DAILY_OCCASIONS, DAILY_SCHEDULE_UTC, annualOccasionsForYear, dailyRunDecision, occasionsForDate, schoolDate, dailyPosterContent } from '@/lib/dailyCelebrations';
 import officialFixedDates from './fixtures/unObservanceDates.json';
 describe('Daily celebration automation', () => {
   it('runs daily at 9 AM India time (03:30 UTC)', () => {
@@ -81,11 +81,21 @@ describe('Daily celebration automation', () => {
   it('does not invent a fixed date for Vesak or other changing lunar festivals', () => {
     expect(DAILY_OCCASIONS.some(o => /Vesak|Deepavali|Diwali|Eid/.test(o.title))).toBe(false);
   });
-  it('keeps unique catalog identities and preserves all four occasion categories', () => {
+  it('keeps unique catalog identities and preserves all five daily categories including Lunar & Tamil Festivals', () => {
     expect(new Set(DAILY_OCCASIONS.map(o => o.id)).size).toBe(DAILY_OCCASIONS.length);
     expect(new Set(DAILY_OCCASIONS.filter(o => o.category === 'global').map(o => `${o.monthDay}:${o.title.toLowerCase().replace(/[^a-z0-9]/g, '')}`)).size).toBe(DAILY_OCCASIONS.filter(o => o.category === 'global').length);
-    expect(occasionsForDate('2026-12-05', ['leaders', 'festivals'])).toEqual([]);
+    expect(DAILY_CATEGORIES.map(c => c.label)).toEqual([
+      '🌙 Lunar & Tamil Festivals',
+      'Student & Global Days',
+      'Freedom Fighters & Icons',
+      'Campus & National Events',
+      'Daily School Life',
+    ]);
+    expect(occasionsForDate('2026-12-05', ['lunar', 'leaders', 'festivals'])).toEqual([]);
     expect(occasionsForDate('2026-12-25', ['festivals']).map(o => o.title)).toEqual(['Christmas']);
+    expect(occasionsForDate('2026-12-25', ['lunar'])).toEqual([]);
+    expect(occasionsForDate('2026-11-08', ['lunar']).map(o => o.title)).toEqual(['Deepavali (Tamil Nadu)']);
+    expect(occasionsForDate('2026-11-08', ['festivals'])).toEqual([]);
   });
   it.each([
     ['01-15', 'Indian Army Day'], ['01-23', 'Parakram Diwas (India)'],
@@ -105,7 +115,7 @@ describe('Daily celebration automation', () => {
     expect(occasionsForDate('2026-01-02').every(o=>o.category==='daily')).toBe(true);
   });
   it('does not auto-fill if Daily School Life is unchecked', () => {
-    expect(occasionsForDate('2026-01-02',['leaders','global','festivals'])).toEqual([]);
+    expect(occasionsForDate('2026-01-02',['lunar','leaders','global','festivals'])).toEqual([]);
   });
   it('keeps all selected occasions in the daily captions', () => {
     const content=dailyPosterContent('2026-12-03',occasionsForDate('2026-12-03'));
@@ -117,8 +127,8 @@ describe('Daily celebration automation', () => {
     expect(content.captionTa).toContain('#NethajiVidhyalayamChennai');
   });
   it('uses a confirmed date entry for a changing festival', () => {
-    const extra={id:'diwali-2026',monthDay:'11-08',title:'Deepavali',category:'festivals' as const,description:'Festival of lights',source:''};
-    expect(occasionsForDate('2026-11-08',['festivals'],[extra]).map(o=>o.title)).toEqual(['Deepavali']);
-    expect(occasionsForDate('2027-11-08',['festivals'])).toEqual([]);
+    const extra={id:'diwali-2026',monthDay:'11-08',title:'Deepavali',category:'lunar' as const,description:'Festival of lights',source:''};
+    expect(occasionsForDate('2026-11-08',['lunar'],[extra]).map(o=>o.title)).toEqual(['Deepavali']);
+    expect(occasionsForDate('2027-11-08',['lunar'])).toEqual([]);
   });
 });

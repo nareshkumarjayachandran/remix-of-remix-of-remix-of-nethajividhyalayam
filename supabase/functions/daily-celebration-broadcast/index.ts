@@ -8,11 +8,11 @@ import { schoolDate, occasionsForDate, dailyPosterContent, dailyRunDecision, typ
 import { hasCelebrationStaffRole, resolveDirectMetaConfig, socialCaption, validateSocialSelection } from '../_shared/celebrationSocial.ts';
 import { publishToFacebook, publishToInstagram } from '../_shared/metaPublish.ts';
 const respond=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...corsHeaders,'Content-Type':'application/json','Cache-Control':'no-store'}});
-const category=z.enum(['global','leaders','festivals','daily']);
+const category=z.enum(['lunar','global','leaders','festivals','daily']);
 const schema=z.discriminatedUnion('action',[
  z.object({action:z.literal('status')}).strict(),
  z.object({action:z.literal('preview'),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).strict(),
- z.object({action:z.literal('save'),enabled:z.boolean(),categories:z.array(category).min(1).max(4),platforms:z.array(z.enum(['facebook','instagram'])).max(2),website:z.boolean(),language:z.enum(['en','ta','bilingual']),resume:z.boolean().optional()}).strict(),
+ z.object({action:z.literal('save'),enabled:z.boolean(),categories:z.array(category).min(1).max(5),platforms:z.array(z.enum(['facebook','instagram'])).max(2),website:z.boolean(),language:z.enum(['en','ta','bilingual']),resume:z.boolean().optional()}).strict(),
  z.object({action:z.literal('run')}).strict(),z.object({action:z.literal('cron')}).strict(),
 ]);
 Deno.serve(async req=>{

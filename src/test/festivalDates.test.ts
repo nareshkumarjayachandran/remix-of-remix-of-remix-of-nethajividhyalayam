@@ -18,7 +18,7 @@ describe('Year-specific festival dates', () => {
     dates.forEach((date, i) => {
       const year = 2026 + i;
       expect(festivalDateForYear(id, year)?.date).toBe(date);
-      const occasion = occasionsForDate(date, ['festivals']).find(o => o.id === id);
+      const occasion = occasionsForDate(date, ['lunar']).find(o => o.id === id);
       expect(occasion).toBeDefined();
       expect(draftFromPreset(id, year).eventDate).toBe(festivalDateLabel(id, year));
       expect(dailyPosterContent(date, [occasion!]).eventDate).toBe(date);
@@ -26,8 +26,8 @@ describe('Year-specific festival dates', () => {
   });
   it('uses government Pongal dates instead of freezing January 14', () => {
     expect(draftFromPreset('pongal', 2026).eventDate).toBe('15 January 2026');
-    expect(occasionsForDate('2026-01-15', ['festivals']).some(o => o.id === 'pongal')).toBe(true);
-    expect(occasionsForDate('2026-01-14', ['festivals']).some(o => o.id === 'pongal')).toBe(false);
+    expect(occasionsForDate('2026-01-15', ['lunar']).some(o => o.id === 'pongal')).toBe(true);
+    expect(occasionsForDate('2026-01-14', ['lunar']).some(o => o.id === 'pongal')).toBe(false);
   });
   it('changes the date and both captions without discarding manual artwork or text edits', () => {
     const original = {...draftFromPreset('deepavali', 2026), title: 'Our festival greeting', photoZoom: 1.5};
@@ -68,7 +68,7 @@ describe('Year-specific festival dates', () => {
     expect(annualOccasionsForYear(2028).some(o => o.id === 'eid-ul-fitr')).toBe(true);
   });
   it('does not reuse the previous year’s Deepavali date', () => {
-    expect(occasionsForDate('2027-11-08', ['festivals'])).toEqual([]);
+    expect(occasionsForDate('2027-11-08', ['lunar'])).toEqual([]);
   });
   it('keeps each year’s festival identities unique', () => {
     for (const year of [2026, 2027, 2028, 2035, 2050, 2075]) {

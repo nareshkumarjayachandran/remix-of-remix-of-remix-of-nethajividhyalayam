@@ -1,11 +1,12 @@
 import { festivalsForYear } from './festivalDates.ts';
 export { FESTIVAL_DEFINITIONS, festivalDateForYear, festivalDateLabel, festivalDefinitionById } from './festivalDates.ts';
-export type DailyCategory = 'global' | 'leaders' | 'festivals' | 'daily';
+export type DailyCategory = 'lunar' | 'global' | 'leaders' | 'festivals' | 'daily';
 export interface AnnualWeekday { month: number; weekday: number; occurrence: 1 | 2 | 3 | 4 | 'last' }
 export interface DailyOccasion { id: string; monthDay: string; title: string; category: DailyCategory; description: string; source: string; recurrence?: AnnualWeekday; endMonthDay?: string }
 export const DAILY_CATEGORIES: {id: DailyCategory; label: string}[] = [
+ {id:'lunar',label:'🌙 Lunar & Tamil Festivals'},
  {id:'global',label:'Student & Global Days'}, {id:'leaders',label:'Freedom Fighters & Icons'},
- {id:'festivals',label:'Festivals & Campus'}, {id:'daily',label:'Daily School Life'},
+ {id:'festivals',label:'Campus & National Events'}, {id:'daily',label:'Daily School Life'},
 ];
 export const DAILY_SCHEDULE_UTC = '30 3 * * *';
 export const DAILY_TIME_LABEL = '9:00 AM • India time';
@@ -386,7 +387,7 @@ export function occasionsForDate(date:string, categories:DailyCategory[]=DAILY_C
  const normalize = (title: string) => title.toLowerCase().replace(/\([^)]*\)/g, '').replace(/diwali/g, 'deepavali').replace(/[^a-z0-9]/g, '');
  // An exact-date staff entry replaces the same festival, not a second automated poster.
  const dated = annual.filter(o=>o.endMonthDay ? monthDay>=o.monthDay && monthDay<=o.endMonthDay : o.monthDay===monthDay);
- const matches=[...dated.filter(o=>!extras.some(e=>e.category===o.category && (e.id===o.id || normalize(e.title)===normalize(o.title)))),...extras].filter(o=>categories.includes(o.category));
+ const matches=[...dated.filter(o=>!extras.some(e=>(e.category===o.category || (e.category==='festivals' && o.category==='lunar')) && (e.id===o.id || normalize(e.title)===normalize(o.title)))),...extras].filter(o=>categories.includes(o.category));
  if(matches.length || !categories.includes('daily')) return matches;
  const day=Math.floor(Date.parse(`${date}T00:00:00Z`)/86400000);
  const title=dailyThemes[((day%7)+7)%7];
