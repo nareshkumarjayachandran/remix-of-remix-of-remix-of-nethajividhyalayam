@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { festivalDateForYear, festivalDateLabel, FESTIVAL_DEFINITIONS } from '../../supabase/functions/_shared/festivalDates';
+import { annualOccasionsForYear, occasionsForDate, dailyPosterContent } from '@/lib/dailyCelebrations';
+import { CELEBRATION_PRESETS, draftFromPreset, draftForFestivalYear } from '@/lib/celebrationPresets';
+
+describe('Year-specific festival dates', () => {
+  it.each(FESTIVAL_DEFINITIONS)('offers $title under Festivals & Campus', festival => {
+    expect(CELEBRATION_PRESETS.find(p => p.id === festival.id)?.category).toBe('festivals');
+  });
+  it.each([
+    ['vinayaka-chaturthi', '2026-09-14', '2027-09-04', '2028-08-23'],
+    ['maha-shivaratri', '2026-02-15', '2027-03-06', '2028-02-23'],
+    ['krishna-jayanthi', '2026-09-04', '2027-08-25', '2028-08-13'],
+    ['deepavali', '2026-11-08', '2027-10-28', '2028-10-17'],
+    ['saraswati-puja', '2026-10-19', '2027-10-08', '2028-09-26'],
+    ['navratri', '2026-10-20', '2027-10-09', '2028-09-27'],
+  ])('uses each year’s Gregorian date for %s in presets and daily posts', (id, ...dates) => {
+    dates.forEach((date, i) => {
+      const year = 2026 + i;
+      expect(festivalDateForYear(id, year)?.date).toBe(date);
+      const occasion = occasionsForDate(date, ['festivals']).find(o => o.id === id);
+      expect(occasion).toBeDefined();
+      expect(draftFromPreset(id, year).eventDate).toBe(festivalDateLabel(id, year));
+      expect(dailyPosterContent(date, [occasion!]).eventDate).toBe(date);
+    });
+  });
+  it('uses government Pongal dates instead of freezing January 14', () => {
+    expect(draftFromPreset('pongal', 2026).eventDate).toBe('15 January 2026');
+    expect(occasionsForDate('2026-01-15', ['festivals']).some(o => o.id === 'pongal')).toBe(true);
+    expect(occasionsForDate('2026-01-14', ['festivals']).some(o => o.id === 'pongal')).toBe(false);
+  });
+  it('changes the date and both captions without discarding manual artwork or text edits', () => {
+    const original = {...draftFromPreset('deepavali', 2026), title: 'Our festival greeting', photoZoom: 1.5};
+    const next = draftForFestivalYear(original, 2027);
+    expect(next.eventDate).toBe('28 October 2027');
+    expect(next.captionEn).toContain('28 October 2027');
+    expect(next.captionTa).toContain('28 October 2027');
+    expect(next.captionEn).not.toContain('8 November 2026');
+    expect(next.title).toBe(original.title);
+    expect(next.photoZoom).toBe(1.5);
+  });
+  it('never carries a lunar date forward when the year is unverified', () => {
+    expect(draftFromPreset('deepavali', 2032).eventDate).toBe('Date awaiting confirmation for 2032');
+    expect(annualOccasionsForYear(2032).some(o => o.id === 'deepavali')).toBe(false);
+  });
+  it('repeats fixed Gregorian dates with the selected year', () => {
+    expect(draftFromPreset('christmas', 2032).eventDate).toBe('25 December 2032');
+    expect(draftFromPreset('republic-day', 2027).eventDate).toBe('26 January 2027');
+    expect(draftFromPreset('independence-day', 2028).eventDate).toBe('15 August 2028');
+  });
+  it('labels official Eid dates with moon-sighting caveat and keeps unconfirmed years unscheduled', () => {
+    expect(draftFromPreset('eid-ul-fitr', 2027).eventDate).toContain('10 March 2027');
+    expect(draftFromPreset('eid-ul-fitr', 2027).eventDate).toContain('subject to moon sighting');
+    expect(festivalDateForYear('eid-ul-adha', 2026)?.date).toBe('2026-05-28');
+    expect(annualOccasionsForYear(2028).some(o => o.id.startsWith('eid-'))).toBe(false);
+  });
+  it('does not reuse the previous year’s Deepavali date', () => {
+    expect(occasionsForDate('2027-11-08', ['festivals'])).toEqual([]);
+  });
+  it('keeps each year’s festival identities unique', () => {
+    for (const year of [2026, 2027, 2028]) {
+      const entries = annualOccasionsForYear(year);
+      expect(new Set(entries.map(o => o.id)).size).toBe(entries.length);
+    }
+  });
+});

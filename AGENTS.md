@@ -23,3 +23,4 @@
 - Keep homepage shortcuts in normal document flow with depth colours defined in global CSS; negative section offsets can obscure published announcement details.
 - Keep event video selection, private uploads, published-ID playback links, and staff video delivery functions isolated from photo drafts and automation; website-only branding must never be represented as baked into social MP4s.
 - Track video delivery claims per post/platform and YouTube upload claims per post; use the connected YouTube gateway with bounded resumable chunks and require an explicit audience/privacy choice to prevent duplicates and accidental exposure.
+- Keep Studio festival preset dates and dated annual/broadcast entries in `_shared/festivalDates.ts`, with source-backed Chennai/Tamil Nadu Gregorian dates per year; never reuse a lunar or Tamil solar MM-DD for an unverified year, and label Eid's official holiday dates as moon-sighting dependent.

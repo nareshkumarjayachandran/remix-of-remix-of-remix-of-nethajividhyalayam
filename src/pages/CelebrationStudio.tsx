@@ -12,7 +12,7 @@ import PosterArtworkPanel from "@/components/celebration/PosterArtworkPanel";
 import StaffPublishPanel from "@/components/celebration/StaffPublishPanel";
 import DailyOccasionPicker from "@/components/celebration/DailyOccasionPicker";
 import { BannerStyleControls } from "@/components/celebration/BannerAdjustControls";
-import { dailyPosterContent, occasionsForDate, schoolDate } from "@/lib/dailyCelebrations";
+import { dailyPosterContent, festivalDateForYear, occasionsForDate, schoolDate } from "@/lib/dailyCelebrations";
 import {
   clampLineThickness,
   clampLineWidth,
@@ -33,6 +33,8 @@ import {
   DEFAULT_CELEBRATION_HASHTAGS,
   DEFAULT_CUSTOM_3D_THEME,
   draftFromPreset,
+  draftForFestivalYear,
+  presetDateForYear,
   isLineSelection,
   lineIdFromSelection,
   type BannerDecorativeLine,
@@ -62,6 +64,7 @@ const CelebrationStudio = () => {
   const defaultBaselineRef = useRef<CelebrationDraft>(draft);
   const lastCoalesceRef = useRef<{ key: string; time: number } | null>(null);
   const [category, setCategory] = useState<"all" | CelebrationCategory>("all");
+  const [presetYear, setPresetYear] = useState(Number(schoolDate().slice(0, 4)));
   const [formatId, setFormatId] = useState<BannerFormatId>("square");
   const [captionLang, setCaptionLang] = useState<"en" | "ta">("en");
   const [copied, setCopied] = useState(false);
@@ -174,12 +177,18 @@ const CelebrationStudio = () => {
 
   const selectPreset = (presetId: string) => {
     const nextBase: CelebrationDraft = {
-      ...draftFromPreset(presetId),
+      ...draftFromPreset(presetId, presetYear),
       showEventDetails: draft.showEventDetails ?? false,
     };
     defaultBaselineRef.current = nextBase;
     applyDraft(() => nextBase);
     setActiveSegment(null);
+  };
+
+  const changePresetYear = (year: number) => {
+    setPresetYear(year);
+    defaultBaselineRef.current = draftForFestivalYear(defaultBaselineRef.current, year);
+    applyDraft(prev => draftForFestivalYear(prev, year));
   };
 
   const pickDailyDraft = (nextDraft: CelebrationDraft) => {
@@ -420,9 +429,9 @@ const CelebrationStudio = () => {
               <EventVideoPanel active={mediaTab === 'video'} />
             </TabsContent>
             <TabsContent value="photo" forceMount className="space-y-8 data-[state=inactive]:hidden">
-          <DailyOccasionPicker onPick={pickDailyDraft} />
+          <DailyOccasionPicker onPick={pickDailyDraft} onYearChange={changePresetYear} selectedYear={presetYear} />
           {/* Step 1: Celebration Preset Bar */}
-          <div className="space-y-3">
+          <div data-testid="celebration-presets" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 1. Choose an Occasion or Celebration Preset
@@ -444,12 +453,32 @@ const CelebrationStudio = () => {
                 ))}
               </div>
             </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="min-w-0 flex-1 basis-64">
+                <Label htmlFor="celebration-preset">Occasion or Celebration Preset</Label>
+                <select id="celebration-preset" className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={visiblePresets.some(p => p.id === draft.presetId) ? draft.presetId : ""} onChange={e => selectPreset(e.target.value)}>
+                  <option value="" disabled>Choose a celebration</option>
+                  {visiblePresets.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="festival-year">Celebration Year • India</Label>
+                <select id="festival-year" className="mt-1 block h-10 rounded-md border border-input bg-background px-3 text-sm" value={presetYear} onChange={e => changePresetYear(Number(e.target.value))}>
+                  {Array.from({ length: 8 }, (_, i) => Number(schoolDate().slice(0, 4)) - 1 + i).map(y => <option key={y} value={y}>{y}</option>)}
+                </select>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">Fixed Gregorian dates repeat each year. Lunar and Tamil solar festivals use year-specific dates. Available dates: 2026–2028; dates not yet verified stay awaiting confirmation. Eid uses Tamil Nadu holiday dates, subject to moon sighting.</p>
+            {presetDateForYear(draft.presetId, presetYear) && <p role="status" className="text-sm font-medium text-primary">Festival date: {draft.eventDate}
+              {festivalDateForYear(draft.presetId, presetYear)?.source && <a className="ml-2 text-xs underline" href={festivalDateForYear(draft.presetId, presetYear)!.source} target="_blank" rel="noopener noreferrer">Date reference</a>}
+            </p>}
             <div className="flex flex-wrap gap-2">
               {visiblePresets.map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
                   onClick={() => selectPreset(preset.id)}
+                  title={presetDateForYear(preset.id, presetYear) ?? preset.eventDate}
                   className={`px-3.5 py-2 rounded-full text-sm font-medium border transition-colors ${
                     draft.presetId === preset.id
                       ? "bg-primary text-primary-foreground border-primary"

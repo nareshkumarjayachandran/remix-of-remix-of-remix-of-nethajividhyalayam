@@ -1,3 +1,9 @@
+# Year-aware festival presets
+- [x] Add traditional festival presets and year selection with sourced Gregorian dates for 2026–2028 (official Tamil Nadu notifications for 2026–2027).
+- [x] Share dated festivals with calendar and automation; prevent stale dates, label moon-sighting dependence, and keep unconfirmed years unscheduled.
+- [x] Test year changes, captions and desktop/mobile selection; 315 tests pass and deployed read-only festival previews pass without posting.
+- [ ] Add official 2028 Eid and future year dates when regional notifications are published/verified; no perpetual external date-sync service is configured.
+
 # Celebration calendar completeness
 - [x] Audit official observances across all months and expand the shared calendar to 366 entries without duplicates or guessed lunar festival dates; cover all UN days/weeks, annual weekday rules, and 11 additional government-confirmed Indian days.
 - [x] Verify multiple occasions per date, individual draft selection, year-changing dates and signed-in automation previews; 282 tests pass, mobile fits, and the updated automation function is deployed without sending posts.

@@ -1,3 +1,5 @@
+import { festivalsForYear } from './festivalDates.ts';
+export { FESTIVAL_DEFINITIONS, festivalDateForYear, festivalDateLabel } from './festivalDates.ts';
 export type DailyCategory = 'global' | 'leaders' | 'festivals' | 'daily';
 export interface AnnualWeekday { month: number; weekday: number; occurrence: 1 | 2 | 3 | 4 | 'last' }
 export interface DailyOccasion { id: string; monthDay: string; title: string; category: DailyCategory; description: string; source: string; recurrence?: AnnualWeekday; endMonthDay?: string }
@@ -362,7 +364,7 @@ export const DAILY_OCCASIONS: DailyOccasion[] = [
 ];
 // Resolve nth/last weekdays in UTC, shared by browsing and the unattended broadcaster.
 export function annualOccasionsForYear(year: number): DailyOccasion[] {
- return DAILY_OCCASIONS.map(occasion => {
+ return [...DAILY_OCCASIONS.map(occasion => {
   const rule = occasion.recurrence;
   if (!rule) return occasion;
   const month = rule.month - 1;
@@ -375,13 +377,16 @@ export function annualOccasionsForYear(year: number): DailyOccasion[] {
    day = 1 + (rule.weekday - firstWeekday + 7) % 7 + (rule.occurrence - 1) * 7;
   }
   return {...occasion, monthDay: `${String(rule.month).padStart(2,'0')}-${String(day).padStart(2,'0')}`};
- }).sort((a,b) => a.monthDay.localeCompare(b.monthDay) || a.title.localeCompare(b.title));
+ }), ...festivalsForYear(year)].sort((a,b) => a.monthDay.localeCompare(b.monthDay) || a.title.localeCompare(b.title));
 }
 const dailyThemes = ['Every Child Deserves a Place to Shine','Kindness Makes Our School Stronger','Curious Minds, Bright Futures','Healthy Children, Happy Learning','Protect Our Soil, Grow Our Future','Read, Imagine, Discover','Together We Learn and Grow'];
 export function occasionsForDate(date:string, categories:DailyCategory[]=DAILY_CATEGORIES.map(c=>c.id), extras:DailyOccasion[]=[]):DailyOccasion[] {
  const monthDay=date.slice(5);
  const annual = annualOccasionsForYear(Number(date.slice(0,4)));
- const matches=[...annual.filter(o=>o.endMonthDay ? monthDay>=o.monthDay && monthDay<=o.endMonthDay : o.monthDay===monthDay),...extras].filter(o=>categories.includes(o.category));
+ const normalize = (title: string) => title.toLowerCase().replace(/\([^)]*\)/g, '').replace(/diwali/g, 'deepavali').replace(/[^a-z0-9]/g, '');
+ // An exact-date staff entry replaces the same festival, not a second automated poster.
+ const dated = annual.filter(o=>o.endMonthDay ? monthDay>=o.monthDay && monthDay<=o.endMonthDay : o.monthDay===monthDay);
+ const matches=[...dated.filter(o=>!extras.some(e=>e.category===o.category && (e.id===o.id || normalize(e.title)===normalize(o.title)))),...extras].filter(o=>categories.includes(o.category));
  if(matches.length || !categories.includes('daily')) return matches;
  const day=Math.floor(Date.parse(`${date}T00:00:00Z`)/86400000);
  const title=dailyThemes[((day%7)+7)%7];

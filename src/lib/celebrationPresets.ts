@@ -1,3 +1,4 @@
+import { festivalDateLabel } from '../../supabase/functions/_shared/festivalDates';
 import {
   BANNER_FONTS,
   BANNER_FONT_GROUPS,
@@ -587,6 +588,37 @@ export const CELEBRATION_PRESETS: CelebrationPreset[] = [
   },
 ];
 
+
+// Additional editable manual presets; the shared year registry supplies dates.
+const additionalFestivalPresets = [
+  ['vinayaka-chaturthi', 'Vinayaka Chaturthi', 'Pillayar Chaturthi • Wisdom & New Beginnings', 'இனிய விநாயகர் சதுர்த்தி நல்வாழ்த்துக்கள்!', 'lotus-crimson', 'Decorated Ganesha idol, fresh flowers, brass lamps and colourful kolam'],
+  ['maha-shivaratri', 'Maha Shivaratri', 'Peace • Reflection • Devotion', 'மகா சிவராத்திரி நல்வாழ்த்துக்கள்!', 'royal-gold', 'Serene Shiva temple, crescent moon, glowing lamps and deep blue night sky'],
+  ['eid-ul-fitr', 'Eid-ul-Fitr (Ramzan)', 'Sharing Joy, Kindness & Gratitude', 'இனிய ரமலான் ஈகைத் திருநாள் நல்வாழ்த்துக்கள்!', 'pongal-harvest', 'Crescent moon, festive lanterns, elegant emerald and gold arches'],
+  ['eid-ul-adha', 'Eid-ul-Adha (Bakrid)', 'Compassion • Generosity • Togetherness', 'இனிய பக்ரீத் நல்வாழ்த்துக்கள்!', 'pongal-harvest', 'Elegant mosque silhouette, warm festive lanterns, golden crescent moon'],
+  ['tamil-new-year', 'Tamil New Year (Puthandu)', 'New Beginnings • Tamil Heritage', 'இனிய தமிழ் புத்தாண்டு நல்வாழ்த்துக்கள்!', 'pongal-harvest', 'Traditional Tamil new year kani arrangement, mangoes, flowers, brass lamp and kolam'],
+  ['bhogi', 'Bhogi', 'Welcoming Fresh Beginnings', 'இனிய போகி திருநாள் நல்வாழ்த்துக்கள்!', 'saffron-maroon', 'South Indian harvest decorations, marigolds, sugarcane and colourful kolam'],
+  ['mattu-pongal', 'Mattu Pongal / Thiruvalluvar Day', 'Gratitude • Tamil Wisdom', 'இனிய மாட்டுப் பொங்கல் மற்றும் திருவள்ளுவர் தின நல்வாழ்த்துக்கள்!', 'pongal-harvest', 'Decorated cows, harvest fields and festive Tamil village scene'],
+  ['kaanum-pongal', 'Kaanum Pongal', 'Family • Friendship • Togetherness', 'இனிய காணும் பொங்கல் நல்வாழ்த்துக்கள்!', 'pongal-harvest', 'Joyful South Indian families celebrating harvest together in a green garden'],
+  ['navratri-start', 'Navratri Begins', 'Nine Nights of Culture & Devotion', 'இனிய நவராத்திரி நல்வாழ்த்துக்கள்!', 'lotus-crimson', 'Colourful South Indian golu doll steps, festive lamps and flower garlands'],
+  ['saraswati-puja', 'Saraswati Puja / Ayudha Puja', 'Celebrating Knowledge, Arts & Learning', 'இனிய சரஸ்வதி பூஜை மற்றும் ஆயுத பூஜை நல்வாழ்த்துக்கள்!', 'lotus-crimson', 'Veena, school books, flowers and lit brass kuthuvilakku lamp'],
+  ['guru-purnima', 'Guru Purnima', 'Honouring Our Teachers & Gurus', 'இனிய குரு பூர்ணிமா நல்வாழ்த்துக்கள்!', 'royal-gold', 'Glowing full moon, traditional books and brass lamp honouring teachers'],
+  ['christmas', 'Christmas', 'Peace • Joy • Goodwill', 'இனிய கிறிஸ்துமஸ் நல்வாழ்த்துக்கள்!', 'saffron-maroon', 'Decorated Christmas tree, warm fairy lights and colourful school festivities'],
+] as const;
+for (const [id, label, subtitle, tamilGreeting, themeId, scene] of additionalFestivalPresets) {
+  CELEBRATION_PRESETS.push({ id, label, category: 'festivals', themeId, title: `Happy ${label}`, subtitle,
+    greeting: `Wishing our students, parents and families a joyful ${label}, filled with kindness, peace and happy learning.`,
+    tamilGreeting, eventDate: '', eventTime: '', location: 'Nethaji Vidhyalayam Family',
+    hashtags: `#${id.replace(/-/g, '')} #NethajiVidhyalayam #Kovilambakkam`,
+    aiPrompt: `Vibrant culturally respectful school festival artwork: ${scene}. Rich colours, crisp detail, no lettering or logos.` });
+}
+export function presetDateForYear(presetId: string, year: number): string | undefined {
+  const festival = festivalDateLabel(presetId, year);
+  if (festival) return festival;
+  const fixed: Record<string, string> = { 'republic-day': '01-26', 'independence-day': '08-15', christmas: '12-25' };
+  if (!fixed[presetId]) return undefined;
+  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${year}-${fixed[presetId]}T00:00:00Z`));
+}
+
 export function getThemeById(themeId: string): CelebrationTheme {
   return CELEBRATION_THEMES.find((t) => t.id === themeId) ?? CELEBRATION_THEMES[0]!;
 }
@@ -720,8 +752,9 @@ export function buildCelebrationCaptions(preset: Pick<CelebrationPreset, "title"
   return { captionEn, captionTa };
 }
 
-export function draftFromPreset(presetId: string): CelebrationDraft {
-  const preset = CELEBRATION_PRESETS.find((p) => p.id === presetId) ?? CELEBRATION_PRESETS[0]!;
+export function draftFromPreset(presetId: string, year = Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date()))): CelebrationDraft {
+  const original = CELEBRATION_PRESETS.find((p) => p.id === presetId) ?? CELEBRATION_PRESETS[0]!;
+  const preset = { ...original, eventDate: presetDateForYear(original.id, year) ?? original.eventDate };
   const { captionEn, captionTa } = buildCelebrationCaptions(preset);
   return {
     presetId: preset.id,
@@ -735,6 +768,15 @@ export function draftFromPreset(presetId: string): CelebrationDraft {
     captionEn,
     captionTa,
     aiPrompt: preset.aiPrompt,
+  };
+}
+
+export function draftForFestivalYear(draft: CelebrationDraft, year: number): CelebrationDraft {
+  const date = presetDateForYear(draft.presetId, year);
+  if (!date) return draft;
+  return { ...draft, eventDate: date,
+    captionEn: draft.eventDate ? draft.captionEn.split(draft.eventDate).join(date) : draft.captionEn,
+    captionTa: draft.eventDate ? draft.captionTa.split(draft.eventDate).join(date) : draft.captionTa,
   };
 }
 

@@ -3,7 +3,7 @@ import { CalendarDays, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { schoolDate, occasionsForDate, annualOccasionsForYear, dailyPosterContent, DAILY_OCCASIONS, DAILY_CATEGORIES, type DailyCategory } from '@/lib/dailyCelebrations';
+import { schoolDate, occasionsForDate, annualOccasionsForYear, dailyPosterContent, DAILY_CATEGORIES, type DailyCategory } from '@/lib/dailyCelebrations';
 import type { DailyOccasion } from '@/lib/dailyCelebrations';
 import type { CelebrationDraft } from '@/lib/celebrationPresets';
 
@@ -30,15 +30,22 @@ function occasionDateLabel(occasion: DailyOccasion): string {
  return occasion.endMonthDay ? `${start} – ${formatOccasionDate(occasion.endMonthDay)}` : start;
 }
 
-export default function DailyOccasionPicker({onPick}:{onPick:(draft:CelebrationDraft)=>void}) {
- const [date,setDate]=useState(schoolDate());
+export default function DailyOccasionPicker({onPick,onYearChange,selectedYear}:{onPick:(draft:CelebrationDraft)=>void;onYearChange?:(year:number)=>void;selectedYear?:number}) {
+ const [localDate,setDate]=useState(schoolDate());
+ const date=useMemo(()=>{
+   if (!selectedYear) return localDate;
+   const [,month,day]=localDate.split('-').map(Number);
+   const lastDay=new Date(Date.UTC(selectedYear,month,0)).getUTCDate();
+   return `${selectedYear}-${String(month).padStart(2,'0')}-${String(Math.min(day,lastDay)).padStart(2,'0')}`;
+ },[localDate,selectedYear]);
+ const chooseDate=(next:string)=>{setDate(next);onYearChange?.(Number(next.slice(0,4)));};
  const [category,setCategory]=useState<'all'|DailyCategory>('all');
  const [search,setSearch]=useState('');
  const year = date.slice(0, 4);
  const selected=useMemo(()=>occasionsForDate(date,category==='all'?undefined:[category]),[date,category]);
  const catalog=useMemo(()=>annualOccasionsForYear(Number(year)).filter(o=>(category==='all'||category===o.category)&&(`${o.title} ${o.monthDay} ${occasionDateLabel(o)}`).toLowerCase().includes(search.toLowerCase())),[category,search,year]);
- return <div className="space-y-4 border-y border-border py-5">
-  <div className="flex flex-wrap items-end gap-3 justify-between"><h2 className="font-serif text-xl text-primary font-bold flex items-center gap-2"><CalendarDays className="w-5 h-5"/>Daily Events & Leaders</h2><div className="flex flex-wrap items-end gap-2"><div><Label htmlFor="daily-pick-date">Calendar Date • India</Label><Input id="daily-pick-date" type="date" value={date} onChange={e=>setDate(e.target.value||schoolDate())}/></div><Button variant="outline" onClick={()=>setDate(schoolDate())}>Today</Button><Button disabled={!selected.length} onClick={()=>onPick(dailyPosterContent(date,selected))}><Sparkles className="w-4 h-4 mr-2"/>Use Today’s Picks</Button></div></div>
+ return <div data-testid="daily-occasion-picker" className="space-y-4 border-y border-border py-5">
+  <div className="flex flex-wrap items-end gap-3 justify-between"><h2 className="font-serif text-xl text-primary font-bold flex items-center gap-2"><CalendarDays className="w-5 h-5"/>Daily Events & Leaders</h2><div className="flex flex-wrap items-end gap-2"><div><Label htmlFor="daily-pick-date">Calendar Date • India</Label><Input id="daily-pick-date" type="date" value={date} onChange={e=>chooseDate(e.target.value||schoolDate())}/></div><Button variant="outline" onClick={()=>chooseDate(schoolDate())}>Today</Button><Button disabled={!selected.length} onClick={()=>onPick(dailyPosterContent(date,selected))}><Sparkles className="w-4 h-4 mr-2"/>Use Today’s Picks</Button></div></div>
   <div className="flex flex-wrap gap-2"><Button size="sm" variant={category==='all'?'default':'outline'} onClick={()=>setCategory('all')}>All Occasions</Button>{DAILY_CATEGORIES.map(c=><Button key={c.id} size="sm" variant={category===c.id?'default':'outline'} onClick={()=>setCategory(c.id)}>{c.label}</Button>)}</div>
   <div className="divide-y divide-border">
     {selected.length ? selected.map(o => {
@@ -74,11 +81,12 @@ export default function DailyOccasionPicker({onPick}:{onPick:(draft:CelebrationD
   <details>
     <summary
       className="cursor-pointer text-sm font-semibold text-primary"
-      title={`Browse all ${DAILY_OCCASIONS.length} annual occasions with dates and references`}
+      title={`Browse all ${annualOccasionsForYear(Number(year)).length} annual occasions with dates and references`}
     >
-      Browse annual calendar ({DAILY_OCCASIONS.length} dated entries)
+      Browse annual calendar ({annualOccasionsForYear(Number(year)).length} dated entries)
     </summary>
     <div className="space-y-3 pt-3">
+      <p className="text-xs text-muted-foreground">Festival dates are for {year}, Chennai / Tamil Nadu. Unverified years are not repeated. Eid dates follow the Tamil Nadu holiday notification and may change with moon sighting.</p>
       <Input aria-label="Search annual occasions" placeholder="Search leader, occasion, month or MM-DD" value={search} onChange={e=>setSearch(e.target.value)}/>
       <div className="max-h-64 overflow-y-auto divide-y divide-border">
         {catalog.map(o => {
@@ -115,7 +123,7 @@ export default function DailyOccasionPicker({onPick}:{onPick:(draft:CelebrationD
                 className="h-7 px-2 text-xs shrink-0"
                 title={`Use ${o.title} (${readableDate})`}
                 onClick={() => {
-                  setDate(fullDate);
+                  chooseDate(fullDate);
                   onPick(dailyPosterContent(fullDate, [o]));
                 }}
               >
