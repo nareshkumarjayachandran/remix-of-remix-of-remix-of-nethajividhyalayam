@@ -1,5 +1,5 @@
 import { festivalsForYear } from './festivalDates.ts';
-export { FESTIVAL_DEFINITIONS, festivalDateForYear, festivalDateLabel } from './festivalDates.ts';
+export { FESTIVAL_DEFINITIONS, festivalDateForYear, festivalDateLabel, festivalDefinitionById } from './festivalDates.ts';
 export type DailyCategory = 'global' | 'leaders' | 'festivals' | 'daily';
 export interface AnnualWeekday { month: number; weekday: number; occurrence: 1 | 2 | 3 | 4 | 'last' }
 export interface DailyOccasion { id: string; monthDay: string; title: string; category: DailyCategory; description: string; source: string; recurrence?: AnnualWeekday; endMonthDay?: string }

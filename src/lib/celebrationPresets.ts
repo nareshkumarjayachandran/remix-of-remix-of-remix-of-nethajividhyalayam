@@ -1,4 +1,4 @@
-import { festivalDateLabel } from '../../supabase/functions/_shared/festivalDates';
+import { festivalDateForYear, festivalDateLabel, FESTIVAL_DEFINITIONS } from '../../supabase/functions/_shared/festivalDates';
 import {
   BANNER_FONTS,
   BANNER_FONT_GROUPS,
@@ -140,12 +140,14 @@ export const BANNER_COLOR_SWATCHES = [
 ] as const;
 
 export type CelebrationCategory = "global" | "leaders" | "festivals";
+export type CelebrationFilterCategory = "all" | "lunar" | "campus" | CelebrationCategory;
 
-export const CELEBRATION_CATEGORIES: { id: "all" | CelebrationCategory; label: string }[] = [
+export const CELEBRATION_CATEGORIES: { id: CelebrationFilterCategory; label: string }[] = [
   { id: "all", label: "All Occasions" },
+  { id: "lunar", label: "🌙 Lunar & Tamil Festivals" },
   { id: "global", label: "Student & Global Days" },
   { id: "leaders", label: "Freedom Fighters & Icons" },
-  { id: "festivals", label: "Festivals & Campus" },
+  { id: "campus", label: "Campus & National Events" },
 ];
 
 export type BannerFormatId = "square" | "story" | "landscape";
@@ -603,6 +605,12 @@ const additionalFestivalPresets = [
   ['saraswati-puja', 'Saraswati Puja / Ayudha Puja', 'Celebrating Knowledge, Arts & Learning', 'இனிய சரஸ்வதி பூஜை மற்றும் ஆயுத பூஜை நல்வாழ்த்துக்கள்!', 'lotus-crimson', 'Veena, school books, flowers and lit brass kuthuvilakku lamp'],
   ['guru-purnima', 'Guru Purnima', 'Honouring Our Teachers & Gurus', 'இனிய குரு பூர்ணிமா நல்வாழ்த்துக்கள்!', 'royal-gold', 'Glowing full moon, traditional books and brass lamp honouring teachers'],
   ['christmas', 'Christmas', 'Peace • Joy • Goodwill', 'இனிய கிறிஸ்துமஸ் நல்வாழ்த்துக்கள்!', 'saffron-maroon', 'Decorated Christmas tree, warm fairy lights and colourful school festivities'],
+  ['thaipusam', 'Thaipusam', 'Devotion • Courage • Tamil Heritage', 'இனிய தைப்பூசம் நல்வாழ்த்துக்கள்!', 'saffron-maroon', 'Golden vel, peacock feathers, glowing temple lamps and festive yellow marigold garlands'],
+  ['panguni-uthiram', 'Panguni Uthiram', 'Harmony • Blessings • Sacred Celebration', 'இனிய பங்குனி உத்திரம் நல்வாழ்த்துக்கள்!', 'lotus-crimson', 'Traditional South Indian temple gopuram, flower garlands, glowing brass lamps and full moon'],
+  ['chithra-pournami', 'Chithra Pournami', 'Full Moon Grace • Renewal & Gratitude', 'இனிய சித்ரா பௌர்ணமி நல்வாழ்த்துக்கள்!', 'royal-gold', 'Radiant golden full moon over calm river waters with glowing clay lamps and jasmine flowers'],
+  ['avani-avittam', 'Avani Avittam / Raksha Bandhan', 'Sacred Bonds • Learning & Renewal', 'இனிய ஆவணி அவிட்டம் மற்றும் ரக்ஷா பந்தன் நல்வாழ்த்துக்கள்!', 'saffron-maroon', 'Traditional festive rakhi threads, brass lamp, marigold flowers and warm family warmth'],
+  ['karthigai-deepam', 'Karthigai Deepam', 'Festival of Sacred Lamps & Light', 'இனிய திருக்கார்த்திகை தீபம் நல்வாழ்த்துக்கள்!', 'saffron-maroon', 'Rows of glowing terracotta agal vilakku oil lamps arranged on colourful kolam in warm twilight'],
+  ['hanuman-jayanti', 'Hanuman Jayanti', 'Strength • Humility • Devotion', 'இனிய அனுமன் ஜெயந்தி நல்வாழ்த்துக்கள்!', 'saffron-maroon', 'Warm devotional saffron sunrise, glowing temple lamps, jasmine garlands and serene golden light'],
 ] as const;
 for (const [id, label, subtitle, tamilGreeting, themeId, scene] of additionalFestivalPresets) {
   CELEBRATION_PRESETS.push({ id, label, category: 'festivals', themeId, title: `Happy ${label}`, subtitle,
@@ -611,6 +619,63 @@ for (const [id, label, subtitle, tamilGreeting, themeId, scene] of additionalFes
     hashtags: `#${id.replace(/-/g, '')} #NethajiVidhyalayam #Kovilambakkam`,
     aiPrompt: `Vibrant culturally respectful school festival artwork: ${scene}. Rich colours, crisp detail, no lettering or logos.` });
 }
+
+const LUNAR_FESTIVAL_IDS = new Set<string>(FESTIVAL_DEFINITIONS.map((f) => f.id));
+const FIXED_PRESET_MONTH_DAY: Record<string, string> = {
+  'republic-day': '01-26', 'independence-day': '08-15', christmas: '12-25',
+  'international-yoga-day': '06-21', 'international-chess-day': '07-20',
+  'teachers-day': '09-05', 'childrens-day': '11-14', 'science-day': '02-28',
+  'environment-day': '06-05', 'netaji-jayanti': '01-23', 'gandhi-jayanti': '10-02',
+  'vivekananda-jayanti': '01-12', 'bharathiyar-jayanti': '12-11',
+};
+
+export function isLunarOrTamilFestival(presetId: string): boolean {
+  return LUNAR_FESTIVAL_IDS.has(presetId);
+}
+
+export function presetIsoDateForYear(presetId: string, year: number): string | undefined {
+  const festival = festivalDateForYear(presetId, year);
+  if (festival) return festival.date;
+  const mmdd = FIXED_PRESET_MONTH_DAY[presetId];
+  return mmdd ? `${year}-${mmdd}` : undefined;
+}
+
+export function presetShortDateForYear(presetId: string, year: number): string | undefined {
+  const iso = presetIsoDateForYear(presetId, year);
+  if (!iso) return undefined;
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${iso}T00:00:00Z`),
+  );
+}
+
+export function filterAndSortPresets(
+  category: CelebrationFilterCategory,
+  year: number,
+  todayIso: string,
+): { presets: CelebrationPreset[]; nextUpcomingId: string | null } {
+  const filtered = CELEBRATION_PRESETS.filter((preset) => {
+    if (category === 'all') return true;
+    if (category === 'lunar') return isLunarOrTamilFestival(preset.id);
+    if (category === 'campus') return preset.category === 'festivals' && !isLunarOrTamilFestival(preset.id);
+    return preset.category === category;
+  });
+  const anchorIso = todayIso.startsWith(`${year}-`) ? todayIso : `${year}-01-01`;
+  const dated = filtered.map((preset, index) => ({
+    preset,
+    index,
+    iso: presetIsoDateForYear(preset.id, year),
+  }));
+  const upcoming = dated
+    .filter((item) => item.iso && item.iso >= anchorIso)
+    .sort((a, b) => a.iso!.localeCompare(b.iso!));
+  const past = dated
+    .filter((item) => item.iso && item.iso < anchorIso)
+    .sort((a, b) => a.iso!.localeCompare(b.iso!));
+  const undated = dated.filter((item) => !item.iso);
+  const ordered = [...upcoming, ...past, ...undated].map((item) => item.preset);
+  return { presets: ordered, nextUpcomingId: upcoming[0]?.preset.id ?? null };
+}
+
 export function presetDateForYear(presetId: string, year: number): string | undefined {
   const festival = festivalDateLabel(presetId, year);
   if (festival) return festival;

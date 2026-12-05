@@ -12,7 +12,7 @@ import PosterArtworkPanel from "@/components/celebration/PosterArtworkPanel";
 import StaffPublishPanel from "@/components/celebration/StaffPublishPanel";
 import DailyOccasionPicker from "@/components/celebration/DailyOccasionPicker";
 import { BannerStyleControls } from "@/components/celebration/BannerAdjustControls";
-import { dailyPosterContent, festivalDateForYear, occasionsForDate, schoolDate } from "@/lib/dailyCelebrations";
+import { dailyPosterContent, festivalDateForYear, festivalDefinitionById, occasionsForDate, schoolDate } from "@/lib/dailyCelebrations";
 import {
   clampLineThickness,
   clampLineWidth,
@@ -34,14 +34,16 @@ import {
   DEFAULT_CUSTOM_3D_THEME,
   draftFromPreset,
   draftForFestivalYear,
+  filterAndSortPresets,
   presetDateForYear,
+  presetShortDateForYear,
   isLineSelection,
   lineIdFromSelection,
   type BannerDecorativeLine,
   type BannerFormatId,
   type BannerSegmentId,
   type BannerSelectionId,
-  type CelebrationCategory,
+  type CelebrationFilterCategory,
   type CelebrationDraft,
   type CustomBannerTheme,
 } from "@/lib/celebrationPresets";
@@ -63,7 +65,7 @@ const CelebrationStudio = () => {
   const draft = draftState.present;
   const defaultBaselineRef = useRef<CelebrationDraft>(draft);
   const lastCoalesceRef = useRef<{ key: string; time: number } | null>(null);
-  const [category, setCategory] = useState<"all" | CelebrationCategory>("all");
+  const [category, setCategory] = useState<CelebrationFilterCategory>("all");
   const [presetYear, setPresetYear] = useState(Number(schoolDate().slice(0, 4)));
   const [showPresets, setShowPresets] = useState(false);
   const [formatId, setFormatId] = useState<BannerFormatId>("square");
@@ -171,10 +173,9 @@ const CelebrationStudio = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleUndo, handleRedo]);
 
-  const visiblePresets =
-    category === "all"
-      ? CELEBRATION_PRESETS
-      : CELEBRATION_PRESETS.filter((preset) => preset.category === category);
+  const { presets: visiblePresets, nextUpcomingId } = filterAndSortPresets(category, presetYear, schoolDate());
+  const activeFestivalDef = festivalDefinitionById(draft.presetId);
+  const activeFestivalDate = festivalDateForYear(draft.presetId, presetYear);
 
   const selectPreset = (presetId: string) => {
     const nextBase: CelebrationDraft = {
@@ -468,25 +469,49 @@ const CelebrationStudio = () => {
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">Fixed Gregorian dates repeat each year. Lunar and Tamil solar festivals update automatically for 50 years (2026–2075) using Chennai Panchangam rules. Eid dates are subject to moon sighting.</p>
-                {presetDateForYear(draft.presetId, presetYear) && <p role="status" className="text-sm font-medium text-primary">Festival date: {draft.eventDate}
-                  {festivalDateForYear(draft.presetId, presetYear)?.source && <a className="ml-2 text-xs underline" href={festivalDateForYear(draft.presetId, presetYear)!.source} target="_blank" rel="noopener noreferrer">Date reference</a>}
-                </p>}
+                {presetDateForYear(draft.presetId, presetYear) && (
+                  <div role="status" className="space-y-1">
+                    <p className="text-sm font-medium text-primary">
+                      Festival date: {draft.eventDate}
+                      {activeFestivalDate?.source && <a className="ml-2 text-xs underline" href={activeFestivalDate.source} target="_blank" rel="noopener noreferrer">Date reference</a>}
+                    </p>
+                    {activeFestivalDef && (
+                      <p className="inline-flex flex-wrap items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                        <span>Panchangam: {activeFestivalDef.panchangam}</span>
+                        <span>•</span>
+                        <span>
+                          {activeFestivalDef.id.startsWith("eid-")
+                            ? "Subject to Moon Sighting"
+                            : activeFestivalDate?.status === "verified"
+                              ? "Verified Tamil Nadu Date"
+                              : "Chennai Panchangam (50-Year Schedule)"}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2">
-                  {visiblePresets.map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => selectPreset(preset.id)}
-                      title={presetDateForYear(preset.id, presetYear) ?? preset.eventDate}
-                      className={`px-3.5 py-2 rounded-full text-sm font-medium border transition-colors ${
-                        draft.presetId === preset.id
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-card text-foreground border-border hover:bg-muted"
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
+                  {visiblePresets.map((preset) => {
+                    const shortDate = presetShortDateForYear(preset.id, presetYear);
+                    const isNext = preset.id === nextUpcomingId;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => selectPreset(preset.id)}
+                        title={presetDateForYear(preset.id, presetYear) ?? preset.eventDate}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium border transition-colors ${
+                          draft.presetId === preset.id
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "bg-card text-foreground border-border hover:bg-muted"
+                        }`}
+                      >
+                        <span>{preset.label}</span>
+                        {shortDate && <span className="text-xs opacity-75">• {shortDate}</span>}
+                        {isNext && <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-accent-foreground">Upcoming</span>}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

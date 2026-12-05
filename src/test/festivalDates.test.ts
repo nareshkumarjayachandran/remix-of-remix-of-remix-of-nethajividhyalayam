@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { festivalDateForYear, festivalDateLabel, FESTIVAL_DEFINITIONS, FESTIVAL_YEAR_RANGE } from '../../supabase/functions/_shared/festivalDates';
+import { festivalDateForYear, festivalDateLabel, festivalDefinitionById, FESTIVAL_DEFINITIONS, FESTIVAL_YEAR_RANGE } from '../../supabase/functions/_shared/festivalDates';
 import { annualOccasionsForYear, occasionsForDate, dailyPosterContent } from '@/lib/dailyCelebrations';
-import { CELEBRATION_PRESETS, draftFromPreset, draftForFestivalYear } from '@/lib/celebrationPresets';
+import { CELEBRATION_PRESETS, draftFromPreset, draftForFestivalYear, filterAndSortPresets, presetShortDateForYear } from '@/lib/celebrationPresets';
 
 describe('Year-specific festival dates', () => {
   it.each(FESTIVAL_DEFINITIONS)('offers $title under Festivals & Campus', festival => {
@@ -75,5 +75,30 @@ describe('Year-specific festival dates', () => {
       const entries = annualOccasionsForYear(year);
       expect(new Set(entries.map(o => o.id)).size).toBe(entries.length);
     }
+  });
+  it('includes additional Tamil Nadu lunar festivals with verified 2026 dates and Panchangam context', () => {
+    const expected2026: [string, string][] = [
+      ['thaipusam', '2026-02-01'],
+      ['panguni-uthiram', '2026-04-01'],
+      ['chithra-pournami', '2026-05-01'],
+      ['avani-avittam', '2026-08-28'],
+      ['karthigai-deepam', '2026-11-24'],
+      ['hanuman-jayanti', '2026-04-02'],
+    ];
+    for (const [id, date] of expected2026) {
+      expect(festivalDateForYear(id, 2026)?.date).toBe(date);
+      expect(festivalDefinitionById(id)?.panchangam.length).toBeGreaterThan(10);
+    }
+    expect(presetShortDateForYear('vinayaka-chaturthi', 2026)).toBe('Sep 14');
+    expect(presetShortDateForYear('thaipusam', 2026)).toBe('Feb 1');
+  });
+  it('separates Lunar & Tamil festivals from Campus events and orders upcoming festivals first', () => {
+    const lunar = filterAndSortPresets('lunar', 2026, '2026-08-01');
+    expect(lunar.presets.every(p => FESTIVAL_DEFINITIONS.some(f => f.id === p.id))).toBe(true);
+    expect(lunar.nextUpcomingId).toBe('avani-avittam');
+    expect(lunar.presets[0]?.id).toBe('avani-avittam');
+    const campus = filterAndSortPresets('campus', 2026, '2026-08-01');
+    expect(campus.presets.some(p => p.id === 'annual-day')).toBe(true);
+    expect(campus.presets.some(p => p.id === 'deepavali')).toBe(false);
   });
 });
