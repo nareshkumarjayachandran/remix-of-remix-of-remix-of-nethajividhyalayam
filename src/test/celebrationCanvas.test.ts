@@ -141,10 +141,12 @@ describe("Celebration banner framing & text scaling", () => {
     expect(hitTestBannerSegment(boxes, 20, 20)).toBeNull();
   });
 
-  it("resolves default divider line for graphic banners, respects empty arrays, and hit-tests decorative lines", () => {
+  it("starts banners without a divider while preserving manually added lines", () => {
     const defaultGraphicLines = resolveBannerLines({});
-    expect(defaultGraphicLines).toHaveLength(1);
-    expect(defaultGraphicLines[0]?.id).toBe(DEFAULT_DIVIDER_LINE.id);
+    expect(defaultGraphicLines).toEqual([]);
+    expect(resolveBannerLines({ decorativeLines: [{ ...DEFAULT_DIVIDER_LINE }] })).toEqual([
+      DEFAULT_DIVIDER_LINE,
+    ]);
 
     expect(resolveBannerLines({ backgroundImageUrl: "data:image/png;base64,abc" })).toEqual([]);
     expect(resolveBannerLines({ decorativeLines: [] })).toEqual([]);

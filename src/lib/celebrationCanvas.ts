@@ -2,7 +2,6 @@ import { ensureBannerFontLoaded } from "./bannerFonts";
 import {
   BANNER_FORMATS,
   BANNER_FONTS,
-  DEFAULT_DIVIDER_LINE,
   resolveCelebrationTheme,
   SCHOOL_BRAND,
   type BannerDecorativeLine,
@@ -101,8 +100,7 @@ export function hitTestBannerSegment(
 export function resolveBannerLines(
   draft: Pick<BannerCanvasDraft, "decorativeLines" | "backgroundImageUrl">,
 ): BannerDecorativeLine[] {
-  if (draft.decorativeLines !== undefined) return draft.decorativeLines;
-  return draft.backgroundImageUrl ? [] : [{ ...DEFAULT_DIVIDER_LINE }];
+  return draft.decorativeLines ?? [];
 }
 
 export function clampLineWidth(width?: number): number {
