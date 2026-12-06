@@ -23,6 +23,7 @@ interface PosterArtworkPanelProps {
   savingDefault?: boolean;
   defaultReady?: boolean;
   signedIn?: boolean;
+  dailyAutoBroadcastEnabled?: boolean;
   preferenceError?: boolean;
   aiPrompt: string;
   backgroundImageUrl?: string;
@@ -37,11 +38,12 @@ const PosterArtworkPanel = ({
   title,
   artworkMode,
   onArtworkModeChange,
-  defaultArtworkMode = "upload",
+  defaultArtworkMode = "graphic",
   onSetDefault,
   savingDefault = false,
   defaultReady = true,
   signedIn = false,
+  dailyAutoBroadcastEnabled = false,
   preferenceError = false,
   aiPrompt,
   backgroundImageUrl,
@@ -50,7 +52,6 @@ const PosterArtworkPanel = ({
   onImageChange,
 }: PosterArtworkPanelProps) => {
   const [generating, setGenerating] = useState(false);
-  const [autoAiEnabled, setAutoAiEnabled] = useState(true);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [pcPhotos, setPcPhotos] = useState<LocalCampusPhoto[]>([]);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
@@ -135,7 +136,7 @@ const PosterArtworkPanel = ({
     }
   };
 
-  // One automatic attempt per AI-mode entry. Editing and failed responses do not replay a chargeable request.
+  // One automatic attempt per AI-mode entry only when AI is the saved default and Daily 9 AM Auto-Broadcast is ON.
   const generateRef = useRef(handleGenerateAiPhoto);
   generateRef.current = handleGenerateAiPhoto;
   useEffect(() => {
@@ -143,10 +144,10 @@ const PosterArtworkPanel = ({
       aiEntryStartedRef.current = false;
       return;
     }
-    if (!autoAiEnabled || !defaultReady || !signedIn || aiEntryStartedRef.current) return;
+    if (defaultArtworkMode !== "ai" || !dailyAutoBroadcastEnabled || !defaultReady || !signedIn || aiEntryStartedRef.current) return;
     aiEntryStartedRef.current = true;
     void generateRef.current();
-  }, [artworkMode, autoAiEnabled, defaultReady, signedIn]);
+  }, [artworkMode, defaultArtworkMode, dailyAutoBroadcastEnabled, defaultReady, signedIn]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -239,11 +240,8 @@ const PosterArtworkPanel = ({
             const selected = artworkMode === mode;
             const isDefault = defaultReady && defaultArtworkMode === mode;
             return (
-              <div
-                key={mode}
-                className={`relative flex min-h-8 flex-col justify-center rounded-lg border text-center text-[11px] font-semibold leading-[1.15] transition-all duration-150 ${selected ? "border-primary bg-primary text-primary-foreground shadow-sm ring-2 ring-primary/25" : "border-border bg-background text-foreground"}`}
-              >
               <button
+                key={mode}
                 type="button"
                 aria-label={label}
                 title={isDefault ? `${label} - your default artwork option` : label}
@@ -251,28 +249,12 @@ const PosterArtworkPanel = ({
                 aria-pressed={selected}
                 disabled={generating}
                 onClick={() => onArtworkModeChange(mode)}
-                className="flex min-h-8 w-full items-center justify-center gap-0.5 rounded-lg px-1 py-1 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                className={`relative flex min-h-8 w-full items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-center text-[11px] font-semibold leading-[1.15] transition-all duration-150 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${selected ? "border-primary bg-primary text-primary-foreground shadow-sm ring-2 ring-primary/25" : "border-border bg-background text-foreground"}`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span>{label}</span>
                 {isDefault && <Star className="h-2.5 w-2.5 shrink-0 fill-current opacity-90" aria-hidden="true" />}
               </button>
-              {mode === "ai" && <button
-                type="button"
-                role="switch"
-                aria-label="Automatic AI generation"
-                aria-checked={autoAiEnabled}
-                aria-describedby="cel-ai-auto-note"
-                disabled={generating}
-                onClick={() => setAutoAiEnabled((enabled) => !enabled)}
-                className="mx-auto mb-1 flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-              >
-                <span aria-hidden="true" className={`flex h-3.5 w-6 items-center rounded-full p-0.5 ${autoAiEnabled ? "bg-foreground/60" : "bg-foreground/20"}`}>
-                  <span className={`h-2.5 w-2.5 rounded-full bg-background transition-transform ${autoAiEnabled ? "translate-x-2.5" : "translate-x-0"}`} />
-                </span>
-                Auto {autoAiEnabled ? "On" : "Off"}
-              </button>}
-              </div>
             );
           })}
         </div>
@@ -285,8 +267,8 @@ const PosterArtworkPanel = ({
         </div>}
         {preferenceError && <p role="alert" className="text-xs text-destructive">Could not load your saved default. You can still choose artwork or save it again.</p>}
         <p id="cel-artwork-default-note" className="text-[11px] leading-snug text-muted-foreground">The star marks your default artwork option, used when Studio opens or is reset. AI uses AI credits; Upload and Graphic are free. Editing never regenerates.</p>
-        <p id="cel-ai-auto-note" className="text-[11px] leading-snug text-muted-foreground">{autoAiEnabled ? "Auto On: AI generates once when selected. Turn it off before selecting AI to edit your prompt first." : "Auto Off: selecting AI won't generate. Edit your prompt, then press Generate AI Photo when ready."} This switch applies during this Studio visit; it cannot cancel a generation already started.</p>
-        {artworkMode === "ai" && autoAiEnabled && defaultReady && !signedIn && <p className="text-xs text-muted-foreground">Sign in as school staff below to start automatic AI generation.</p>}
+        <p id="cel-ai-auto-note" className="text-[11px] leading-snug text-muted-foreground">{defaultArtworkMode === "ai" && dailyAutoBroadcastEnabled ? "Automatic AI generation is active because Generate AI Photo is your default and Daily 9 AM Auto-Broadcast is ON." : "Automatic AI generation runs only when Generate AI Photo is set as your default and Daily 9 AM Auto-Broadcast is ON. You can always press Generate AI Photo manually."}</p>
+        {artworkMode === "ai" && defaultArtworkMode === "ai" && defaultReady && !signedIn && <p className="text-xs text-muted-foreground">Sign in as school staff below to use automatic AI generation.</p>}
       </div>
       {artworkMode === "graphic" && <p className="text-xs text-muted-foreground">Use the colour, font, logo and text controls below. Any selected photo is kept while you switch options.</p>}
       {artworkMode === "ai" && <Textarea

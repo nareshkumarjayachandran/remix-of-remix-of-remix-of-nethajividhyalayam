@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Clock, Loader2, Play, Save, RotateCcw, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -15,6 +16,7 @@ type Settings=Tables<'celebration_automation_settings'>;
 type Run=Tables<'celebration_daily_runs'>;
 type Entry=Tables<'celebration_calendar_entries'>;
 export default function DailyAutomationPanel() {
+ const queryClient = useQueryClient();
  const [settings,setSettings]=useState<Settings|null>(null);const [runs,setRuns]=useState<Run[]>([]);const [today,setToday]=useState<DailyOccasion[]>([]);
  const [entries,setEntries]=useState<Entry[]>([]);const [busy,setBusy]=useState(false);const [confirm,setConfirm]=useState(false);const [error,setError]=useState('');const [saved,setSaved]=useState(false);
  const [entryTitle,setEntryTitle]=useState('');const [entryDate,setEntryDate]=useState(schoolDate());const [entryCategory,setEntryCategory]=useState<DailyCategory>('festivals');const [entrySource,setEntrySource]=useState('');
@@ -22,7 +24,7 @@ export default function DailyAutomationPanel() {
  const load=useCallback(async()=>{try{const data=await invoke({action:'status'});setSettings(data.settings);setRuns(data.runs);setToday(data.today);const {data:rows,error:err}=await supabase.from('celebration_calendar_entries').select('*').order('occasion_date');if(err)throw err;setEntries(rows??[]);setError('');setSaved(true);}catch(err){setError(err instanceof Error?err.message:'Daily controls unavailable');}},[]);
  useEffect(()=>{void load();},[load]);
  const change=(patch:Partial<Settings>)=>{setSettings(prev=>prev?{...prev,...patch}:prev);setSaved(false);};
- const save=async(resume=false)=>{if(!settings)return;setBusy(true);try{await invoke({action:'save',enabled:settings.enabled,categories:settings.categories,platforms:settings.platforms,website:settings.website,language:settings.language,resume});await load();toast({title:settings.enabled?'Daily 9 AM automation ON':'Daily automation OFF'});}catch(err){toast({title:'Could not save daily automation',description:err instanceof Error?err.message:'Try again',variant:'destructive'});}finally{setBusy(false);}};
+ const save=async(resume=false)=>{if(!settings)return;setBusy(true);try{await invoke({action:'save',enabled:settings.enabled,categories:settings.categories,platforms:settings.platforms,website:settings.website,language:settings.language,resume});await load();void queryClient.invalidateQueries({queryKey:['daily-broadcast-enabled']});toast({title:settings.enabled?'Daily 9 AM automation ON':'Daily automation OFF'});}catch(err){toast({title:'Could not save daily automation',description:err instanceof Error?err.message:'Try again',variant:'destructive'});}finally{setBusy(false);}};
  const run=async()=>{setConfirm(false);setBusy(true);try{const data=await invoke({action:'run'});toast({title:data.status==='published'?'Daily celebration published':'Daily posting result',description:data.message});await load();}catch(err){toast({title:'Daily posting needs attention',description:err instanceof Error?err.message:'Try again',variant:'destructive'});await load();}finally{setBusy(false);}};
  const addEntry=async()=>{if(!entryTitle.trim()||!entryDate)return;setBusy(true);try{if(entrySource && !/^https:\/\//.test(entrySource))throw new Error('Use an HTTPS date reference link');const {error:err}=await supabase.from('celebration_calendar_entries').insert({title:entryTitle.trim(),occasion_date:entryDate,category:entryCategory,source_url:entrySource,description:`Celebrating ${entryTitle.trim()} with our school community.`});if(err)throw err;setEntryTitle('');setEntrySource('');await load();toast({title:'Dated occasion added'});}catch(err){toast({title:'Could not add occasion',description:err instanceof Error?err.message:'Try again',variant:'destructive'});}finally{setBusy(false);}};
  const removeEntry=async(id:string)=>{setBusy(true);const {error:err}=await supabase.from('celebration_calendar_entries').delete().eq('id',id);if(err)toast({title:'Could not remove occasion',variant:'destructive'});else await load();setBusy(false);};

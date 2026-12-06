@@ -38,17 +38,17 @@ describe('Personal artwork defaults', () => {
     await act(async () => { await expect(result.current.save.mutateAsync('ai')).rejects.toThrow('Save refused'); });
     expect(result.current.defaultMode).toBe('graphic');
   });
-  it('uses upload initially and keeps a guest choice only during the visit', async () => {
+  it('uses classic graphic banner initially and keeps a guest choice only during the visit', async () => {
     mocks.userId = null;
     const { result, unmount } = renderHook(() => useArtworkPreference(), { wrapper });
     await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.defaultMode).toBe('upload');
-    await act(async () => { await result.current.save.mutateAsync('graphic'); });
-    await waitFor(() => expect(result.current.defaultMode).toBe('graphic'));
+    expect(result.current.defaultMode).toBe('graphic');
+    await act(async () => { await result.current.save.mutateAsync('upload'); });
+    await waitFor(() => expect(result.current.defaultMode).toBe('upload'));
     expect(mocks.upsert).not.toHaveBeenCalled();
     unmount();
     const reopened = renderHook(() => useArtworkPreference(), {wrapper});
     await waitFor(() => expect(reopened.result.current.ready).toBe(true));
-    expect(reopened.result.current.defaultMode).toBe('upload');
+    expect(reopened.result.current.defaultMode).toBe('graphic');
   });
 });

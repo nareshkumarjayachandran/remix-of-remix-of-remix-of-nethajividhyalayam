@@ -1,6 +1,8 @@
 import { parseBadgeDate, DATE_BADGE_COLORS } from "../../supabase/functions/_shared/dateBadge";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronDown, ChevronUp, Copy, Download, MessageCircle, Redo2, RefreshCw, RotateCcw, Sparkles, Undo2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,11 +54,25 @@ import {
 
 const CelebrationStudio = () => {
   const artworkPreference = useArtworkPreference();
+  const dailyBroadcastQuery = useQuery({
+    queryKey: ["daily-broadcast-enabled", artworkPreference.signedIn],
+    enabled: artworkPreference.signedIn,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("celebration_automation_settings")
+        .select("enabled")
+        .eq("id", true)
+        .maybeSingle();
+      if (error) return false;
+      return Boolean(data?.enabled);
+    },
+  });
+  const dailyAutoBroadcastEnabled = artworkPreference.signedIn && Boolean(dailyBroadcastQuery.data);
   const modeTouchedRef = useRef(false);
   const initialDraft = () => ({
     ...dailyPosterContent(schoolDate(), occasionsForDate(schoolDate())),
     showEventDetails: false,
-    artworkMode: "upload" as const,
+    artworkMode: "graphic" as const,
   });
   const [draftState, setDraftState] = useState<{
     past: CelebrationDraft[];
@@ -197,7 +213,7 @@ const CelebrationStudio = () => {
     const nextBase: CelebrationDraft = {
       ...draftFromPreset(presetId, presetYear),
       showEventDetails: draft.showEventDetails ?? false,
-      artworkMode: draft.artworkMode ?? "upload",
+      artworkMode: draft.artworkMode ?? "graphic",
     };
     defaultBaselineRef.current = nextBase;
     applyDraft(() => nextBase);
@@ -214,7 +230,7 @@ const CelebrationStudio = () => {
     const nextBase: CelebrationDraft = {
       ...nextDraft,
       showEventDetails: draft.showEventDetails ?? false,
-      artworkMode: draft.artworkMode ?? "upload",
+      artworkMode: draft.artworkMode ?? "graphic",
     };
     defaultBaselineRef.current = nextBase;
     applyDraft(() => nextBase);
@@ -546,14 +562,15 @@ const CelebrationStudio = () => {
 
               <PosterArtworkPanel
                 title={draft.title}
-                artworkMode={draft.artworkMode ?? "upload"}
+                artworkMode={draft.artworkMode ?? "graphic"}
                 onArtworkModeChange={(mode) => { modeTouchedRef.current = true; updateField("artworkMode", mode); }}
                 defaultArtworkMode={artworkPreference.defaultMode}
                 defaultReady={artworkPreference.ready}
                 signedIn={artworkPreference.signedIn}
+                dailyAutoBroadcastEnabled={dailyAutoBroadcastEnabled}
                 preferenceError={Boolean(artworkPreference.error)}
                 savingDefault={artworkPreference.save.isPending}
-                onSetDefault={() => artworkPreference.save.mutate(draft.artworkMode ?? "upload", {
+                onSetDefault={() => artworkPreference.save.mutate(draft.artworkMode ?? "graphic", {
                   onSuccess: () => toast({ title: artworkPreference.signedIn ? "Artwork default saved for your account" : "Artwork default set for this visit" }),
                   onError: () => toast({ title: "Could not save default. Please try again.", variant: "destructive" }),
                 })}

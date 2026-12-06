@@ -7,7 +7,7 @@ export type ArtworkMode = "upload" | "ai" | "graphic";
 export function useArtworkPreference() {
   const [userId, setUserId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [sessionDefault, setSessionDefault] = useState<ArtworkMode>("upload");
+  const [sessionDefault, setSessionDefault] = useState<ArtworkMode>("graphic");
   const client = useQueryClient();
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -27,7 +27,7 @@ export function useArtworkPreference() {
       const { data, error } = await supabase.from("celebration_artwork_preferences")
         .select("artwork_mode").eq("user_id", userId!).maybeSingle();
       if (error) throw error;
-      return (data?.artwork_mode ?? "upload") as ArtworkMode;
+      return (data?.artwork_mode ?? "graphic") as ArtworkMode;
     },
   });
   const save = useMutation({
@@ -47,7 +47,7 @@ export function useArtworkPreference() {
     },
   });
   return {
-    defaultMode: userId ? preference.data ?? "upload" : sessionDefault,
+    defaultMode: userId ? preference.data ?? "graphic" : sessionDefault,
     ready: authReady && (!userId || !preference.isPending),
     error: preference.error,
     signedIn: Boolean(userId),
