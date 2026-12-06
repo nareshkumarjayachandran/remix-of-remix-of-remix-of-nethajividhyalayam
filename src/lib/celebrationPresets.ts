@@ -107,7 +107,6 @@ export interface CelebrationDraft {
   dateBadgeBackground?: string;
   dateBadgeDayColor?: string;
   artworkMode?: "ai" | "upload" | "graphic";
-  composition?: import("./posterComposition").PosterComposition;
   schoolNameText?: string;
   schoolSubnameText?: string;
   footerContactText?: string;

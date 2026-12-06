@@ -11,7 +11,6 @@ import { toast } from "@/hooks/use-toast";
 import { useArtworkPreference } from "@/hooks/useArtworkPreference";
 import CelebrationBannerPreview from "@/components/celebration/CelebrationBannerPreview";
 import PosterArtworkPanel from "@/components/celebration/PosterArtworkPanel";
-import { POSTER_COMPOSITIONS } from "@/lib/posterComposition";
 import StaffPublishPanel from "@/components/celebration/StaffPublishPanel";
 import DailyOccasionPicker from "@/components/celebration/DailyOccasionPicker";
 import { BannerStyleControls } from "@/components/celebration/BannerAdjustControls";
@@ -140,7 +139,6 @@ const CelebrationStudio = () => {
       ...baseline,
       showEventDetails: false,
       artworkMode: artworkPreference.defaultMode,
-      composition: "auto",
       showDateBadge: true,
       dateBadgeScale: 1,
       dateBadgeBackground: undefined,
@@ -570,25 +568,6 @@ const CelebrationStudio = () => {
                   }))
                 }
               />
-
-              <div className="space-y-2">
-                <p id="composition-label" className="text-xs font-semibold">Creative Layout</p>
-                <div role="group" aria-labelledby="composition-label" className="flex flex-wrap gap-1">
-                  {POSTER_COMPOSITIONS.map(({ id, label }) => (
-                    <Button key={id} type="button" size="sm" variant={(draft.composition ?? "auto") === id ? "default" : "outline"}
-                      className="h-7 px-2 text-[11px]" aria-pressed={(draft.composition ?? "auto") === id}
-                      onClick={() => applyDraft(prev => ({ ...prev, composition: id, segmentOffsets: {}, photoZoom: 1, photoOffsetX: 0, photoOffsetY: 0 }))}>
-                      {label}
-                    </Button>
-                  ))}
-                </div>
-                <p className="text-[11px] leading-snug text-muted-foreground">
-                  {(draft.composition ?? "auto") === "manual"
-                    ? "Free Layout places text over the photo. Check faces before sharing."
-                    : "Smart Auto checks photo proportions and title length. Separate title, photo and contact areas keep the complete photo clear at reset framing — no face recognition or AI charge. Zooming or moving items manually may crop or cover subjects."}
-                  {" "}Layouts apply to Studio previews and exports, not the separate Daily 9 AM artwork.
-                </p>
-              </div>
 
               <BannerStyleControls
                 hasPhoto={draft.artworkMode !== "graphic" && Boolean(draft.backgroundImageUrl)}
