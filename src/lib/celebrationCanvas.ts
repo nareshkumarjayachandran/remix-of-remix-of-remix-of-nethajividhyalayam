@@ -1,5 +1,7 @@
 import { DATE_BADGE_COLORS, parseBadgeDate } from "../../supabase/functions/_shared/dateBadge";
 import { ensureBannerFontLoaded } from "./bannerFonts";
+import crestAsset from "@/assets/school-ribbon-crest.png.asset.json";
+import { fitProtectedPhoto, posterCompositionZones, resolvePosterComposition, type PosterRect } from "./posterComposition";
 import {
   BANNER_FORMATS,
   BANNER_FONTS,
@@ -23,7 +25,8 @@ function loadSchoolEmblem(): Promise<HTMLImageElement | null> {
       img.crossOrigin = "anonymous";
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = SCHOOL_BRAND.emblemPath;
+      // Absolute CDN URL also works on the separately hosted school website.
+      img.src = `https://nethavidhyalayam.lovable.app${crestAsset.url}`;
     });
   }
   return emblemImagePromise;
@@ -57,6 +60,7 @@ export type BannerCanvasDraft = Pick<
   | "dateBadgeBackground"
   | "dateBadgeDayColor"
   | "artworkMode"
+  | "composition"
   | "schoolNameText"
   | "schoolSubnameText"
   | "footerContactText"
@@ -573,6 +577,12 @@ export async function renderCelebrationBanner(
   ctx.clearRect(0, 0, width, height);
   const boxes: BannerSegmentBox[] = [];
 
+  if (draft.composition !== "manual") {
+    renderProtectedComposition(ctx, bgPhoto, emblem, draft, theme, width, height, boxes);
+    drawDateBadge(ctx, draft, width, height, boxes);
+    return boxes;
+  }
+
   if (bgPhoto) {
     renderPhotoPosterLayout(ctx, bgPhoto, emblem, draft, theme, isCustom3D, width, height, isStory, isLandscape, boxes);
     drawDateBadge(ctx, draft, width, height, boxes);
@@ -683,15 +693,8 @@ export async function renderCelebrationBanner(
       ctx.shadowBlur = 18;
       ctx.shadowOffsetY = 6;
     }
-    ctx.beginPath();
-    ctx.arc(emblemX, emblemY + emblemSize / 2, emblemSize / 2 + 6, 0, Math.PI * 2);
-    ctx.fillStyle = theme.accent;
-    ctx.fill();
-    ctx.shadowColor = "transparent";
-    ctx.beginPath();
-    ctx.arc(emblemX, emblemY + emblemSize / 2, emblemSize / 2, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(emblem, emblemX - emblemSize / 2, emblemY, emblemSize, emblemSize);
+    // Preserve the complete crest and ribbon; never clip the school mark to a circle.
+    ctx.drawImage(emblem, emblemX - emblemSize / 2, emblemY, emblemSize, emblemSize * emblem.naturalHeight / emblem.naturalWidth);
     ctx.restore();
     boxes.push({
       id: "logo",
@@ -894,6 +897,118 @@ export async function renderCelebrationBanner(
   return boxes;
 }
 
+/** Studio-only compositions; the unattended renderer intentionally remains independent. */
+function renderProtectedComposition(
+  ctx: CanvasRenderingContext2D, photo: HTMLImageElement | null, emblem: HTMLImageElement | null,
+  draft: BannerCanvasDraft, theme: CelebrationTheme, width: number, height: number, boxes: BannerSegmentBox[],
+) {
+  const layout = resolvePosterComposition(draft.composition, photo?.naturalWidth ?? width, photo?.naturalHeight ?? height, draft.title);
+  const zones = posterCompositionZones(width, height, layout);
+  const font = resolveBannerFont(draft.fontFamily);
+  const hidden = draft.hiddenSegments ?? {};
+  const gradient = ctx.createLinearGradient(0, 0, width, height);
+  gradient.addColorStop(0, theme.bgStart); gradient.addColorStop(1, theme.bgEnd);
+  ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
+  // Depth lighting belongs to the framing, never over the photograph.
+  const glow = ctx.createRadialGradient(width * 0.3, height * 0.12, 0, width * 0.3, height * 0.12, width * 0.8);
+  glow.addColorStop(0, "rgba(255,255,255,0.16)"); glow.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
+  if (photo) {
+    const rect = fitProtectedPhoto(photo.naturalWidth, photo.naturalHeight, zones.photo, draft.photoZoom, draft.photoOffsetX, draft.photoOffsetY);
+    ctx.save(); ctx.beginPath(); ctx.rect(zones.photo.x, zones.photo.y, zones.photo.w, zones.photo.h); ctx.clip();
+    ctx.drawImage(photo, rect.x, rect.y, rect.w, rect.h); ctx.restore();
+  } else {
+    // Decorative depth medallions for graphic mode; no default divider lines.
+    for (let i = 0; i < 3; i++) {
+      const r = width * (0.24 - i * 0.04);
+      ctx.save(); ctx.globalAlpha = 0.09 + i * 0.025;
+      ctx.strokeStyle = theme.accent; ctx.lineWidth = width * 0.015;
+      ctx.beginPath(); ctx.arc(width / 2, zones.photo.y + zones.photo.h / 2, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+  }
+
+  const text = (id: "title" | "subtitle" | "greeting" | "schoolName" | "eventMeta" | "footer", value: string, rect: PosterRect, size: number, scale: number | undefined, color: string, stack: string, maxLines = 3) => {
+    if (hidden[id] || !value.trim()) return;
+    const shift = computeSegmentShift(draft.segmentOffsets?.[id], width, height);
+    let px = size * clampTextScale(scale);
+    const prefix = id === "title" && font.titleStyle === "italic" ? "italic " : "";
+    let lines: string[] = [];
+    for (let attempt = 0; attempt < 90; attempt++) {
+      ctx.font = `${prefix}800 ${px}px ${stack}`;
+      lines = wrapText(ctx, value, rect.w, maxLines);
+      if (lines.every(line => ctx.measureText(line).width <= rect.w) && lines.length * px * 1.15 <= rect.h) break;
+      px *= 0.96;
+    }
+    const blockH = lines.length * px * 1.15;
+    const startY = rect.y + (rect.h - blockH) / 2;
+    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillStyle = color;
+    if (id === "title") {
+      ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 3;
+      if (layout === "editorial" && !draft.titleColor) {
+        const ink = ctx.createLinearGradient(0, rect.y, 0, rect.y + rect.h);
+        ink.addColorStop(0, theme.textPrimary); ink.addColorStop(0.65, theme.accent); ink.addColorStop(1, theme.textPrimary);
+        ctx.fillStyle = ink;
+      }
+    }
+    lines.forEach((line, i) => ctx.fillText(line, rect.x + rect.w / 2 + shift.dx, startY + i * px * 1.15 + shift.dy));
+    ctx.restore();
+    boxes.push({ id, x: rect.x + shift.dx, y: startY + shift.dy, w: rect.w, h: blockH });
+  };
+
+  if (emblem && !hidden.logo) {
+    const shift = computeSegmentShift(draft.segmentOffsets?.logo, width, height);
+    const size = zones.logo.w * clampLogoScale(draft.logoScale);
+    const x = zones.logo.x + (zones.logo.w - size) / 2 + shift.dx;
+    const y = zones.logo.y + shift.dy;
+    const h = size * emblem.naturalHeight / emblem.naturalWidth;
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowBlur = 4;
+    ctx.drawImage(emblem, x, y, size, h); ctx.restore();
+    boxes.push({ id: "logo", x, y, w: size, h });
+  }
+  const centered = layout === "crest";
+  text("schoolName", draft.schoolNameText ?? SCHOOL_BRAND.name,
+    { x: width * 0.2, y: height * (centered ? 0.135 : 0.025), w: width * 0.6, h: height * 0.045 },
+    width * 0.029, draft.schoolNameScale, theme.accent, font.bodyStack, 2);
+  text("title", draft.title || "School Celebration",
+    { x: width * (centered ? 0.075 : 0.19), y: height * (centered ? 0.19 : 0.085), w: width * (centered ? 0.85 : 0.62), h: height * 0.14 },
+    width * (layout === "editorial" ? 0.08 : 0.064), draft.titleScale, draft.titleColor || theme.textPrimary, font.titleStack, 3);
+  text("subtitle", draft.subtitle,
+    { x: width * 0.08, y: zones.header.h - height * 0.066, w: width * 0.84, h: height * 0.05 },
+    width * 0.024, draft.subtitleScale, draft.subtitleColor || theme.textSecondary, font.bodyStack, 2);
+
+  const fy = zones.footer.y;
+  text("greeting", draft.greeting,
+    photo ? { x: width * 0.06, y: fy + height * 0.01, w: width * 0.88, h: height * 0.067 }
+      : { x: width * 0.12, y: zones.photo.y + zones.photo.h * 0.25, w: width * 0.76, h: zones.photo.h * 0.5 },
+    width * (photo ? 0.024 : 0.04), draft.greetingScale, draft.greetingColor || theme.textPrimary, font.bodyStack, 4);
+  text("eventMeta", resolveBannerEventMeta(draft).join(" • "),
+    { x: width * 0.07, y: fy + height * 0.082, w: width * 0.86, h: height * 0.027 },
+    width * 0.019, draft.eventMetaScale, theme.accent, font.bodyStack, 1);
+  // Subname remains part of official branding, alongside the editable footer.
+  const subname = (draft.schoolSubnameText ?? SCHOOL_BRAND.subname).trim();
+  const footerUnit = Math.min(width, height);
+  ctx.save(); ctx.textAlign = "center"; ctx.fillStyle = theme.textSecondary;
+  ctx.font = `600 ${footerUnit * 0.016}px ${font.bodyStack}`;
+  ctx.fillText(subname, width / 2, fy + height * 0.125, width * 0.9); ctx.restore();
+  if (!hidden.footer) {
+    const shift = computeSegmentShift(draft.segmentOffsets?.footer, width, height);
+    const fs = footerUnit * 0.018 * clampTextScale(draft.footerScale);
+    const cy = fy + height * 0.16 + shift.dy;
+    if (draft.footerContactText !== undefined) {
+      text("footer", draft.footerContactText, { x: width * 0.04, y: fy + height * 0.14, w: width * 0.92, h: height * 0.025 }, width * 0.018, draft.footerScale, theme.textPrimary, font.bodyStack, 1);
+    } else {
+      draw3DContactStrip(ctx, width / 2 + shift.dx, cy, width * 0.92, fs, theme.textPrimary);
+    }
+    ctx.save(); ctx.textAlign = "center"; ctx.fillStyle = theme.textSecondary;
+    ctx.font = `500 ${footerUnit * 0.015 * clampTextScale(draft.footerScale)}px ${font.bodyStack}`;
+    ctx.fillText(draft.footerAddressText ?? SCHOOL_BRAND.address, width / 2 + shift.dx, fy + height * 0.205 + shift.dy, width * 0.92);
+    ctx.restore();
+    boxes.push({ id: "footer", x: width * 0.04 + shift.dx, y: fy + height * 0.14 + shift.dy, w: width * 0.92, h: height * 0.075 });
+  }
+  drawDecorativeLines(ctx, resolveBannerLines(draft), theme, width, height, boxes);
+}
+
 function renderPhotoPosterLayout(
   ctx: CanvasRenderingContext2D,
   bgPhoto: HTMLImageElement,
@@ -955,14 +1070,7 @@ function renderPhotoPosterLayout(
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,0.45)";
     ctx.shadowBlur = 16;
-    ctx.beginPath();
-    ctx.arc(emblemX, emblemY + emblemSize / 2, emblemSize / 2 + 5, 0, Math.PI * 2);
-    ctx.fillStyle = "#ffffff";
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(emblemX, emblemY + emblemSize / 2, emblemSize / 2, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(emblem, emblemX - emblemSize / 2, emblemY, emblemSize, emblemSize);
+    ctx.drawImage(emblem, emblemX - emblemSize / 2, emblemY, emblemSize, emblemSize * emblem.naturalHeight / emblem.naturalWidth);
     ctx.restore();
     boxes.push({
       id: "logo",

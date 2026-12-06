@@ -112,3 +112,8 @@
 # AI artwork Auto switch
 - [x] Add a compact Auto On/Off control inside the AI artwork choice, keeping manual generation available.
 - [x] Test automatic/manual generation safeguards (10 tests) and verify desktop/mobile controls without paid AI requests.
+
+# Creative Studio compositions
+- [x] Use the full uploaded ribbon crest without changing the website logo.
+- [x] Add automatic and selectable protected-photo compositions to all Studio artwork modes, retaining manual editing; Smart Auto uses proportions/title length rather than face recognition.
+- [x] Verify classroom photo uploads, all layouts and formats, undo/redo, PNG export and compact-screen controls; 29 tests pass, without paid AI generation or publishing. Daily 9 AM artwork remains separate.
