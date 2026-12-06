@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import { Check, ChevronLeft, ChevronRight, FolderOpen, ImagePlus, Loader2, Palette, Sparkles, Star, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, FolderOpen, ImagePlus, Loader2, Palette, Sparkles, Star, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -226,22 +226,34 @@ const PosterArtworkPanel = ({
         )}
       </div>
 
-      <div className="space-y-1.5">
-        <p id="cel-artwork-mode" className="text-sm font-medium">Artwork option</p>
-        <div role="group" aria-labelledby="cel-artwork-mode" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div className="space-y-1">
+        <p id="cel-artwork-mode" className="text-xs font-semibold text-foreground">Artwork option</p>
+        <div role="group" aria-labelledby="cel-artwork-mode" className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
           {([
             { mode: "upload", label: "Upload Campus Photo", Icon: ImagePlus },
             { mode: "ai", label: "Generate AI Photo", Icon: Sparkles },
             { mode: "graphic", label: "Classic Graphic Banner", Icon: Palette },
-          ] as const).map(({ mode, label, Icon }) => (
-            <button key={mode} type="button" aria-label={label} aria-pressed={artworkMode === mode}
-              disabled={generating} onClick={() => onArtworkModeChange(mode)}
-              className={`relative flex min-h-20 items-center justify-center gap-2 rounded-xl border px-2 py-3 text-xs font-semibold transition-all duration-200 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${artworkMode === mode ? "border-primary bg-primary text-primary-foreground shadow-md ring-2 ring-primary/25" : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-accent"}`}>
-              <Icon className="h-4 w-4 shrink-0" />
-              <span>{label}{defaultReady && defaultArtworkMode === mode && <span className="mt-1 block text-[10px] opacity-80">★ Default</span>}</span>
-              {artworkMode === mode && <Check className="absolute right-1.5 top-1.5 h-3 w-3" />}
-            </button>
-          ))}
+          ] as const).map(({ mode, label, Icon }) => {
+            const selected = artworkMode === mode;
+            const isDefault = defaultReady && defaultArtworkMode === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                aria-label={label}
+                title={isDefault ? `${label} - your default artwork option` : label}
+                aria-describedby={isDefault ? "cel-artwork-default-note" : undefined}
+                aria-pressed={selected}
+                disabled={generating}
+                onClick={() => onArtworkModeChange(mode)}
+                className={`relative flex min-h-8 items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-center text-[11px] font-semibold leading-[1.15] transition-all duration-150 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${selected ? "border-primary bg-primary text-primary-foreground shadow-sm ring-2 ring-primary/25" : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-accent"}`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span>{label}</span>
+                {isDefault && <Star className="h-2.5 w-2.5 shrink-0 fill-current opacity-90" aria-hidden="true" />}
+              </button>
+            );
+          })}
         </div>
         {onSetDefault && <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button type="button" variant="outline" size="sm" disabled={savingDefault || !defaultReady || generating || artworkMode === defaultArtworkMode} onClick={onSetDefault}>
@@ -251,7 +263,7 @@ const PosterArtworkPanel = ({
           <p className="text-[11px] text-muted-foreground">{signedIn ? "Saved for your account; used when opening or resetting Studio." : "Applies during this visit. Sign in below to remember it for future visits."}</p>
         </div>}
         {preferenceError && <p role="alert" className="text-xs text-destructive">Could not load your saved default. You can still choose artwork or save it again.</p>}
-        <p className="text-xs text-muted-foreground">AI automatically generates once when selected or opened as your default, using AI credits. Upload and Graphic do not use AI credits. Editing text or colours does not regenerate.</p>
+        <p id="cel-artwork-default-note" className="text-[11px] leading-snug text-muted-foreground">The star marks your default artwork option, used when Studio opens or is reset. AI generates once when selected and uses AI credits; Upload and Graphic are free. Editing never regenerates.</p>
         {artworkMode === "ai" && defaultReady && !signedIn && <p className="text-xs text-muted-foreground">Sign in as school staff below to start automatic AI generation.</p>}
       </div>
       {artworkMode === "graphic" && <p className="text-xs text-muted-foreground">Use the colour, font, logo and text controls below. Any selected photo is kept while you switch options.</p>}
