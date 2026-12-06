@@ -1,3 +1,4 @@
+import { layoutBannerTitle, wrapText } from "./bannerTitle";
 import { DATE_BADGE_COLORS, parseBadgeDate } from "../../supabase/functions/_shared/dateBadge";
 import { ensureBannerFontLoaded } from "./bannerFonts";
 import {
@@ -496,36 +497,6 @@ function drawImageCover(
   ctx.restore();
 }
 
-function wrapText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-  maxLines: number,
-): string[] {
-  const words = text.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [];
-  const lines: string[] = [];
-  let current = words[0] ?? "";
-
-  for (let i = 1; i < words.length; i++) {
-    const word = words[i] ?? "";
-    const test = `${current} ${word}`;
-    if (ctx.measureText(test).width <= maxWidth) {
-      current = test;
-    } else {
-      lines.push(current);
-      current = word;
-      if (lines.length === maxLines - 1) {
-        const rest = [current, ...words.slice(i + 1)].join(" ");
-        lines.push(rest);
-        return lines;
-      }
-    }
-  }
-  lines.push(current);
-  return lines.slice(0, maxLines);
-}
-
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -744,7 +715,7 @@ export async function renderCelebrationBanner(
   const titleFontSize = Math.round((isStory ? 84 : isLandscape ? 66 : 72) * titleScale);
   ctx.font = `${titleFontPrefix}700 ${titleFontSize}px ${font.titleStack}`;
   ctx.fillStyle = draft.titleColor?.trim() || theme.textPrimary;
-  const titleLines = wrapText(ctx, draft.title || "School Celebration", width - 170, titleScale > 1.15 ? 3 : 2);
+  const titleLines = layoutBannerTitle(ctx, draft.title || "School Celebration", titleFontSize, `${titleFontPrefix}700 `, font.titleStack, width - 170, titleScale > 1.15 ? 3 : 2);
   let cursorY = divY + (isStory ? 135 : isLandscape ? 82 : 98);
   const titleStartY = cursorY;
   let titleMaxW = 0;
@@ -756,9 +727,10 @@ export async function renderCelebrationBanner(
       ctx.shadowOffsetY = 4;
     }
     for (const line of titleLines) {
-      titleMaxW = Math.max(titleMaxW, ctx.measureText(line).width);
-      ctx.fillText(line, centerX + titleShift.dx, cursorY + titleShift.dy, width - 140);
-      cursorY += titleFontSize * 1.15;
+      ctx.font = `${titleFontPrefix}700 ${line.fontSize}px ${font.titleStack}`;
+      titleMaxW = Math.max(titleMaxW, ctx.measureText(line.text).width);
+      ctx.fillText(line.text, centerX + titleShift.dx, cursorY + titleShift.dy, width - 140);
+      cursorY += line.fontSize * 1.15;
     }
     ctx.restore();
     if (titleLines.length > 0) {
@@ -983,9 +955,12 @@ function renderPhotoPosterLayout(
   const footerScale = clampTextScale(draft.footerScale);
   const titleFontSize = Math.round((isStory ? 84 : isLandscape ? 62 : 70) * titleScale);
   ctx.font = `${titleFontPrefix}800 ${titleFontSize}px ${font.titleStack}`;
-  const titleLines = wrapText(
+  const titleLines = layoutBannerTitle(
     ctx,
     (draft.title || "School Celebration").toUpperCase(),
+    titleFontSize,
+    `${titleFontPrefix}800 `,
+    font.titleStack,
     width - 120,
     titleScale > 1.15 ? 3 : 2,
   );
@@ -999,10 +974,11 @@ function renderPhotoPosterLayout(
     ctx.shadowBlur = 18;
     ctx.shadowOffsetY = 4;
     titleLines.forEach((line, idx) => {
-      titleMaxW = Math.max(titleMaxW, ctx.measureText(line).width);
+      ctx.font = `${titleFontPrefix}800 ${line.fontSize}px ${font.titleStack}`;
+      titleMaxW = Math.max(titleMaxW, ctx.measureText(line.text).width);
       ctx.fillStyle = draft.titleColor?.trim() || (idx === 0 ? "#ffffff" : theme.accent);
-      ctx.fillText(line, centerX + titleShift.dx, cursorY + titleShift.dy, width - 100);
-      cursorY += titleFontSize * 1.1;
+      ctx.fillText(line.text, centerX + titleShift.dx, cursorY + titleShift.dy, width - 100);
+      cursorY += line.fontSize * 1.1;
     });
     ctx.restore();
     if (titleLines.length > 0) {

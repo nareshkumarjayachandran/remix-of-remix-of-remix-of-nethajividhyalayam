@@ -112,3 +112,6 @@
 # AI artwork Auto switch
 - [x] Add a compact Auto On/Off control inside the AI artwork choice, keeping manual generation available.
 - [x] Test automatic/manual generation safeguards (10 tests) and verify desktop/mobile controls without paid AI requests.
+
+# Clean dual-size Studio titles
+- [x] Split single-box names and occasions without visible separators in both Studio canvas layouts; 25 tests pass, with browser-verified scaling, shared movement, three formats, PNG export and mobile photo mode. No AI request or social post sent.

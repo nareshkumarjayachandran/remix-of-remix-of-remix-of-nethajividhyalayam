@@ -29,3 +29,4 @@
 - Keep occasion date parsing and default badge colours in `_shared/dateBadge.ts`, shared by canvas and scheduled SVG posters, so date labels remain consistent without guessing unresolved dates.
 - Keep artwork modes explicit; open/reset with the person's chosen default (upload fallback), retain photos in graphic mode, and gate the single signed-in AI-mode entry attempt with a visit-only Auto switch; manual generation stays available, and editing, toggling after an attempt, or failed-response rerenders never replay it.
 - Keep personal artwork defaults in `celebration_artwork_preferences` through `useArtworkPreference` with owner-only access; guests use a visit-only default so no browser persistence substitutes for Cloud.
+- Keep title splitting, sizing and wrapping in `src/lib/bannerTitle.ts` for both Studio canvas paths so clean dual-size titles share wrapping, scaling and one movable title box.

@@ -1,3 +1,4 @@
+import { splitBannerTitle, layoutBannerTitle } from "@/lib/bannerTitle";
 import { describe, expect, it } from "vitest";
 import {
   clampLogoScale,
@@ -16,6 +17,27 @@ import {
 import { BANNER_FONTS, DEFAULT_DIVIDER_LINE, resolveCelebrationTheme } from "@/lib/celebrationPresets";
 
 describe("Celebration banner framing & text scaling", () => {
+  it.each(["—", "–", " - "])("splits the name and occasion without drawing %s", separator => {
+    expect(splitBannerTitle(`Dr. B. R. Ambedkar${separator}Death Anniversary`)).toEqual({
+      primary: "Dr. B. R. Ambedkar", secondary: "Death Anniversary",
+    });
+  });
+
+  it("preserves normal titles and hyphens inside words", () => {
+    expect(splitBannerTitle("Republic Day")).toEqual({ primary: "Republic Day", secondary: "" });
+    expect(splitBannerTitle("Child-Friendly School - Annual Day")).toEqual({ primary: "Child-Friendly School", secondary: "Annual Day" });
+  });
+
+  it("lays out the occasion at 60% size and scales both parts together", () => {
+    const ctx = { font: "", measureText: (text: string) => ({ width: text.length * 10 }) } as CanvasRenderingContext2D;
+    for (const size of [60, 100, 160]) {
+      expect(layoutBannerTitle(ctx, "Dr. B. R. Ambedkar — Death Anniversary", size, "700 ", "serif", 1000, 2)).toEqual([
+        { text: "Dr. B. R. Ambedkar", fontSize: size },
+        { text: "Death Anniversary", fontSize: Math.round(size * 0.6) },
+      ]);
+    }
+  });
+
   it("centers a landscape photo at 100% zoom and shifts it on vertical and horizontal offsets", () => {
     const centered = computePhotoDrawRect(1600, 900, 0, 0, 1080, 934, 1, 0, 0);
     expect(centered.dh).toBeCloseTo(934, 1);
