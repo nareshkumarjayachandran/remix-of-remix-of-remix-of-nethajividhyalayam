@@ -99,3 +99,7 @@
 # Active Child – Active Bharat wording
 - [x] Add the source attribution and invitation to the Swarnaprashan article, align its reading translations, and mention the movement in Nursery’s Shishuvatika section.
 - [x] Verify the article and Nursery wording on compact and desktop screens.
+
+# Date labels and artwork choices
+- [x] Add shared calendar label parsing and rendering to manual and automated posters, with independent editing controls.
+- [x] Add artwork-source choices with Upload Campus Photo as default and no automatic AI calls; verified desktop/mobile choices, date labels, move/resize, undo/redo, reset, PNG export and unattended rendering; 335 tests pass.

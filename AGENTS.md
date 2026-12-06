@@ -25,3 +25,6 @@
 - Track video delivery claims per post/platform and YouTube upload claims per post; use the connected YouTube gateway with bounded resumable chunks and require an explicit audience/privacy choice to prevent duplicates and accidental exposure.
 - Keep Studio festival preset dates and dated annual/broadcast entries in `_shared/festivalDates.ts`, with source-backed Chennai/Tamil Nadu Gregorian dates per year; never reuse a lunar or Tamil solar MM-DD for an unverified year, and label Eid's official holiday dates as moon-sighting dependent.
 - Resolve optional Studio decorative lines in `resolveBannerLines` without injecting defaults, so fresh and reset banners stay line-free while manual additions remain editable.
+
+- Keep occasion date parsing and default badge colours in `_shared/dateBadge.ts`, shared by canvas and scheduled SVG posters, so date labels remain consistent without guessing unresolved dates.
+- Keep artwork modes explicit in celebration drafts with Upload Campus Photo as the initial/reset mode; graphic mode retains but ignores the selected photo, and mode selection never initiates AI generation.

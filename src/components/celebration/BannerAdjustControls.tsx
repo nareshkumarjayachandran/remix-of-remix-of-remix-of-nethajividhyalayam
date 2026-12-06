@@ -28,6 +28,7 @@ const SEGMENT_LABELS: { id: BannerSegmentId; label: string }[] = [
   { id: "subtitle", label: "Subtitle" },
   { id: "greeting", label: "Greeting" },
   { id: "eventMeta", label: "Date / Venue" },
+  { id: "dateBadge", label: "Date Label" },
   { id: "footer", label: "Contact" },
 ];
 
@@ -50,6 +51,7 @@ interface BannerStyleControlsProps {
   greetingScale: number;
   schoolNameScale: number;
   eventMetaScale: number;
+  dateBadgeScale: number;
   footerScale: number;
   onLogoScaleChange: (value: number) => void;
   onFontFamilyChange: (value: BannerFontId) => void;
@@ -61,6 +63,7 @@ interface BannerStyleControlsProps {
   onGreetingScaleChange: (value: number) => void;
   onSchoolNameScaleChange: (value: number) => void;
   onEventMetaScaleChange: (value: number) => void;
+  onDateBadgeScaleChange: (value: number) => void;
   onFooterScaleChange: (value: number) => void;
   activeSegment: BannerSelectionId | null;
   onActiveSegmentChange: (segment: BannerSelectionId | null) => void;
@@ -167,6 +170,7 @@ export const BannerStyleControls = ({
   greetingScale,
   schoolNameScale,
   eventMetaScale,
+  dateBadgeScale,
   footerScale,
   onLogoScaleChange,
   onFontFamilyChange,
@@ -178,6 +182,7 @@ export const BannerStyleControls = ({
   onGreetingScaleChange,
   onSchoolNameScaleChange,
   onEventMetaScaleChange,
+  onDateBadgeScaleChange,
   onFooterScaleChange,
   activeSegment,
   onActiveSegmentChange,
@@ -474,6 +479,7 @@ export const BannerStyleControls = ({
           <ScaleRow label="Title Size" value={titleScale} onChange={onTitleScaleChange} />
           <ScaleRow label="Subtitle Size" value={subtitleScale} onChange={onSubtitleScaleChange} />
           <ScaleRow label="Greeting Size" value={greetingScale} onChange={onGreetingScaleChange} />
+          <ScaleRow label="Date Label Size" value={dateBadgeScale} onChange={onDateBadgeScaleChange} />
           <ScaleRow label="Date / Venue" value={eventMetaScale} onChange={onEventMetaScaleChange} />
           <ScaleRow label="Contact Size" value={footerScale} onChange={onFooterScaleChange} />
         </div>
@@ -770,6 +776,9 @@ export const BannerStyleControls = ({
           )}
           {activeSegment === "greeting" && (
             <ScaleRow label="Font Size" value={greetingScale} onChange={onGreetingScaleChange} />
+          )}
+          {activeSegment === "dateBadge" && (
+            <ScaleRow label="Label Size" value={dateBadgeScale} onChange={onDateBadgeScaleChange} />
           )}
           {activeSegment === "eventMeta" && (
             <ScaleRow label="Font Size" value={eventMetaScale} onChange={onEventMetaScaleChange} />

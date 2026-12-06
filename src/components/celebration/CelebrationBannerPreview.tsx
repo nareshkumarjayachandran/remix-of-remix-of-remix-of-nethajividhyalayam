@@ -1,3 +1,4 @@
+import { parseBadgeDate } from "../../../supabase/functions/_shared/dateBadge";
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { Copy, Eye, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
 import {
@@ -46,6 +47,7 @@ const SEGMENT_DISPLAY_NAMES: Record<BannerSegmentId, string> = {
   subtitle: "Subtitle",
   greeting: "Greeting",
   eventMeta: "Date / Venue",
+  dateBadge: "Date Label",
   footer: "Contact",
 };
 
@@ -56,6 +58,7 @@ const QUICK_SEGMENTS: BannerSegmentId[] = [
   "subtitle",
   "greeting",
   "eventMeta",
+  "dateBadge",
   "footer",
 ];
 
@@ -108,7 +111,7 @@ const CelebrationBannerPreview = ({
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [wheelBadge, setWheelBadge] = useState<string | null>(null);
   const wheelTimerRef = useRef<number | null>(null);
-  const hasPhoto = Boolean(draft.backgroundImageUrl && onPhotoOffsetChange);
+  const hasPhoto = draft.artworkMode !== "graphic" && Boolean(draft.backgroundImageUrl && onPhotoOffsetChange);
   const effectiveMode: "photo" | "segment" = hasPhoto && dragTarget === "photo" ? "photo" : "segment";
   const canDrag = effectiveMode === "photo" ? hasPhoto : Boolean(onSegmentOffsetChange);
   const activeLines = resolveBannerLines(draft);
@@ -595,7 +598,7 @@ const CelebrationBannerPreview = ({
           {onActiveSegmentChange && (
             <div className="flex flex-wrap items-center justify-center gap-1" role="group" aria-label="Choose banner item to move">
               {QUICK_SEGMENTS.filter(
-                (seg) => !hiddenMap[seg] && (seg !== "eventMeta" || draft.showEventDetails !== false),
+                (seg) => !hiddenMap[seg] && (seg !== "eventMeta" || draft.showEventDetails !== false) && (seg !== "dateBadge" || (draft.showDateBadge !== false && Boolean(parseBadgeDate(draft.eventDate)))),
               ).map((seg) => {
                 const selected = effectiveMode === "segment" && activeSegment === seg;
                 return (

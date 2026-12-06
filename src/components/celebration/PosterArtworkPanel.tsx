@@ -16,6 +16,8 @@ interface LocalCampusPhoto {
 
 interface PosterArtworkPanelProps {
   title: string;
+  artworkMode: "ai" | "upload" | "graphic";
+  onArtworkModeChange: (mode: "ai" | "upload" | "graphic") => void;
   aiPrompt: string;
   backgroundImageUrl?: string;
   formatId: BannerFormatId;
@@ -27,6 +29,8 @@ const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
 const PosterArtworkPanel = ({
   title,
+  artworkMode,
+  onArtworkModeChange,
   aiPrompt,
   backgroundImageUrl,
   formatId,
@@ -170,10 +174,10 @@ const PosterArtworkPanel = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-0.5">
           <Label htmlFor="cel-ai-prompt" className="text-sm font-semibold text-primary">
-            AI Photo Poster Artwork
+            Poster Artwork
           </Label>
           <p className="text-xs text-muted-foreground">
-            Generates uniformed student photos or leader tributes and adds your school emblem &amp; contact strip automatically.
+            Choose AI artwork, your own campus photos, or a graphic banner. Your school emblem and date label are added separately.
           </p>
         </div>
         {backgroundImageUrl && (
@@ -192,7 +196,17 @@ const PosterArtworkPanel = ({
         )}
       </div>
 
-      <Textarea
+      <div className="space-y-1.5">
+        <Label htmlFor="cel-artwork-mode">Artwork option</Label>
+        <select id="cel-artwork-mode" value={artworkMode} onChange={(e) => onArtworkModeChange(e.target.value as "ai" | "upload" | "graphic")} disabled={generating} className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm">
+          <option value="upload">Upload Campus Photo (default)</option>
+          <option value="ai">Generate AI Photo</option>
+          <option value="graphic">Classic Graphic Banner</option>
+        </select>
+        <p className="text-xs text-muted-foreground">Only pressing Generate AI Photo uses AI credits. Selecting an option does not generate anything.</p>
+      </div>
+      {artworkMode === "graphic" && <p className="text-xs text-muted-foreground">Use the colour, font, logo and text controls below. Any selected photo is kept while you switch options.</p>}
+      {artworkMode === "ai" && <Textarea
         id="cel-ai-prompt"
         rows={3}
         value={aiPrompt}
@@ -200,15 +214,15 @@ const PosterArtworkPanel = ({
         maxLength={900}
         placeholder="Describe the scene (e.g., Indian primary school students playing chess in a sunny classroom)..."
         className="text-xs bg-background"
-      />
+      />}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" onClick={() => void handleGenerateAiPhoto()} disabled={generating}>
+        {artworkMode === "ai" && <Button type="button" size="sm" onClick={() => void handleGenerateAiPhoto()} disabled={generating}>
           {generating ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Sparkles className="w-4 h-4 mr-1.5" />}
           {generating ? "Generating AI Photo..." : backgroundImageUrl ? "Regenerate AI Photo" : "Generate AI Photo"}
-        </Button>
+        </Button>}
 
-        <Button
+        {artworkMode === "upload" && <Button
           type="button"
           variant="outline"
           size="sm"
@@ -217,9 +231,9 @@ const PosterArtworkPanel = ({
         >
           <ImagePlus className="w-4 h-4 mr-1.5" />
           Upload Campus Photo
-        </Button>
+        </Button>}
 
-        <Button
+        {artworkMode === "upload" && <Button
           type="button"
           variant={autoStripOpen ? "default" : "outline"}
           size="sm"
@@ -232,7 +246,7 @@ const PosterArtworkPanel = ({
           <FolderOpen className="w-3.5 h-3.5 mr-1" />
           Auto {autoStripOpen ? "On" : "Off"}
           {pcPhotos.length > 0 && <span className="ml-1 opacity-80">({pcPhotos.length})</span>}
-        </Button>
+        </Button>}
         <input
           ref={fileInputRef}
           type="file"
@@ -243,7 +257,7 @@ const PosterArtworkPanel = ({
         />
       </div>
 
-      {autoStripOpen && pcPhotos.length > 0 && (
+      {artworkMode === "upload" && autoStripOpen && pcPhotos.length > 0 && (
         <div className="rounded-lg border border-border bg-background p-2 space-y-1.5">
           <div className="flex items-center justify-between text-[11px] text-muted-foreground px-0.5">
             <span className="font-medium text-foreground">

@@ -1,3 +1,4 @@
+import { DATE_BADGE_COLORS, parseBadgeDate } from "../../supabase/functions/_shared/dateBadge";
 import { ensureBannerFontLoaded } from "./bannerFonts";
 import {
   BANNER_FORMATS,
@@ -51,6 +52,11 @@ export type BannerCanvasDraft = Pick<
   | "eventTime"
   | "location"
   | "showEventDetails"
+  | "showDateBadge"
+  | "dateBadgeScale"
+  | "dateBadgeBackground"
+  | "dateBadgeDayColor"
+  | "artworkMode"
   | "schoolNameText"
   | "schoolSubnameText"
   | "footerContactText"
@@ -552,7 +558,7 @@ export async function renderCelebrationBanner(
   const isStory = formatId === "story";
   const isLandscape = formatId === "landscape";
 
-  const photoUrl = draft.backgroundImageUrl?.trim();
+  const photoUrl = draft.artworkMode === "graphic" ? undefined : draft.backgroundImageUrl?.trim();
   const [bgPhoto, emblem] = await Promise.all([
     photoUrl ? loadImage(photoUrl) : Promise.resolve(null),
     loadSchoolEmblem(),
@@ -569,6 +575,7 @@ export async function renderCelebrationBanner(
 
   if (bgPhoto) {
     renderPhotoPosterLayout(ctx, bgPhoto, emblem, draft, theme, isCustom3D, width, height, isStory, isLandscape, boxes);
+    drawDateBadge(ctx, draft, width, height, boxes);
     return boxes;
   }
 
@@ -883,6 +890,7 @@ export async function renderCelebrationBanner(
   // Draw customizable decorative lines on top so they are always clickable & draggable
   drawDecorativeLines(ctx, resolveBannerLines(draft), theme, width, height, boxes);
 
+  drawDateBadge(ctx, draft, width, height, boxes);
   return boxes;
 }
 
@@ -1188,4 +1196,39 @@ export async function downloadCelebrationBannerPng(
   link.download = `nethaji-vidhyalayam-${slug}-${formatId}.png`;
   link.href = canvas.toDataURL("image/png");
   link.click();
+}
+function drawDateBadge(ctx: CanvasRenderingContext2D, draft: BannerCanvasDraft, width: number, height: number, boxes: BannerSegmentBox[]) {
+  const label = parseBadgeDate(draft.eventDate);
+  if (!label || draft.showDateBadge === false || draft.hiddenSegments?.dateBadge) return;
+  const scale = clampTextScale(draft.dateBadgeScale);
+  const base = Math.min(width / 1080, height / 1080);
+  const unit = base * scale * 0.8;
+  const w = 150 * unit, h = 172 * unit;
+  const shift = computeSegmentShift(draft.segmentOffsets?.dateBadge, width, height);
+  const x = width - 32 * base - w + shift.dx, y = 30 * base + shift.dy;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(unit, unit);
+  ctx.shadowColor = "rgba(0,0,0,0.3)";
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 5;
+  ctx.fillStyle = draft.dateBadgeBackground || DATE_BADGE_COLORS.background;
+  drawRoundedRect(ctx, 0, 0, 150, 172, 14);
+  ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = DATE_BADGE_COLORS.border;
+  ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = draft.dateBadgeDayColor || DATE_BADGE_COLORS.day;
+  ctx.textAlign = "center";
+  ctx.font = "800 57px system-ui, sans-serif";
+  ctx.fillText(String(label.day), label.day < 10 ? 64 : 61, 83);
+  ctx.textAlign = "left";
+  ctx.font = "700 25px system-ui, sans-serif";
+  ctx.fillText(label.suffix, label.day < 10 ? 87 : 103, 58);
+  ctx.fillStyle = DATE_BADGE_COLORS.month;
+  ctx.font = "700 19px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(label.month, 75, 130, 134);
+  ctx.restore();
+  boxes.push({ id: "dateBadge", x, y, w, h });
 }

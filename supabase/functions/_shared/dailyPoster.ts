@@ -1,3 +1,4 @@
+import { dateBadgeSvg } from './dateBadge.ts';
 import { Resvg, initWasm } from 'npm:@resvg/resvg-wasm@2.6.2';
 import jpeg from 'npm:jpeg-js@0.4.4';
 import { emblemBase64, posterFontBase64 } from './posterAssets.ts';
@@ -31,7 +32,7 @@ export async function renderDailyPoster(photoBase64:string,title:string,subtitle
  <text x="540" y="979" fill="${palette.foreground}" font-size="19">NURSERY AND PRIMARY SCHOOL</text>
  <text x="540" y="1010" fill="${palette.accent}" font-size="22">9841594945 / 6380967675 • nethajividhyalayam.org</text>
  <text x="540" y="1038" fill="${palette.foreground}" font-size="16">5/325, Rajiv Nagar, S.Kolathur Main Road, S.Kolathur Post,</text>
- <text x="540" y="1061" fill="${palette.foreground}" font-size="16">Kovilambakkam, Chennai - 600129</text></g></svg>`;
+ <text x="540" y="1061" fill="${palette.foreground}" font-size="16">Kovilambakkam, Chennai - 600129</text></g>${dateBadgeSvg(date)}</svg>`;
  const renderer=new Resvg(svg,{font:{fontBuffers:[bytes(posterFontBase64)],defaultFontFamily:'Noto Sans'}});
  const rendered=renderer.render();
  try {return jpeg.encode({data:rendered.pixels,width:rendered.width,height:rendered.height},90).data;}finally{rendered.free();renderer.free();}

@@ -1,3 +1,4 @@
+import { parseBadgeDate, DATE_BADGE_COLORS } from "../../supabase/functions/_shared/dateBadge";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronUp, Copy, Download, MessageCircle, Redo2, RefreshCw, RotateCcw, Sparkles, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,7 @@ const CelebrationStudio = () => {
   const initialDraft = () => ({
     ...dailyPosterContent(schoolDate(), occasionsForDate(schoolDate())),
     showEventDetails: false,
+    artworkMode: "upload" as const,
   });
   const [draftState, setDraftState] = useState<{
     past: CelebrationDraft[];
@@ -128,6 +130,11 @@ const CelebrationStudio = () => {
     applyDraft(() => ({
       ...baseline,
       showEventDetails: false,
+      artworkMode: "upload",
+      showDateBadge: true,
+      dateBadgeScale: 1,
+      dateBadgeBackground: undefined,
+      dateBadgeDayColor: undefined,
       logoScale: 1,
       fontFamily: "classic",
       titleColor: undefined,
@@ -181,6 +188,7 @@ const CelebrationStudio = () => {
     const nextBase: CelebrationDraft = {
       ...draftFromPreset(presetId, presetYear),
       showEventDetails: draft.showEventDetails ?? false,
+      artworkMode: draft.artworkMode ?? "upload",
     };
     defaultBaselineRef.current = nextBase;
     applyDraft(() => nextBase);
@@ -197,6 +205,7 @@ const CelebrationStudio = () => {
     const nextBase: CelebrationDraft = {
       ...nextDraft,
       showEventDetails: draft.showEventDetails ?? false,
+      artworkMode: draft.artworkMode ?? "upload",
     };
     defaultBaselineRef.current = nextBase;
     applyDraft(() => nextBase);
@@ -314,6 +323,7 @@ const CelebrationStudio = () => {
       subtitle: { key: "subtitleScale", label: "Subtitle" },
       greeting: { key: "greetingScale", label: "Greeting" },
       eventMeta: { key: "eventMetaScale", label: "Date / Venue" },
+      dateBadge: { key: "dateBadgeScale", label: "Date Label" },
       footer: { key: "footerScale", label: "Contact" },
     };
     const entry = scaleKeyMap[selection];
@@ -335,6 +345,7 @@ const CelebrationStudio = () => {
       subtitle: "subtitleScale",
       greeting: "greetingScale",
       eventMeta: "eventMetaScale",
+      dateBadge: "dateBadgeScale",
       footer: "footerScale",
     };
     updateField(keyMap[selection], 1 as never);
@@ -524,6 +535,8 @@ const CelebrationStudio = () => {
 
               <PosterArtworkPanel
                 title={draft.title}
+                artworkMode={draft.artworkMode ?? "upload"}
+                onArtworkModeChange={(mode) => updateField("artworkMode", mode)}
                 aiPrompt={draft.aiPrompt}
                 backgroundImageUrl={draft.backgroundImageUrl}
                 formatId={formatId}
@@ -540,7 +553,7 @@ const CelebrationStudio = () => {
               />
 
               <BannerStyleControls
-                hasPhoto={Boolean(draft.backgroundImageUrl)}
+                hasPhoto={draft.artworkMode !== "graphic" && Boolean(draft.backgroundImageUrl)}
                 zoom={draft.photoZoom ?? 1}
                 offsetX={draft.photoOffsetX ?? 0}
                 offsetY={draft.photoOffsetY ?? 0}
@@ -560,6 +573,7 @@ const CelebrationStudio = () => {
                 greetingScale={draft.greetingScale ?? 1}
                 schoolNameScale={draft.schoolNameScale ?? 1}
                 eventMetaScale={draft.eventMetaScale ?? 1}
+                dateBadgeScale={draft.dateBadgeScale ?? 1}
                 footerScale={draft.footerScale ?? 1}
                 onLogoScaleChange={(val) => updateField("logoScale", val)}
                 onFontFamilyChange={(val) => updateField("fontFamily", val)}
@@ -571,6 +585,7 @@ const CelebrationStudio = () => {
                 onGreetingScaleChange={(val) => updateField("greetingScale", val)}
                 onSchoolNameScaleChange={(val) => updateField("schoolNameScale", val)}
                 onEventMetaScaleChange={(val) => updateField("eventMetaScale", val)}
+                onDateBadgeScaleChange={(val) => updateField("dateBadgeScale", val)}
                 onFooterScaleChange={(val) => updateField("footerScale", val)}
                 activeSegment={activeSegment}
                 onActiveSegmentChange={setActiveSegment}
@@ -627,6 +642,24 @@ const CelebrationStudio = () => {
                 <div className="space-y-1.5">
                   <Label htmlFor="cel-greeting">Greeting Message</Label>
                   <Textarea id="cel-greeting" rows={3} value={draft.greeting} onChange={(e) => updateField("greeting", e.target.value)} maxLength={400} />
+                </div>
+                <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-3">
+                  <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                    <input type="checkbox" checked={draft.showDateBadge !== false} onChange={(e) => updateField("showDateBadge", e.target.checked)} className="accent-primary" />
+                    Show top-corner date label
+                  </label>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="cel-badge-date">Date label — occasion date</Label>
+                    <Input id="cel-badge-date" value={draft.eventDate} onChange={(e) => updateField("eventDate", e.target.value)} placeholder="5 December 2026" />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {parseBadgeDate(draft.eventDate) ? `${parseBadgeDate(draft.eventDate)!.day}${parseBadgeDate(draft.eventDate)!.suffix} ${parseBadgeDate(draft.eventDate)!.month} · Double-click the label to move or resize it.` : "Choose an exact calendar date to display the label; unconfirmed dates are not guessed."}
+                    {" "}The date label is separate from the schedule strip below. Editable social captions retain their text.
+                  </p>
+                  <div className="flex flex-wrap gap-4 text-xs">
+                    <label className="flex items-center gap-2">Label background<input type="color" aria-label="Date label background" value={draft.dateBadgeBackground ?? DATE_BADGE_COLORS.background} onChange={(e) => updateField("dateBadgeBackground", e.target.value)} className="h-7 w-9" /></label>
+                    <label className="flex items-center gap-2">Day colour<input type="color" aria-label="Date label day colour" value={draft.dateBadgeDayColor ?? DATE_BADGE_COLORS.day} onChange={(e) => updateField("dateBadgeDayColor", e.target.value)} className="h-7 w-9" /></label>
+                  </div>
                 </div>
                 <div className="space-y-2 rounded-lg border border-border/80 bg-muted/20 p-3">
                   <label className="flex items-center gap-2 text-sm font-medium text-foreground cursor-pointer select-none">

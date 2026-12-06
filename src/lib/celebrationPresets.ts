@@ -49,6 +49,7 @@ export type BannerSegmentId =
   | "subtitle"
   | "greeting"
   | "eventMeta"
+  | "dateBadge"
   | "footer";
 
 export type DecorativeLineStyle = "solid" | "dashed" | "dotted" | "glow";
@@ -101,6 +102,11 @@ export interface CelebrationDraft {
   eventTime: string;
   location: string;
   showEventDetails?: boolean;
+  showDateBadge?: boolean;
+  dateBadgeScale?: number;
+  dateBadgeBackground?: string;
+  dateBadgeDayColor?: string;
+  artworkMode?: "ai" | "upload" | "graphic";
   schoolNameText?: string;
   schoolSubnameText?: string;
   footerContactText?: string;
