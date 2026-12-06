@@ -140,6 +140,7 @@ const CelebrationStudio = () => {
       showEventDetails: false,
       artworkMode: artworkPreference.defaultMode,
       showDateBadge: true,
+      posterLayout: "logo-left",
       dateBadgeScale: 1,
       dateBadgeBackground: undefined,
       dateBadgeDayColor: undefined,
@@ -540,6 +541,13 @@ const CelebrationStudio = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-6 bg-card border border-border rounded-2xl p-6 shadow-sm space-y-5">
               <h2 className="font-serif text-xl font-bold text-primary">2. Customize Banner Details</h2>
+
+              <div role="group" aria-label="Poster header layout" className="flex gap-2">
+                {([ ["logo-left", "Logo Left · Title Middle"], ["logo-center", "Logo Top Middle"] ] as const).map(([layout, label]) => (
+                  <Button key={layout} type="button" size="sm" variant={(draft.posterLayout ?? "logo-left") === layout ? "default" : "outline"} aria-pressed={(draft.posterLayout ?? "logo-left") === layout} onClick={() => updateField("posterLayout", layout)} className="flex-1 h-8 px-2 text-xs">{label}</Button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">Date label stays top-right. Large text has its own space; photos remain unobstructed. Manual move and crop controls remain available.</p>
 
               <PosterArtworkPanel
                 title={draft.title}

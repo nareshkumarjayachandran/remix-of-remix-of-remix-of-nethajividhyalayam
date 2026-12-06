@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeUncroppedPhotoRect,
   clampLogoScale,
   clampLineThickness,
   clampLineWidth,
@@ -176,5 +177,15 @@ describe("Celebration banner framing & text scaling", () => {
       { icons: ["mail"], text: "nethajividhyalayam@gmail.com" },
       { icons: ["website"], text: "www.nethajividhyalayam.org" },
     ]);
+  });
+});
+describe("Unobstructed poster photos", () => {
+  it("fits the entire uploaded photo below the header and above the contact strip", () => {
+    const rect = computeUncroppedPhotoRect(1200, 800, 1080, 410, 524);
+    expect(rect.y).toBeGreaterThanOrEqual(410);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(934);
+    expect(rect.width / rect.height).toBeCloseTo(1.5);
+    expect(rect.x).toBeGreaterThanOrEqual(0);
+    expect(rect.x + rect.width).toBeLessThanOrEqual(1080);
   });
 });

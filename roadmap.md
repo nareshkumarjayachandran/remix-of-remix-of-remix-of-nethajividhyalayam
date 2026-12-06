@@ -112,3 +112,7 @@
 # AI artwork Auto switch
 - [x] Add a compact Auto On/Off control inside the AI artwork choice, keeping manual generation available.
 - [x] Test automatic/manual generation safeguards (10 tests) and verify desktop/mobile controls without paid AI requests.
+
+# Reference-inspired Studio posters
+- [x] Use full ribbon crest, two compact header layout choices and large face-safe typography.
+- [x] Update AI framing guidance and verify both layouts on desktop/mobile without extra paid generation.

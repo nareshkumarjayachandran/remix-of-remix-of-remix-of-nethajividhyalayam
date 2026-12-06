@@ -19,11 +19,10 @@ export async function renderDailyPoster(photoBase64:string,title:string,subtitle
  const extraLines=additional.flatMap(t=>wrapPosterText(t,65)).slice(0,4);
  const more=extraLines.map((line,i)=>`<text x="540" y="${750+i*26}" fill="${palette.foreground}" font-size="21">${escape(line)}</text>`).join('');
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
- <defs><clipPath id="emblem"><circle cx="540" cy="112" r="77"/></clipPath></defs>
+
  <rect width="1080" height="1080" fill="${palette.background}"/>
  <image href="data:image/jpeg;base64,${photoBase64}" width="1080" height="910" preserveAspectRatio="xMidYMid slice"/>
- <circle cx="540" cy="112" r="84" fill="${palette.foreground}"/>
- <image href="data:image/png;base64,${emblemBase64}" x="463" y="35" width="154" height="154" clip-path="url(#emblem)"/>
+ <image href="data:image/png;base64,${emblemBase64}" x="30" y="24" width="154" height="154"/>
  <g font-family="Noto Sans" font-weight="700" text-anchor="middle">${headline}
  <text x="540" y="${265+lines.length*51}" fill="${palette.foreground}" font-size="24">${escape(subtitle)}</text>
  ${more}<text x="540" y="880" fill="${palette.accent}" font-size="24">${escape(date)} • Nethaji Vidhyalayam</text>
