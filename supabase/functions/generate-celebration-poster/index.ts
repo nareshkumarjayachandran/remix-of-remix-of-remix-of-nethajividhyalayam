@@ -19,9 +19,9 @@ const requestSchema = z.object({
 }).strict();
 
 const FORMAT_SIZE_MAP = {
-  square: "1536x768",
-  story: "1024x1024",
-  landscape: "1536x512",
+  square: "1024x1024",
+  story: "1024x1536",
+  landscape: "1536x1024",
 } as const;
 
 const respond = (data: unknown, status = 200) =>
@@ -36,7 +36,7 @@ function buildSchoolPosterPrompt(userPrompt: string, title?: string): string {
     subjectNote + userPrompt.trim(),
     "Composition rules: High-resolution editorial school photography or dignified fine-art tribute suitable for an Indian nursery and primary school in Chennai.",
     "When students appear, show joyful Indian primary school children wearing crisp saffron-orange collared shirts and neat warm beige/khaki shorts or skirts.",
-    "Frame the complete subjects with generous space around heads, hands and feet, keeping all people and important objects inside the central 75% of the image. Use an uncluttered photographic composition with vivid natural colours and warm cinematic light. The finished poster places this image in a separate photo window below a large editorial headline, so do not create empty branding bands inside the photograph.",
+    "Keep clean breathing room in the top 28% and bottom 18% of the frame for school branding overlays.",
     "Strictly NO text, NO letters, NO numbers, NO watermarks, NO logos, and NO borders inside the image.",
   ].join(" ");
 }

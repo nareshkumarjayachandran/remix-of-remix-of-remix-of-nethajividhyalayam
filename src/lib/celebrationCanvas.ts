@@ -23,7 +23,7 @@ function loadSchoolEmblem(): Promise<HTMLImageElement | null> {
       img.crossOrigin = "anonymous";
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = SCHOOL_BRAND.posterEmblemPath;
+      img.src = SCHOOL_BRAND.emblemPath;
     });
   }
   return emblemImagePromise;
@@ -56,7 +56,6 @@ export type BannerCanvasDraft = Pick<
   | "dateBadgeScale"
   | "dateBadgeBackground"
   | "dateBadgeDayColor"
-  | "posterLayout"
   | "artworkMode"
   | "schoolNameText"
   | "schoolSubnameText"
@@ -684,6 +683,14 @@ export async function renderCelebrationBanner(
       ctx.shadowBlur = 18;
       ctx.shadowOffsetY = 6;
     }
+    ctx.beginPath();
+    ctx.arc(emblemX, emblemY + emblemSize / 2, emblemSize / 2 + 6, 0, Math.PI * 2);
+    ctx.fillStyle = theme.accent;
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.beginPath();
+    ctx.arc(emblemX, emblemY + emblemSize / 2, emblemSize / 2, 0, Math.PI * 2);
+    ctx.clip();
     ctx.drawImage(emblem, emblemX - emblemSize / 2, emblemY, emblemSize, emblemSize);
     ctx.restore();
     boxes.push({
@@ -887,11 +894,6 @@ export async function renderCelebrationBanner(
   return boxes;
 }
 
-export function computeUncroppedPhotoRect(imageWidth: number, imageHeight: number, width: number, headerHeight: number, photoHeight: number) {
-  const fit = Math.min(width / imageWidth, photoHeight / imageHeight);
-  return { x: (width - imageWidth * fit) / 2, y: headerHeight + (photoHeight - imageHeight * fit) / 2, width: imageWidth * fit, height: imageHeight * fit };
-}
-
 function renderPhotoPosterLayout(
   ctx: CanvasRenderingContext2D,
   bgPhoto: HTMLImageElement,
@@ -907,67 +909,189 @@ function renderPhotoPosterLayout(
 ) {
   const centerX = width / 2;
   const footerHeight = isStory ? 210 : isLandscape ? 124 : 146;
-  const headerHeight = Math.round(height * (isStory ? 0.32 : isLandscape ? 0.44 : 0.38)) + (draft.posterLayout === "logo-center" ? 60 : 0);
-  const hidden = draft.hiddenSegments ?? {};
-  const shift = (id: keyof NonNullable<BannerCanvasDraft["segmentOffsets"]>) => computeSegmentShift(draft.segmentOffsets?.[id], width, height);
-  const schoolNameShift = shift("schoolName"), footerShift = shift("footer");
-  const schoolNameScale = clampTextScale(draft.schoolNameScale), footerScale = clampTextScale(draft.footerScale);
-  const font = resolveBannerFont(draft.fontFamily);
+  const logoShift = computeSegmentShift(draft.segmentOffsets?.logo, width, height);
+  const schoolNameShift = computeSegmentShift(draft.segmentOffsets?.schoolName, width, height);
+  const titleShift = computeSegmentShift(draft.segmentOffsets?.title, width, height);
+  const subtitleShift = computeSegmentShift(draft.segmentOffsets?.subtitle, width, height);
+  const greetingShift = computeSegmentShift(draft.segmentOffsets?.greeting, width, height);
+  const metaShift = computeSegmentShift(draft.segmentOffsets?.eventMeta, width, height);
+  const footerShift = computeSegmentShift(draft.segmentOffsets?.footer, width, height);
+
+  // Solid base behind the photo so transparent uploads never reveal prior artwork
   ctx.fillStyle = theme.bgStart;
   ctx.fillRect(0, 0, width, height);
-  // A dedicated photo window keeps the entire subject clear of default text and branding.
-  const photoHeight = height - footerHeight - headerHeight;
-  ctx.save();
-  ctx.beginPath(); ctx.rect(0, headerHeight, width, photoHeight); ctx.clip();
-  if ((draft.photoZoom ?? 1) === 1 && !(draft.photoOffsetX || draft.photoOffsetY)) {
-    const rect = computeUncroppedPhotoRect(bgPhoto.width, bgPhoto.height, width, headerHeight, photoHeight);
-    ctx.drawImage(bgPhoto, rect.x, rect.y, rect.width, rect.height);
-  } else {
-    drawImageCover(ctx, bgPhoto, 0, headerHeight, width, photoHeight, draft.photoZoom ?? 1, draft.photoOffsetX ?? 0, draft.photoOffsetY ?? 0);
-  }
-  ctx.restore();
-  const centered = draft.posterLayout === "logo-center";
-  const emblemSize = Math.round((isStory ? 150 : isLandscape ? 100 : 120) * clampLogoScale(draft.logoScale));
-  const logoShift = shift("logo");
-  const emblemX = (centered ? centerX : 36 + emblemSize / 2) + logoShift.dx;
-  const emblemY = 26 + logoShift.dy;
+
+  // Full-bleed photo behind the poster
+  drawImageCover(
+    ctx,
+    bgPhoto,
+    0,
+    0,
+    width,
+    height - footerHeight,
+    draft.photoZoom ?? 1,
+    draft.photoOffsetX ?? 0,
+    draft.photoOffsetY ?? 0,
+  );
+
+  // Keep the photo untouched; text shadows provide contrast without tinting artwork.
+
+  // Subtle inner framing line
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+  ctx.lineWidth = 2;
+  drawRoundedRect(ctx, 20, 20, width - 40, height - 40, 18);
+  ctx.stroke();
+
+  // Top School Emblem badge (centered)
+  const logoScale = clampLogoScale(draft.logoScale);
+  const font = resolveBannerFont(draft.fontFamily);
+  const titleFontPrefix = font.titleStyle === "italic" ? "italic " : "";
+  const emblemSize = Math.round((isStory ? 132 : isLandscape ? 88 : 104) * logoScale);
+  const baseEmblemY = isStory ? 56 : isLandscape ? 30 : 38;
+  const emblemY = baseEmblemY + logoShift.dy;
+  const emblemX = centerX + logoShift.dx;
+  const hidden = draft.hiddenSegments ?? {};
   if (emblem && !hidden.logo) {
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.45)";
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(emblemX, emblemY + emblemSize / 2, emblemSize / 2 + 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(emblemX, emblemY + emblemSize / 2, emblemSize / 2, 0, Math.PI * 2);
+    ctx.clip();
     ctx.drawImage(emblem, emblemX - emblemSize / 2, emblemY, emblemSize, emblemSize);
-    boxes.push({ id: "logo", x: emblemX - emblemSize / 2, y: emblemY, w: emblemSize, h: emblemSize });
+    ctx.restore();
+    boxes.push({
+      id: "logo",
+      x: emblemX - emblemSize / 2 - 12,
+      y: emblemY - 12,
+      w: emblemSize + 24,
+      h: emblemSize + 24,
+    });
   }
+
+  // High-impact display headline
   ctx.textAlign = "center";
-  const titleTop = centered ? 40 + emblemSize : 32;
-  const titleWidth = centered ? width - 100 : width - 2 * Math.max(180, emblemSize + 60);
-  let titleSize = Math.round((isStory ? 92 : isLandscape ? 68 : 82) * clampTextScale(draft.titleScale));
-  const titleText = draft.title || "School Celebration";
-  let titleLines: string[] = [];
-  // Fit complete text, never truncate a celebration name or collide with the corner logo/date.
-  while (titleSize >= 20) {
-    ctx.font = `${font.titleStyle === "italic" ? "italic " : ""}800 ${titleSize}px ${font.titleStack}`;
-    titleLines = wrapText(ctx, titleText, titleWidth, 20);
-    if (titleLines.length * titleSize * 1.08 <= headerHeight * (centered ? 0.38 : 0.48) && titleLines.every(line => ctx.measureText(line).width <= titleWidth)) break;
-    titleSize -= 2;
+  const titleScale = clampTextScale(draft.titleScale);
+  const subtitleScale = clampTextScale(draft.subtitleScale);
+  const greetingScale = clampTextScale(draft.greetingScale);
+  const schoolNameScale = clampTextScale(draft.schoolNameScale);
+  const eventMetaScale = clampTextScale(draft.eventMetaScale);
+  const footerScale = clampTextScale(draft.footerScale);
+  const titleFontSize = Math.round((isStory ? 84 : isLandscape ? 62 : 70) * titleScale);
+  ctx.font = `${titleFontPrefix}800 ${titleFontSize}px ${font.titleStack}`;
+  const titleLines = wrapText(
+    ctx,
+    (draft.title || "School Celebration").toUpperCase(),
+    width - 120,
+    titleScale > 1.15 ? 3 : 2,
+  );
+  let cursorY = baseEmblemY + emblemSize + (isStory ? 96 : isLandscape ? 64 : 74);
+  const titleStartY = cursorY;
+  let titleMaxW = 0;
+
+  if (!hidden.title) {
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 4;
+    titleLines.forEach((line, idx) => {
+      titleMaxW = Math.max(titleMaxW, ctx.measureText(line).width);
+      ctx.fillStyle = draft.titleColor?.trim() || (idx === 0 ? "#ffffff" : theme.accent);
+      ctx.fillText(line, centerX + titleShift.dx, cursorY + titleShift.dy, width - 100);
+      cursorY += titleFontSize * 1.1;
+    });
+    ctx.restore();
+    if (titleLines.length > 0) {
+      const boxW = Math.min(width - 80, titleMaxW + 44);
+      boxes.push({
+        id: "title",
+        x: centerX + titleShift.dx - boxW / 2,
+        y: titleStartY - titleFontSize + titleShift.dy - 6,
+        w: boxW,
+        h: Math.max(titleFontSize * 1.2, cursorY - titleStartY) + 16,
+      });
+    }
   }
-  const drawText = (id: "title" | "subtitle" | "greeting" | "eventMeta", text: string[], top: number, size: number, color: string, maxWidth: number) => {
-    if (hidden[id] || !text.length) return;
-    const offset = shift(id);
-    ctx.font = `${id === "title" ? "800" : "600"} ${size}px ${id === "title" ? font.titleStack : font.bodyStack}`;
-    ctx.fillStyle = color;
-    text.forEach((line, i) => ctx.fillText(line, centerX + offset.dx, top + size + i * size * 1.1 + offset.dy, maxWidth));
-    boxes.push({ id, x: centerX - maxWidth / 2 + offset.dx, y: top + offset.dy, w: maxWidth, h: text.length * size * 1.1 });
-  };
-  drawText("title", titleLines, titleTop, titleSize, draft.titleColor || theme.textPrimary, titleWidth);
-  let cursor = titleTop + titleLines.length * titleSize * 1.1 + 16;
-  const subtitleSize = Math.round(25 * clampTextScale(draft.subtitleScale));
-  drawText("subtitle", draft.subtitle.trim() ? [draft.subtitle.trim()] : [], cursor, subtitleSize, draft.subtitleColor || theme.accent, width - 100);
-  cursor += subtitleSize + 16;
-  const greetingSize = Math.round(22 * clampTextScale(draft.greetingScale));
-  ctx.font = `600 ${greetingSize}px ${font.bodyStack}`;
-  const greetingLines = wrapText(ctx, draft.greeting, width - 100, 3);
-  drawText("greeting", greetingLines, cursor, greetingSize, draft.greetingColor || theme.textPrimary, width - 100);
-  cursor += greetingLines.length * greetingSize * 1.1 + 8;
-  const meta = resolveBannerEventMeta(draft);
-  drawText("eventMeta", meta.length ? [meta.join(" • ")] : [], Math.min(cursor, headerHeight - 28), 18 * clampTextScale(draft.eventMetaScale), theme.accent, width - 100);
+
+  // Subtitle accent pill
+  if (draft.subtitle.trim() && !hidden.subtitle) {
+    const subFont = Math.round((isStory ? 28 : isLandscape ? 21 : 24) * subtitleScale);
+    ctx.font = `700 ${subFont}px ${font.bodyStack}`;
+    const textW = Math.min(ctx.measureText(draft.subtitle.trim()).width + 52, width - 120);
+    const pillH = subFont + 22;
+    const pillY = cursorY - (isLandscape ? 26 : 22) + subtitleShift.dy;
+    const pillX = centerX + subtitleShift.dx;
+    ctx.fillStyle = theme.pillBg;
+    drawRoundedRect(ctx, pillX - textW / 2, pillY, textW, pillH, pillH / 2);
+    ctx.fill();
+    ctx.fillStyle = draft.subtitleColor?.trim() || theme.pillText;
+    ctx.fillText(draft.subtitle.trim(), pillX, pillY + pillH * 0.68, width - 150);
+    boxes.push({
+      id: "subtitle",
+      x: pillX - textW / 2 - 8,
+      y: pillY - 8,
+      w: textW + 16,
+      h: pillH + 16,
+    });
+  }
+
+  // Short greeting line above the footer strip
+  const metaParts = resolveBannerEventMeta(draft);
+  if (!hidden.greeting) {
+    const greetFont = Math.round((isStory ? 30 : isLandscape ? 21 : 24) * greetingScale);
+    ctx.font = `600 ${greetFont}px ${font.bodyStack}`;
+    const greetLines = wrapText(ctx, draft.greeting, width - 130, 3);
+    const greetBlockH = greetLines.length > 1 ? greetFont * (1.32 * (greetLines.length - 1) + 0.55) : greetFont * 0.9;
+    let greetY = height - footerHeight - greetBlockH - (metaParts.length > 0 && !hidden.eventMeta ? 74 : 10);
+    const greetStartY = greetY;
+    let greetMaxW = 0;
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = draft.greetingColor?.trim() || "#ffffff";
+    for (const line of greetLines) {
+      greetMaxW = Math.max(greetMaxW, ctx.measureText(line).width);
+      ctx.fillText(line, centerX + greetingShift.dx, greetY + greetingShift.dy, width - 120);
+      greetY += greetFont * 1.32;
+    }
+    ctx.restore();
+    if (greetLines.length > 0) {
+      const boxW = Math.min(width - 100, greetMaxW + 44);
+      boxes.push({
+        id: "greeting",
+        x: centerX + greetingShift.dx - boxW / 2,
+        y: greetStartY - greetFont + greetingShift.dy - 6,
+        w: boxW,
+        h: Math.max(greetFont * 1.3, greetY - greetStartY) + 16,
+      });
+    }
+  }
+
+  if (metaParts.length > 0 && !hidden.eventMeta) {
+    const metaText = metaParts.join("  •  ");
+    const metaFontSize = Math.round((isLandscape ? 19 : 20) * eventMetaScale);
+    const metaBoxH = Math.max(40, metaFontSize + 26);
+    const metaY = height - footerHeight - 36 + metaShift.dy;
+    ctx.save();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+    drawRoundedRect(ctx, 52 + metaShift.dx, metaY - metaBoxH * 0.58, width - 104, metaBoxH, 12);
+    ctx.fill();
+    ctx.fillStyle = theme.accent;
+    ctx.font = `600 ${metaFontSize}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText(metaText, centerX + metaShift.dx, metaY + 4, width - 130);
+    ctx.restore();
+    boxes.push({
+      id: "eventMeta",
+      x: 46 + metaShift.dx,
+      y: metaY - metaBoxH * 0.58 - 6,
+      w: width - 92,
+      h: metaBoxH + 12,
+    });
+  }
 
   // Solid branded school contact footer band (matches Instagram sample strips)
   const footerTop = height - footerHeight;

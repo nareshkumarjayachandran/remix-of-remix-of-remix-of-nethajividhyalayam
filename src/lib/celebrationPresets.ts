@@ -1,4 +1,3 @@
-import fullCrest from "@/assets/school-full-crest.png.asset.json";
 import { festivalDateForYear, festivalDateLabel, FESTIVAL_DEFINITIONS } from '../../supabase/functions/_shared/festivalDates';
 import {
   BANNER_FONTS,
@@ -107,7 +106,6 @@ export interface CelebrationDraft {
   dateBadgeScale?: number;
   dateBadgeBackground?: string;
   dateBadgeDayColor?: string;
-  posterLayout?: "logo-left" | "logo-center";
   artworkMode?: "ai" | "upload" | "graphic";
   schoolNameText?: string;
   schoolSubnameText?: string;
@@ -178,7 +176,6 @@ export const SCHOOL_BRAND = {
   website: "nethajividhyalayam.org",
   websiteDisplay: "www.nethajividhyalayam.org",
   emblemPath: "/pwa-512x512.png",
-  posterEmblemPath: fullCrest.url,
 } as const;
 
 export const BANNER_FORMATS: BannerFormat[] = [
