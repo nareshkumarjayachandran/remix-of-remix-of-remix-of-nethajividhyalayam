@@ -50,6 +50,7 @@ const PosterArtworkPanel = ({
   onImageChange,
 }: PosterArtworkPanelProps) => {
   const [generating, setGenerating] = useState(false);
+  const [autoAiEnabled, setAutoAiEnabled] = useState(true);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [pcPhotos, setPcPhotos] = useState<LocalCampusPhoto[]>([]);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
@@ -95,6 +96,7 @@ const PosterArtworkPanel = ({
       return;
     }
 
+    aiEntryStartedRef.current = true;
     generatingRef.current = true;
     setGenerating(true);
     setStatusMessage("Creating AI school poster artwork — this takes about 15–30 seconds...");
@@ -141,10 +143,10 @@ const PosterArtworkPanel = ({
       aiEntryStartedRef.current = false;
       return;
     }
-    if (!defaultReady || !signedIn || aiEntryStartedRef.current) return;
+    if (!autoAiEnabled || !defaultReady || !signedIn || aiEntryStartedRef.current) return;
     aiEntryStartedRef.current = true;
     void generateRef.current();
-  }, [artworkMode, defaultReady, signedIn]);
+  }, [artworkMode, autoAiEnabled, defaultReady, signedIn]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -237,8 +239,11 @@ const PosterArtworkPanel = ({
             const selected = artworkMode === mode;
             const isDefault = defaultReady && defaultArtworkMode === mode;
             return (
-              <button
+              <div
                 key={mode}
+                className={`relative flex min-h-8 flex-col justify-center rounded-lg border text-center text-[11px] font-semibold leading-[1.15] transition-all duration-150 ${selected ? "border-primary bg-primary text-primary-foreground shadow-sm ring-2 ring-primary/25" : "border-border bg-background text-foreground"}`}
+              >
+              <button
                 type="button"
                 aria-label={label}
                 title={isDefault ? `${label} - your default artwork option` : label}
@@ -246,12 +251,28 @@ const PosterArtworkPanel = ({
                 aria-pressed={selected}
                 disabled={generating}
                 onClick={() => onArtworkModeChange(mode)}
-                className={`relative flex min-h-8 items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-center text-[11px] font-semibold leading-[1.15] transition-all duration-150 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ${selected ? "border-primary bg-primary text-primary-foreground shadow-sm ring-2 ring-primary/25" : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-accent"}`}
+                className="flex min-h-8 w-full items-center justify-center gap-0.5 rounded-lg px-1 py-1 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span>{label}</span>
                 {isDefault && <Star className="h-2.5 w-2.5 shrink-0 fill-current opacity-90" aria-hidden="true" />}
               </button>
+              {mode === "ai" && <button
+                type="button"
+                role="switch"
+                aria-label="Automatic AI generation"
+                aria-checked={autoAiEnabled}
+                aria-describedby="cel-ai-auto-note"
+                disabled={generating}
+                onClick={() => setAutoAiEnabled((enabled) => !enabled)}
+                className="mx-auto mb-1 flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              >
+                <span aria-hidden="true" className={`flex h-3.5 w-6 items-center rounded-full p-0.5 ${autoAiEnabled ? "bg-foreground/60" : "bg-foreground/20"}`}>
+                  <span className={`h-2.5 w-2.5 rounded-full bg-background transition-transform ${autoAiEnabled ? "translate-x-2.5" : "translate-x-0"}`} />
+                </span>
+                Auto {autoAiEnabled ? "On" : "Off"}
+              </button>}
+              </div>
             );
           })}
         </div>
@@ -263,8 +284,9 @@ const PosterArtworkPanel = ({
           <p className="text-[11px] text-muted-foreground">{signedIn ? "Saved for your account; used when opening or resetting Studio." : "Applies during this visit. Sign in below to remember it for future visits."}</p>
         </div>}
         {preferenceError && <p role="alert" className="text-xs text-destructive">Could not load your saved default. You can still choose artwork or save it again.</p>}
-        <p id="cel-artwork-default-note" className="text-[11px] leading-snug text-muted-foreground">The star marks your default artwork option, used when Studio opens or is reset. AI generates once when selected and uses AI credits; Upload and Graphic are free. Editing never regenerates.</p>
-        {artworkMode === "ai" && defaultReady && !signedIn && <p className="text-xs text-muted-foreground">Sign in as school staff below to start automatic AI generation.</p>}
+        <p id="cel-artwork-default-note" className="text-[11px] leading-snug text-muted-foreground">The star marks your default artwork option, used when Studio opens or is reset. AI uses AI credits; Upload and Graphic are free. Editing never regenerates.</p>
+        <p id="cel-ai-auto-note" className="text-[11px] leading-snug text-muted-foreground">{autoAiEnabled ? "Auto On: AI generates once when selected. Turn it off before selecting AI to edit your prompt first." : "Auto Off: selecting AI won't generate. Edit your prompt, then press Generate AI Photo when ready."} This switch applies during this Studio visit; it cannot cancel a generation already started.</p>
+        {artworkMode === "ai" && autoAiEnabled && defaultReady && !signedIn && <p className="text-xs text-muted-foreground">Sign in as school staff below to start automatic AI generation.</p>}
       </div>
       {artworkMode === "graphic" && <p className="text-xs text-muted-foreground">Use the colour, font, logo and text controls below. Any selected photo is kept while you switch options.</p>}
       {artworkMode === "ai" && <Textarea

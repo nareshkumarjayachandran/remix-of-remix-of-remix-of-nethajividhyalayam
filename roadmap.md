@@ -108,3 +108,7 @@
 - [x] Finish highlighted artwork buttons and account-saved default; verified signed-in saving, reset and reopening.
 - [x] Generate once on entering AI mode or opening the AI default, with clear credit notice and no edit-triggered calls or automatic failure retries.
 - [x] Verify desktop/mobile controls and actual generation; further repeated-generation checks intercepted to avoid unnecessary paid images.
+
+# AI artwork Auto switch
+- [x] Add a compact Auto On/Off control inside the AI artwork choice, keeping manual generation available.
+- [x] Test automatic/manual generation safeguards (10 tests) and verify desktop/mobile controls without paid AI requests.

@@ -55,4 +55,31 @@ describe('Artwork mode choices', () => {
     rerender(<PosterArtworkPanel {...props} title="Updated" />);
     expect(invoke).toHaveBeenCalledTimes(1);
   });
+  it('keeps Auto Off across artwork choices and edits but allows manual generation', async () => {
+    const props = {title:'Soil Day', aiPrompt:'Children gardening', formatId:'square' as const, signedIn:true, onArtworkModeChange:vi.fn(), onPromptChange:vi.fn(), onImageChange:vi.fn()};
+    const {rerender} = render(<PosterArtworkPanel {...props} artworkMode="upload" />);
+    fireEvent.click(screen.getByRole('switch', {name:'Automatic AI generation'}));
+    rerender(<PosterArtworkPanel {...props} artworkMode="ai" />);
+    expect(invoke).not.toHaveBeenCalled();
+    rerender(<PosterArtworkPanel {...props} artworkMode="graphic" />);
+    rerender(<PosterArtworkPanel {...props} artworkMode="ai" aiPrompt="Children planting flowers" />);
+    expect(screen.getByRole('switch', {name:'Automatic AI generation'})).toHaveAttribute('aria-checked', 'false');
+    expect(invoke).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button', {name:/^Generate AI Photo$/}).find((button) => !button.closest('[role="group"]'))!);
+    await waitFor(() => expect(props.onImageChange).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole('switch', {name:'Automatic AI generation'}));
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+  it('generates once when Auto is enabled in an ungenerated AI entry, without toggle retries', async () => {
+    const props = {title:'Soil Day', aiPrompt:'Children gardening', formatId:'square' as const, signedIn:true, onArtworkModeChange:vi.fn(), onPromptChange:vi.fn(), onImageChange:vi.fn()};
+    const {rerender} = render(<PosterArtworkPanel {...props} artworkMode="upload" />);
+    fireEvent.click(screen.getByRole('switch', {name:'Automatic AI generation'}));
+    rerender(<PosterArtworkPanel {...props} artworkMode="ai" />);
+    expect(invoke).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('switch', {name:'Automatic AI generation'}));
+    await waitFor(() => expect(props.onImageChange).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole('switch', {name:'Automatic AI generation'}));
+    fireEvent.click(screen.getByRole('switch', {name:'Automatic AI generation'}));
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
 });
