@@ -27,5 +27,5 @@
 - Resolve optional Studio decorative lines in `resolveBannerLines` without injecting defaults, so fresh and reset banners stay line-free while manual additions remain editable.
 
 - Keep occasion date parsing and default badge colours in `_shared/dateBadge.ts`, shared by canvas and scheduled SVG posters, so date labels remain consistent without guessing unresolved dates.
-- Keep artwork modes explicit; open/reset with the person's chosen default (upload fallback), retain photos in graphic mode, and never generate AI on selection.
+- Keep artwork modes explicit; open/reset with the person's chosen default (upload fallback), retain photos in graphic mode, and generate once per signed-in AI-mode entry, never on editing or failed-response rerenders.
 - Keep personal artwork defaults in `celebration_artwork_preferences` through `useArtworkPreference` with owner-only access; guests use a visit-only default so no browser persistence substitutes for Cloud.

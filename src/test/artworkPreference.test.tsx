@@ -1,3 +1,4 @@
+import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +12,10 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: {
   },
   from: () => ({ select: () => ({ eq: (_key: string, id: string) => ({ maybeSingle: () => mocks.read(id) }) }), upsert: mocks.upsert }),
 } }));
-const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}>{children}</QueryClientProvider>;
+const wrapper = ({ children }: { children: React.ReactNode }) => {
+  const [client] = React.useState(() => new QueryClient({defaultOptions:{queries:{retry:false}}}));
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+};
 describe('Personal artwork defaults', () => {
   beforeEach(() => {
     mocks.userId = 'person-a'; mocks.mode = 'graphic';
@@ -44,6 +48,7 @@ describe('Personal artwork defaults', () => {
     expect(mocks.upsert).not.toHaveBeenCalled();
     unmount();
     const reopened = renderHook(() => useArtworkPreference(), {wrapper});
+    await waitFor(() => expect(reopened.result.current.ready).toBe(true));
     expect(reopened.result.current.defaultMode).toBe('upload');
   });
 });

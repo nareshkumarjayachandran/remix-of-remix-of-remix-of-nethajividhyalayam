@@ -103,3 +103,8 @@
 # Date labels and artwork choices
 - [x] Add shared calendar label parsing and rendering to manual and automated posters, with independent editing controls.
 - [x] Add artwork-source choices with Upload Campus Photo as default and no automatic AI calls; verified desktop/mobile choices, date labels, move/resize, undo/redo, reset, PNG export and unattended rendering; 335 tests pass.
+
+# Highlighted artwork defaults and automatic generation
+- [x] Finish highlighted artwork buttons and account-saved default; verified signed-in saving, reset and reopening.
+- [x] Generate once on entering AI mode or opening the AI default, with clear credit notice and no edit-triggered calls or automatic failure retries.
+- [x] Verify desktop/mobile controls and actual generation; further repeated-generation checks intercepted to avoid unnecessary paid images.

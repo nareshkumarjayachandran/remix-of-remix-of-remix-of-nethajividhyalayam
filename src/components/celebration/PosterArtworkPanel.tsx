@@ -57,6 +57,8 @@ const PosterArtworkPanel = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const pcPhotosRef = useRef<LocalCampusPhoto[]>([]);
+  const aiEntryStartedRef = useRef(false);
+  const generatingRef = useRef(false);
 
   useEffect(() => {
     pcPhotosRef.current = pcPhotos;
@@ -86,12 +88,14 @@ const PosterArtworkPanel = ({
   };
 
   const handleGenerateAiPhoto = async () => {
+    if (generatingRef.current) return;
     const cleanPrompt = aiPrompt.trim();
     if (cleanPrompt.length < 10) {
       toast({ title: "Describe the poster scene in at least 10 characters.", variant: "destructive" });
       return;
     }
 
+    generatingRef.current = true;
     setGenerating(true);
     setStatusMessage("Creating AI school poster artwork — this takes about 15–30 seconds...");
     try {
@@ -124,9 +128,23 @@ const PosterArtworkPanel = ({
       setStatusMessage("Network error while generating artwork. Please try again.");
       toast({ title: "Could not reach AI poster generator", variant: "destructive" });
     } finally {
+      generatingRef.current = false;
       setGenerating(false);
     }
   };
+
+  // One automatic attempt per AI-mode entry. Editing and failed responses do not replay a chargeable request.
+  const generateRef = useRef(handleGenerateAiPhoto);
+  generateRef.current = handleGenerateAiPhoto;
+  useEffect(() => {
+    if (artworkMode !== "ai") {
+      aiEntryStartedRef.current = false;
+      return;
+    }
+    if (!defaultReady || !signedIn || aiEntryStartedRef.current) return;
+    aiEntryStartedRef.current = true;
+    void generateRef.current();
+  }, [artworkMode, defaultReady, signedIn]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -233,7 +251,8 @@ const PosterArtworkPanel = ({
           <p className="text-[11px] text-muted-foreground">{signedIn ? "Saved for your account; used when opening or resetting Studio." : "Applies during this visit. Sign in below to remember it for future visits."}</p>
         </div>}
         {preferenceError && <p role="alert" className="text-xs text-destructive">Could not load your saved default. You can still choose artwork or save it again.</p>}
-        <p className="text-xs text-muted-foreground">Only pressing Generate AI Photo uses AI credits. Selecting an option does not generate anything.</p>
+        <p className="text-xs text-muted-foreground">AI automatically generates once when selected or opened as your default, using AI credits. Upload and Graphic do not use AI credits. Editing text or colours does not regenerate.</p>
+        {artworkMode === "ai" && defaultReady && !signedIn && <p className="text-xs text-muted-foreground">Sign in as school staff below to start automatic AI generation.</p>}
       </div>
       {artworkMode === "graphic" && <p className="text-xs text-muted-foreground">Use the colour, font, logo and text controls below. Any selected photo is kept while you switch options.</p>}
       {artworkMode === "ai" && <Textarea
