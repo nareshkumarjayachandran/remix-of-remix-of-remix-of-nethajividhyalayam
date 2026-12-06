@@ -67,4 +67,42 @@ describe('Artwork mode choices', () => {
     rerender(<PosterArtworkPanel {...props} title="Updated" />);
     expect(invoke).toHaveBeenCalledTimes(1);
   });
+  it('supports bulk multi-photo and folder upload without re-working an already active photo', () => {
+    const origCreate = URL.createObjectURL;
+    const origRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn((f: Blob | MediaSource) => `blob:test/${(f as File).name}`);
+    URL.revokeObjectURL = vi.fn();
+    const onImage = vi.fn();
+    const props = {
+      title: 'Soil Day',
+      aiPrompt: 'Children gardening',
+      formatId: 'square' as const,
+      artworkMode: 'upload' as const,
+      onArtworkModeChange: vi.fn(),
+      onPromptChange: vi.fn(),
+      onImageChange: onImage,
+    };
+    const { container, rerender, unmount } = render(<PosterArtworkPanel {...props} />);
+    expect(screen.getByRole('button', { name: 'Bulk Off' })).toBeInTheDocument();
+    const folderInput = container.querySelector('input[webkitdirectory]');
+    expect(folderInput).toBeInTheDocument();
+
+    const fileA = new File(['a'], 'campus-a.png', { type: 'image/png', lastModified: 100 });
+    const fileB = new File(['b'], 'campus-b.png', { type: 'image/png', lastModified: 200 });
+    fireEvent.change(folderInput!, { target: { files: [fileA, fileB] } });
+    expect(onImage).toHaveBeenCalledTimes(1);
+    expect(onImage).toHaveBeenCalledWith('blob:test/campus-a.png');
+    expect(screen.getByText('Bulk Photos (1 / 2)')).toBeInTheDocument();
+
+    rerender(<PosterArtworkPanel {...props} backgroundImageUrl="blob:test/campus-a.png" />);
+    // Re-selecting the same active photo or re-uploading the exact same files skips redundant work
+    fireEvent.click(screen.getAllByRole('option')[0]!);
+    expect(onImage).toHaveBeenCalledTimes(1);
+    fireEvent.change(folderInput!, { target: { files: [fileA, fileB] } });
+    expect(onImage).toHaveBeenCalledTimes(1);
+
+    unmount();
+    URL.createObjectURL = origCreate;
+    URL.revokeObjectURL = origRevoke;
+  });
 });

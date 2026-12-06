@@ -103,6 +103,7 @@ const CelebrationBannerPreview = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const segmentBoxesRef = useRef<BannerSegmentBox[]>([]);
   const isPointerInsideCanvasRef = useRef(false);
+  const renderSeqRef = useRef(0);
   const [selectedBoxPct, setSelectedBoxPct] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const dragStartRef = useRef<{
     x: number;
@@ -110,6 +111,7 @@ const CelebrationBannerPreview = ({
     offsetX: number;
     offsetY: number;
     segment: BannerSelectionId;
+    mode: "photo" | "segment";
   } | null>(null);
   const [dragTarget, setDragTarget] = useState<"photo" | "segment">("segment");
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
@@ -159,9 +161,11 @@ const CelebrationBannerPreview = ({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const seq = ++renderSeqRef.current;
     let cancelled = false;
-    void renderCelebrationBanner(canvas, draft, formatId, () => cancelled).then((boxes) => {
-      if (!cancelled) {
+    const isStale = () => cancelled || renderSeqRef.current !== seq;
+    void renderCelebrationBanner(canvas, draft, formatId, isStale).then((boxes) => {
+      if (!isStale()) {
         segmentBoxesRef.current = boxes;
         syncSelectedBox(boxes, activeSegment, canvas);
       }
@@ -188,10 +192,14 @@ const CelebrationBannerPreview = ({
         return;
       }
       const direction: 1 | -1 = e.deltaY < 0 ? 1 : -1;
-      if (effectiveMode === "photo" && onPhotoZoomChange) {
+      if (hasPhoto && (effectiveMode === "photo" || !activeSegment) && onPhotoZoomChange) {
         e.preventDefault();
-        const nextZoom = Math.min(2.5, Math.max(0.5, Math.round(((draft.photoZoom ?? 1) + direction * 0.08) * 100) / 100));
-        onPhotoZoomChange(nextZoom);
+        const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
+        const currentZoom = draft.photoZoom ?? 1;
+        const nextZoom = Math.min(2.5, Math.max(0.5, Math.round(currentZoom * Math.exp(-dy * 0.0015) * 100) / 100));
+        if (nextZoom !== currentZoom) {
+          onPhotoZoomChange(nextZoom);
+        }
         showWheelFeedback(`Photo Zoom: ${Math.round(nextZoom * 100)}%`);
         return;
       }
@@ -204,7 +212,7 @@ const CelebrationBannerPreview = ({
     };
     canvas.addEventListener("wheel", handleWheel, { passive: false });
     return () => canvas.removeEventListener("wheel", handleWheel);
-  }, [activeSegment, draft.photoZoom, effectiveMode, onAdjustSegmentSize, onPhotoZoomChange]);
+  }, [activeSegment, draft.photoZoom, effectiveMode, hasPhoto, onAdjustSegmentSize, onPhotoZoomChange]);
 
   // Close context menu on outside click or Escape, and allow Delete key to remove selected line
   useEffect(() => {
@@ -257,30 +265,37 @@ const CelebrationBannerPreview = ({
     if (e.button === 2) return; // Right-click opens context menu instead of dragging
     if (contextMenu) setContextMenu(null);
     const canvas = canvasRef.current;
-    if (!canDrag || !canvas) return;
+    if ((!canDrag && !hasPhoto) || !canvas) return;
     let resolvedSegment: BannerSelectionId | null = activeSegment;
-    if (effectiveMode === "segment") {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        const canvasX = ((e.clientX - rect.left) / rect.width) * canvas.width;
-        const canvasY = ((e.clientY - rect.top) / rect.height) * canvas.height;
-        const hit = hitTestBannerSegment(segmentBoxesRef.current, canvasX, canvasY);
-        if (!hit) {
-          if (activeSegment) onActiveSegmentChange?.(null);
-          return;
-        }
+    let dragMode: "photo" | "segment" = effectiveMode;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      const canvasX = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const canvasY = ((e.clientY - rect.top) / rect.height) * canvas.height;
+      const hit = hitTestBannerSegment(segmentBoxesRef.current, canvasX, canvasY);
+      if (hit) {
+        dragMode = "segment";
         resolvedSegment = hit;
+        setDragTarget("segment");
         if (hit !== activeSegment) {
-          setDragTarget("segment");
           onActiveSegmentChange?.(hit);
           showWheelFeedback(`Selected: ${getSelectionLabel(hit)}`);
+        }
+      } else {
+        if (activeSegment) onActiveSegmentChange?.(null);
+        if (hasPhoto) {
+          dragMode = "photo";
+          setDragTarget("photo");
+          showWheelFeedback("Photo active • Scroll to zoom");
+        } else {
+          return;
         }
       }
     }
     e.currentTarget.setPointerCapture(e.pointerId);
     const targetSegment: BannerSelectionId = resolvedSegment ?? "title";
     let startOffset = { x: 0, y: 0 };
-    if (effectiveMode === "photo") {
+    if (dragMode === "photo") {
       startOffset = { x: draft.photoOffsetX ?? 0, y: draft.photoOffsetY ?? 0 };
     } else if (isLineSelection(targetSegment)) {
       const line = activeLines.find((l) => l.id === lineIdFromSelection(targetSegment));
@@ -294,6 +309,7 @@ const CelebrationBannerPreview = ({
       offsetX: startOffset.x,
       offsetY: startOffset.y,
       segment: targetSegment,
+      mode: dragMode,
     };
   };
 
@@ -303,14 +319,14 @@ const CelebrationBannerPreview = ({
     if (!start || !canvas) return;
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const factor = effectiveMode === "photo" ? 180 : 220;
+    const factor = start.mode === "photo" ? 180 : 220;
     const nextX = clampOffset(start.offsetX + ((e.clientX - start.x) / rect.width) * factor);
     const nextY = clampOffset(start.offsetY + ((e.clientY - start.y) / rect.height) * factor);
-    if (effectiveMode === "photo" && onPhotoOffsetChange) {
+    if (start.mode === "photo" && onPhotoOffsetChange) {
       onPhotoOffsetChange(nextX, nextY);
-    } else if (effectiveMode === "segment" && isLineSelection(start.segment) && onUpdateLine) {
+    } else if (start.mode === "segment" && isLineSelection(start.segment) && onUpdateLine) {
       onUpdateLine(lineIdFromSelection(start.segment), { x: nextX, y: nextY });
-    } else if (effectiveMode === "segment" && !isLineSelection(start.segment) && onSegmentOffsetChange) {
+    } else if (start.mode === "segment" && !isLineSelection(start.segment) && onSegmentOffsetChange) {
       onSegmentOffsetChange(start.segment, nextX, nextY);
     }
   };
@@ -724,7 +740,9 @@ const CelebrationBannerPreview = ({
               ? "Drag to move photo • Scroll wheel inside banner to zoom"
               : activeSegment
                 ? `Selected: ${getSelectionLabel(activeSegment)} • Drag to move • Scroll wheel inside banner to resize • Click blank area to deselect`
-                : "Click any word or item on the banner to select • Scroll wheel inside banner to resize • Right-click for menu"}
+                : hasPhoto
+                  ? "Click empty area & scroll to zoom photo or drag • Click any text/item to resize • Right-click for menu"
+                  : "Click any word or item on the banner to select • Scroll wheel inside banner to resize • Right-click for menu"}
           </span>
         </div>
       )}

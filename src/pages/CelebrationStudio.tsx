@@ -579,13 +579,17 @@ const CelebrationStudio = () => {
                 formatId={formatId}
                 onPromptChange={(val) => updateField("aiPrompt", val)}
                 onImageChange={(val) =>
-                  applyDraft((prev) => ({
-                    ...prev,
-                    backgroundImageUrl: val,
-                    photoZoom: 1,
-                    photoOffsetX: 0,
-                    photoOffsetY: 0,
-                  }))
+                  applyDraft((prev) =>
+                    prev.backgroundImageUrl === val
+                      ? prev
+                      : {
+                          ...prev,
+                          backgroundImageUrl: val,
+                          photoZoom: 1,
+                          photoOffsetX: 0,
+                          photoOffsetY: 0,
+                        },
+                  )
                 }
               />
 

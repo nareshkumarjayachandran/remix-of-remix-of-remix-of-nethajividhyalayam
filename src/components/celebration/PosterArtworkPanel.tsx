@@ -12,6 +12,7 @@ interface LocalCampusPhoto {
   id: string;
   name: string;
   url: string;
+  signature: string;
 }
 
 interface PosterArtworkPanelProps {
@@ -55,8 +56,9 @@ const PosterArtworkPanel = ({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [pcPhotos, setPcPhotos] = useState<LocalCampusPhoto[]>([]);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
-  const [autoStripOpen, setAutoStripOpen] = useState(false);
+  const [bulkStripOpen, setBulkStripOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   const pcPhotosRef = useRef<LocalCampusPhoto[]>([]);
   const aiEntryStartedRef = useRef(false);
@@ -77,9 +79,10 @@ const PosterArtworkPanel = ({
     const wrapped = ((index % list.length) + list.length) % list.length;
     const chosen = list[wrapped];
     if (!chosen) return;
+    if (wrapped === activePhotoIndex && backgroundImageUrl === chosen.url) return;
     setActivePhotoIndex(wrapped);
     onImageChange(chosen.url);
-    setStatusMessage(`Selected PC photo ${wrapped + 1} of ${list.length}: ${chosen.name}`);
+    setStatusMessage(`Selected photo ${wrapped + 1} of ${list.length}: ${chosen.name}`);
     const thumb = stripRef.current?.children.item(wrapped) as HTMLElement | null;
     thumb?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   };
@@ -154,51 +157,66 @@ const PosterArtworkPanel = ({
     e.target.value = "";
     if (files.length === 0) return;
 
-    const valid: LocalCampusPhoto[] = [];
-    let skipped = 0;
-    files.forEach((file, idx) => {
-      if (!file.type.startsWith("image/") || file.size > MAX_UPLOAD_BYTES) {
-        skipped += 1;
-        return;
-      }
-      valid.push({
-        id: `${Date.now()}-${idx}-${file.name}`,
-        name: file.name,
-        url: URL.createObjectURL(file),
-      });
-    });
+    const imageFiles = files.filter((file) => file.type.startsWith("image/") && file.size <= MAX_UPLOAD_BYTES);
+    const skipped = files.length - imageFiles.length;
 
-    if (valid.length === 0) {
+    if (imageFiles.length === 0) {
       toast({ title: "Please choose JPG, PNG, or WebP photos (max 8 MB each).", variant: "destructive" });
       return;
     }
 
-    pcPhotos.forEach((p) => URL.revokeObjectURL(p.url));
+    const nextSignatures = imageFiles.map((file) => `${file.name}:${file.size}:${file.lastModified}`);
+    const alreadyLoaded =
+      pcPhotos.length === nextSignatures.length &&
+      pcPhotos.every((p, idx) => p.signature === nextSignatures[idx]) &&
+      pcPhotos.some((p) => p.url === backgroundImageUrl);
+    if (alreadyLoaded) {
+      setBulkStripOpen(true);
+      setStatusMessage("These photos are already loaded on your banner.");
+      return;
+    }
+
+    const valid: LocalCampusPhoto[] = [];
+    imageFiles.forEach((file, idx) => {
+      valid.push({
+        id: `${Date.now()}-${idx}-${file.name}`,
+        name: file.name,
+        url: URL.createObjectURL(file),
+        signature: nextSignatures[idx]!,
+      });
+    });
+
+    const previousPhotos = pcPhotos;
     setPcPhotos(valid);
     setActivePhotoIndex(0);
-    setAutoStripOpen(true);
+    setBulkStripOpen(true);
     onImageChange(valid[0]!.url);
+    if (previousPhotos.length > 0) {
+      window.setTimeout(() => {
+        previousPhotos.forEach((p) => URL.revokeObjectURL(p.url));
+      }, 150);
+    }
     setStatusMessage(
       valid.length > 1
-        ? `Loaded ${valid.length} PC photos. Slide left or right to preview them on your banner.`
+        ? `Loaded ${valid.length} bulk photos. Slide left or right to preview them on your banner.`
         : "Campus photo applied to your Instagram-style poster.",
     );
     toast({
-      title: valid.length > 1 ? `${valid.length} PC photos ready to slide!` : "Photo added to poster!",
+      title: valid.length > 1 ? `${valid.length} bulk photos ready to slide!` : "Photo added to poster!",
       description: skipped > 0 ? `${skipped} file(s) skipped (non-image or over 8 MB).` : undefined,
     });
   };
 
-  const handleAutoToggle = () => {
-    if (autoStripOpen) {
-      setAutoStripOpen(false);
+  const handleBulkToggle = () => {
+    if (bulkStripOpen) {
+      setBulkStripOpen(false);
       return;
     }
     if (pcPhotos.length === 0) {
-      fileInputRef.current?.click();
+      folderInputRef.current?.click();
       return;
     }
-    setAutoStripOpen(true);
+    setBulkStripOpen(true);
     selectPcPhoto(activePhotoIndex);
   };
 
@@ -300,16 +318,16 @@ const PosterArtworkPanel = ({
 
         {artworkMode === "upload" && <Button
           type="button"
-          variant={autoStripOpen ? "default" : "outline"}
+          variant={bulkStripOpen ? "default" : "outline"}
           size="sm"
           className="h-8 px-2.5 text-xs"
-          onClick={handleAutoToggle}
+          onClick={handleBulkToggle}
           disabled={generating}
-          aria-pressed={autoStripOpen}
-          title="Show PC system photos with left/right sliding"
+          aria-pressed={bulkStripOpen}
+          title="Upload a whole folder or multiple photos at once"
         >
           <FolderOpen className="w-3.5 h-3.5 mr-1" />
-          Auto {autoStripOpen ? "On" : "Off"}
+          Bulk {bulkStripOpen ? "On" : "Off"}
           {pcPhotos.length > 0 && <span className="ml-1 opacity-80">({pcPhotos.length})</span>}
         </Button>}
         <input
@@ -320,13 +338,22 @@ const PosterArtworkPanel = ({
           className="hidden"
           onChange={handleFileChange}
         />
+        <input
+          ref={folderInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={handleFileChange}
+          {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
+        />
       </div>
 
-      {artworkMode === "upload" && autoStripOpen && pcPhotos.length > 0 && (
+      {artworkMode === "upload" && bulkStripOpen && pcPhotos.length > 0 && (
         <div className="rounded-lg border border-border bg-background p-2 space-y-1.5">
           <div className="flex items-center justify-between text-[11px] text-muted-foreground px-0.5">
             <span className="font-medium text-foreground">
-              PC Photos ({activePhotoIndex + 1} / {pcPhotos.length})
+              Bulk Photos ({activePhotoIndex + 1} / {pcPhotos.length})
             </span>
             <div className="flex items-center gap-1">
               <Button
@@ -336,14 +363,23 @@ const PosterArtworkPanel = ({
                 className="h-6 px-1.5 text-[11px]"
                 onClick={() => fileInputRef.current?.click()}
               >
-                Change Photos
+                Select Multiple
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-6 px-1.5 text-[11px]"
+                onClick={() => folderInputRef.current?.click()}
+              >
+                Select Folder
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 size="icon"
                 className="h-6 w-6"
-                aria-label="Previous PC photo"
+                aria-label="Previous bulk photo"
                 onClick={() => slideStrip(-1)}
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
@@ -353,7 +389,7 @@ const PosterArtworkPanel = ({
                 variant="outline"
                 size="icon"
                 className="h-6 w-6"
-                aria-label="Next PC photo"
+                aria-label="Next bulk photo"
                 onClick={() => slideStrip(1)}
               >
                 <ChevronRight className="w-3.5 h-3.5" />
