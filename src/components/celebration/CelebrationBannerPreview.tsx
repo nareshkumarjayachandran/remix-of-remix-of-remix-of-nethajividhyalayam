@@ -1,6 +1,7 @@
 import { parseBadgeDate } from "../../../supabase/functions/_shared/dateBadge";
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { Copy, Eye, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { splitBannerTitle } from "@/lib/bannerTitle";
 import {
   hitTestBannerSegment,
   renderCelebrationBanner,
@@ -44,6 +45,7 @@ const SEGMENT_DISPLAY_NAMES: Record<BannerSegmentId, string> = {
   logo: "Logo",
   schoolName: "School Name",
   title: "Title",
+  titleOccasion: "Occasion",
   subtitle: "Subtitle",
   greeting: "Greeting",
   eventMeta: "Date / Venue",
@@ -55,6 +57,7 @@ const QUICK_SEGMENTS: BannerSegmentId[] = [
   "logo",
   "schoolName",
   "title",
+  "titleOccasion",
   "subtitle",
   "greeting",
   "eventMeta",
@@ -99,6 +102,7 @@ const CelebrationBannerPreview = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const segmentBoxesRef = useRef<BannerSegmentBox[]>([]);
+  const isPointerInsideCanvasRef = useRef(false);
   const [selectedBoxPct, setSelectedBoxPct] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const dragStartRef = useRef<{
     x: number;
@@ -117,6 +121,7 @@ const CelebrationBannerPreview = ({
   const activeLines = resolveBannerLines(draft);
   const hiddenMap = draft.hiddenSegments ?? {};
   const hasHiddenSegments = Object.values(hiddenMap).some(Boolean);
+  const hasOccasionLine = Boolean(splitBannerTitle(draft.title || "").secondary);
 
   const syncSelectedBox = (boxes: BannerSegmentBox[], sel: BannerSelectionId | null, canvas: HTMLCanvasElement | null) => {
     if (!sel || !canvas || canvas.width <= 0 || canvas.height <= 0 || effectiveMode === "photo") {
@@ -166,12 +171,22 @@ const CelebrationBannerPreview = ({
     };
   }, [draft, formatId, activeSegment, effectiveMode]);
 
-  // Mouse roller / scroll wheel size control on the banner canvas (only when an object is selected or in photo mode)
+  // Mouse roller / scroll wheel size control strictly inside the Live Branded Banner canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || (!onAdjustSegmentSize && !onPhotoZoomChange)) return;
     const handleWheel = (e: WheelEvent) => {
       if (e.deltaY === 0) return;
+      if (!isPointerInsideCanvasRef.current) return;
+      const rect = canvas.getBoundingClientRect();
+      if (
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom
+      ) {
+        return;
+      }
       const direction: 1 | -1 = e.deltaY < 0 ? 1 : -1;
       if (effectiveMode === "photo" && onPhotoZoomChange) {
         e.preventDefault();
@@ -243,22 +258,27 @@ const CelebrationBannerPreview = ({
     if (contextMenu) setContextMenu(null);
     const canvas = canvasRef.current;
     if (!canDrag || !canvas) return;
+    let resolvedSegment: BannerSelectionId | null = activeSegment;
     if (effectiveMode === "segment") {
-      if (!activeSegment) return; // Require double-click to select an object first
       const rect = canvas.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
         const canvasX = ((e.clientX - rect.left) / rect.width) * canvas.width;
         const canvasY = ((e.clientY - rect.top) / rect.height) * canvas.height;
         const hit = hitTestBannerSegment(segmentBoxesRef.current, canvasX, canvasY);
-        if (hit !== activeSegment) {
-          // Single-clicking outside the selected object deselects instead of accidentally moving another object
-          if (!hit) onActiveSegmentChange?.(null);
+        if (!hit) {
+          if (activeSegment) onActiveSegmentChange?.(null);
           return;
+        }
+        resolvedSegment = hit;
+        if (hit !== activeSegment) {
+          setDragTarget("segment");
+          onActiveSegmentChange?.(hit);
+          showWheelFeedback(`Selected: ${getSelectionLabel(hit)}`);
         }
       }
     }
     e.currentTarget.setPointerCapture(e.pointerId);
-    const targetSegment: BannerSelectionId = activeSegment ?? "title";
+    const targetSegment: BannerSelectionId = resolvedSegment ?? "title";
     let startOffset = { x: 0, y: 0 };
     if (effectiveMode === "photo") {
       startOffset = { x: draft.photoOffsetX ?? 0, y: draft.photoOffsetY ?? 0 };
@@ -338,6 +358,12 @@ const CelebrationBannerPreview = ({
         <canvas
           ref={canvasRef}
           aria-label={`Banner preview for ${draft.title}`}
+          onPointerEnter={() => {
+            isPointerInsideCanvasRef.current = true;
+          }}
+          onPointerLeave={() => {
+            isPointerInsideCanvasRef.current = false;
+          }}
           onDoubleClick={handleDoubleClick}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -598,7 +624,11 @@ const CelebrationBannerPreview = ({
           {onActiveSegmentChange && (
             <div className="flex flex-wrap items-center justify-center gap-1" role="group" aria-label="Choose banner item to move">
               {QUICK_SEGMENTS.filter(
-                (seg) => !hiddenMap[seg] && (seg !== "eventMeta" || draft.showEventDetails !== false) && (seg !== "dateBadge" || (draft.showDateBadge !== false && Boolean(parseBadgeDate(draft.eventDate)))),
+                (seg) =>
+                  !hiddenMap[seg] &&
+                  (seg !== "titleOccasion" || hasOccasionLine) &&
+                  (seg !== "eventMeta" || draft.showEventDetails !== false) &&
+                  (seg !== "dateBadge" || (draft.showDateBadge !== false && Boolean(parseBadgeDate(draft.eventDate)))),
               ).map((seg) => {
                 const selected = effectiveMode === "segment" && activeSegment === seg;
                 return (
@@ -691,10 +721,10 @@ const CelebrationBannerPreview = ({
           )}
           <span className="text-center">
             {effectiveMode === "photo"
-              ? "Drag to move photo • Scroll wheel to zoom"
+              ? "Drag to move photo • Scroll wheel inside banner to zoom"
               : activeSegment
-                ? `Selected: ${getSelectionLabel(activeSegment)} • Drag to move • Scroll wheel to resize • Click blank area to deselect`
-                : "Double-click any item on the banner to select & edit • Right-click for menu"}
+                ? `Selected: ${getSelectionLabel(activeSegment)} • Drag to move • Scroll wheel inside banner to resize • Click blank area to deselect`
+                : "Click any word or item on the banner to select • Scroll wheel inside banner to resize • Right-click for menu"}
           </span>
         </div>
       )}

@@ -25,6 +25,7 @@ const SEGMENT_LABELS: { id: BannerSegmentId; label: string }[] = [
   { id: "logo", label: "Logo" },
   { id: "schoolName", label: "School Name" },
   { id: "title", label: "Title" },
+  { id: "titleOccasion", label: "Occasion" },
   { id: "subtitle", label: "Subtitle" },
   { id: "greeting", label: "Greeting" },
   { id: "eventMeta", label: "Date / Venue" },

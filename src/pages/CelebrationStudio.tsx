@@ -149,6 +149,7 @@ const CelebrationStudio = () => {
       subtitleColor: undefined,
       greetingColor: undefined,
       titleScale: 1,
+      occasionScale: 1,
       subtitleScale: 1,
       greetingScale: 1,
       schoolNameScale: 1,
@@ -328,6 +329,7 @@ const CelebrationStudio = () => {
     const scaleKeyMap: Record<Exclude<BannerSegmentId, "logo">, { key: keyof CelebrationDraft; label: string }> = {
       schoolName: { key: "schoolNameScale", label: "School Name" },
       title: { key: "titleScale", label: "Title" },
+      titleOccasion: { key: "occasionScale", label: "Occasion" },
       subtitle: { key: "subtitleScale", label: "Subtitle" },
       greeting: { key: "greetingScale", label: "Greeting" },
       eventMeta: { key: "eventMetaScale", label: "Date / Venue" },
@@ -350,6 +352,7 @@ const CelebrationStudio = () => {
       logo: "logoScale",
       schoolName: "schoolNameScale",
       title: "titleScale",
+      titleOccasion: "occasionScale",
       subtitle: "subtitleScale",
       greeting: "greetingScale",
       eventMeta: "eventMetaScale",

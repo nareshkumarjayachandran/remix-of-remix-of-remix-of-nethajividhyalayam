@@ -46,6 +46,7 @@ export type BannerSegmentId =
   | "logo"
   | "schoolName"
   | "title"
+  | "titleOccasion"
   | "subtitle"
   | "greeting"
   | "eventMeta"
@@ -124,6 +125,7 @@ export interface CelebrationDraft {
   subtitleColor?: string;
   greetingColor?: string;
   titleScale?: number;
+  occasionScale?: number;
   subtitleScale?: number;
   greetingScale?: number;
   schoolNameScale?: number;

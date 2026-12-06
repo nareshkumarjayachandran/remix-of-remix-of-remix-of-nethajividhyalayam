@@ -32,10 +32,14 @@ describe("Celebration banner framing & text scaling", () => {
     const ctx = { font: "", measureText: (text: string) => ({ width: text.length * 10 }) } as CanvasRenderingContext2D;
     for (const size of [60, 100, 160]) {
       expect(layoutBannerTitle(ctx, "Dr. B. R. Ambedkar — Death Anniversary", size, "700 ", "serif", 1000, 2)).toEqual([
-        { text: "Dr. B. R. Ambedkar", fontSize: size },
-        { text: "Death Anniversary", fontSize: Math.round(size * 0.6) },
+        { text: "Dr. B. R. Ambedkar", fontSize: size, part: "primary" },
+        { text: "Death Anniversary", fontSize: Math.round(size * 0.6), part: "secondary" },
       ]);
     }
+    expect(layoutBannerTitle(ctx, "Dr. B. R. Ambedkar — Death Anniversary", 100, "700 ", "serif", 1000, 2, 1.25)).toEqual([
+      { text: "Dr. B. R. Ambedkar", fontSize: 100, part: "primary" },
+      { text: "Death Anniversary", fontSize: 75, part: "secondary" },
+    ]);
   });
 
   it("centers a landscape photo at 100% zoom and shifts it on vertical and horizontal offsets", () => {
@@ -149,6 +153,7 @@ describe("Celebration banner framing & text scaling", () => {
       { id: "logo" as const, x: 470, y: 70, w: 140, h: 140 },
       { id: "schoolName" as const, x: 240, y: 230, w: 600, h: 70 },
       { id: "title" as const, x: 180, y: 380, w: 720, h: 110 },
+      { id: "titleOccasion" as const, x: 260, y: 495, w: 560, h: 50 },
       { id: "subtitle" as const, x: 300, y: 510, w: 480, h: 60 },
       { id: "greeting" as const, x: 200, y: 620, w: 680, h: 120 },
       { id: "footer" as const, x: 160, y: 940, w: 760, h: 80 },
@@ -157,6 +162,7 @@ describe("Celebration banner framing & text scaling", () => {
     expect(hitTestBannerSegment(boxes, 540, 140)).toBe("logo");
     expect(hitTestBannerSegment(boxes, 500, 260)).toBe("schoolName");
     expect(hitTestBannerSegment(boxes, 400, 420)).toBe("title");
+    expect(hitTestBannerSegment(boxes, 400, 502)).toBe("titleOccasion");
     expect(hitTestBannerSegment(boxes, 450, 540)).toBe("subtitle");
     expect(hitTestBannerSegment(boxes, 450, 660)).toBe("greeting");
     expect(hitTestBannerSegment(boxes, 500, 980)).toBe("footer");

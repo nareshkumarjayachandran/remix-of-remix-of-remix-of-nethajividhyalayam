@@ -72,6 +72,7 @@ export type BannerCanvasDraft = Pick<
   | "subtitleColor"
   | "greetingColor"
   | "titleScale"
+  | "occasionScale"
   | "subtitleScale"
   | "greetingScale"
   | "schoolNameScale"
@@ -638,6 +639,7 @@ export async function renderCelebrationBanner(
   const logoShift = computeSegmentShift(draft.segmentOffsets?.logo, width, height);
   const schoolNameShift = computeSegmentShift(draft.segmentOffsets?.schoolName, width, height);
   const titleShift = computeSegmentShift(draft.segmentOffsets?.title, width, height);
+  const occasionShift = computeSegmentShift(draft.segmentOffsets?.titleOccasion, width, height);
   const subtitleShift = computeSegmentShift(draft.segmentOffsets?.subtitle, width, height);
   const greetingShift = computeSegmentShift(draft.segmentOffsets?.greeting, width, height);
   const metaShift = computeSegmentShift(draft.segmentOffsets?.eventMeta, width, height);
@@ -710,16 +712,32 @@ export async function renderCelebrationBanner(
 
   // Main Celebration Title
   const titleScale = clampTextScale(draft.titleScale);
+  const occasionScale = clampTextScale(draft.occasionScale);
   const subtitleScale = clampTextScale(draft.subtitleScale);
   const greetingScale = clampTextScale(draft.greetingScale);
   const titleFontSize = Math.round((isStory ? 84 : isLandscape ? 66 : 72) * titleScale);
   ctx.font = `${titleFontPrefix}700 ${titleFontSize}px ${font.titleStack}`;
   ctx.fillStyle = draft.titleColor?.trim() || theme.textPrimary;
-  const titleLines = layoutBannerTitle(ctx, draft.title || "School Celebration", titleFontSize, `${titleFontPrefix}700 `, font.titleStack, width - 170, titleScale > 1.15 ? 3 : 2);
+  const titleLines = layoutBannerTitle(
+    ctx,
+    draft.title || "School Celebration",
+    titleFontSize,
+    `${titleFontPrefix}700 `,
+    font.titleStack,
+    width - 170,
+    titleScale > 1.15 ? 3 : 2,
+    occasionScale,
+  );
   let cursorY = divY + (isStory ? 135 : isLandscape ? 82 : 98);
-  const titleStartY = cursorY;
-  let titleMaxW = 0;
   if (!hidden.title) {
+    let primaryStartY: number | null = null;
+    let primaryEndY = cursorY;
+    let primaryFirstFont = titleFontSize;
+    let primaryMaxW = 0;
+    let occStartY: number | null = null;
+    let occEndY = cursorY;
+    let occFirstFont = Math.round(titleFontSize * 0.6 * occasionScale);
+    let occMaxW = 0;
     ctx.save();
     if (isCustom3D) {
       ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
@@ -727,20 +745,48 @@ export async function renderCelebrationBanner(
       ctx.shadowOffsetY = 4;
     }
     for (const line of titleLines) {
+      if (line.part === "secondary" && hidden.titleOccasion) continue;
+      const dx = titleShift.dx + (line.part === "secondary" ? occasionShift.dx : 0);
+      const dy = titleShift.dy + (line.part === "secondary" ? occasionShift.dy : 0);
       ctx.font = `${titleFontPrefix}700 ${line.fontSize}px ${font.titleStack}`;
-      titleMaxW = Math.max(titleMaxW, ctx.measureText(line.text).width);
-      ctx.fillText(line.text, centerX + titleShift.dx, cursorY + titleShift.dy, width - 140);
+      const lineW = ctx.measureText(line.text).width;
+      ctx.fillText(line.text, centerX + dx, cursorY + dy, width - 140);
+      if (line.part === "primary") {
+        if (primaryStartY === null) {
+          primaryStartY = cursorY;
+          primaryFirstFont = line.fontSize;
+        }
+        primaryMaxW = Math.max(primaryMaxW, lineW);
+        primaryEndY = cursorY + line.fontSize * 1.15;
+      } else {
+        if (occStartY === null) {
+          occStartY = cursorY;
+          occFirstFont = line.fontSize;
+        }
+        occMaxW = Math.max(occMaxW, lineW);
+        occEndY = cursorY + line.fontSize * 1.15;
+      }
       cursorY += line.fontSize * 1.15;
     }
     ctx.restore();
-    if (titleLines.length > 0) {
-      const boxW = Math.min(width - 100, titleMaxW + 48);
+    if (primaryStartY !== null) {
+      const boxW = Math.min(width - 100, primaryMaxW + 48);
       boxes.push({
         id: "title",
         x: centerX + titleShift.dx - boxW / 2,
-        y: titleStartY - titleFontSize + titleShift.dy - 6,
+        y: primaryStartY - primaryFirstFont + titleShift.dy - 6,
         w: boxW,
-        h: Math.max(titleFontSize * 1.2, cursorY - titleStartY) + 16,
+        h: Math.max(primaryFirstFont * 1.2, primaryEndY - primaryStartY) + 12,
+      });
+    }
+    if (occStartY !== null) {
+      const boxW = Math.min(width - 100, occMaxW + 48);
+      boxes.push({
+        id: "titleOccasion",
+        x: centerX + titleShift.dx + occasionShift.dx - boxW / 2,
+        y: occStartY - occFirstFont + titleShift.dy + occasionShift.dy - 4,
+        w: boxW,
+        h: Math.max(occFirstFont * 1.2, occEndY - occStartY) + 12,
       });
     }
   }
@@ -884,6 +930,7 @@ function renderPhotoPosterLayout(
   const logoShift = computeSegmentShift(draft.segmentOffsets?.logo, width, height);
   const schoolNameShift = computeSegmentShift(draft.segmentOffsets?.schoolName, width, height);
   const titleShift = computeSegmentShift(draft.segmentOffsets?.title, width, height);
+  const occasionShift = computeSegmentShift(draft.segmentOffsets?.titleOccasion, width, height);
   const subtitleShift = computeSegmentShift(draft.segmentOffsets?.subtitle, width, height);
   const greetingShift = computeSegmentShift(draft.segmentOffsets?.greeting, width, height);
   const metaShift = computeSegmentShift(draft.segmentOffsets?.eventMeta, width, height);
@@ -948,6 +995,7 @@ function renderPhotoPosterLayout(
   // High-impact display headline
   ctx.textAlign = "center";
   const titleScale = clampTextScale(draft.titleScale);
+  const occasionScale = clampTextScale(draft.occasionScale);
   const subtitleScale = clampTextScale(draft.subtitleScale);
   const greetingScale = clampTextScale(draft.greetingScale);
   const schoolNameScale = clampTextScale(draft.schoolNameScale);
@@ -963,32 +1011,67 @@ function renderPhotoPosterLayout(
     font.titleStack,
     width - 120,
     titleScale > 1.15 ? 3 : 2,
+    occasionScale,
   );
   let cursorY = baseEmblemY + emblemSize + (isStory ? 96 : isLandscape ? 64 : 74);
-  const titleStartY = cursorY;
-  let titleMaxW = 0;
 
   if (!hidden.title) {
+    let primaryStartY: number | null = null;
+    let primaryEndY = cursorY;
+    let primaryFirstFont = titleFontSize;
+    let primaryMaxW = 0;
+    let occStartY: number | null = null;
+    let occEndY = cursorY;
+    let occFirstFont = Math.round(titleFontSize * 0.6 * occasionScale);
+    let occMaxW = 0;
     ctx.save();
     ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
     ctx.shadowBlur = 18;
     ctx.shadowOffsetY = 4;
     titleLines.forEach((line, idx) => {
+      if (line.part === "secondary" && hidden.titleOccasion) return;
+      const dx = titleShift.dx + (line.part === "secondary" ? occasionShift.dx : 0);
+      const dy = titleShift.dy + (line.part === "secondary" ? occasionShift.dy : 0);
       ctx.font = `${titleFontPrefix}800 ${line.fontSize}px ${font.titleStack}`;
-      titleMaxW = Math.max(titleMaxW, ctx.measureText(line.text).width);
+      const lineW = ctx.measureText(line.text).width;
       ctx.fillStyle = draft.titleColor?.trim() || (idx === 0 ? "#ffffff" : theme.accent);
-      ctx.fillText(line.text, centerX + titleShift.dx, cursorY + titleShift.dy, width - 100);
+      ctx.fillText(line.text, centerX + dx, cursorY + dy, width - 100);
+      if (line.part === "primary") {
+        if (primaryStartY === null) {
+          primaryStartY = cursorY;
+          primaryFirstFont = line.fontSize;
+        }
+        primaryMaxW = Math.max(primaryMaxW, lineW);
+        primaryEndY = cursorY + line.fontSize * 1.12;
+      } else {
+        if (occStartY === null) {
+          occStartY = cursorY;
+          occFirstFont = line.fontSize;
+        }
+        occMaxW = Math.max(occMaxW, lineW);
+        occEndY = cursorY + line.fontSize * 1.12;
+      }
       cursorY += line.fontSize * 1.1;
     });
     ctx.restore();
-    if (titleLines.length > 0) {
-      const boxW = Math.min(width - 80, titleMaxW + 44);
+    if (primaryStartY !== null) {
+      const boxW = Math.min(width - 80, primaryMaxW + 44);
       boxes.push({
         id: "title",
         x: centerX + titleShift.dx - boxW / 2,
-        y: titleStartY - titleFontSize + titleShift.dy - 6,
+        y: primaryStartY - primaryFirstFont + titleShift.dy - 6,
         w: boxW,
-        h: Math.max(titleFontSize * 1.2, cursorY - titleStartY) + 16,
+        h: Math.max(primaryFirstFont * 1.2, primaryEndY - primaryStartY) + 12,
+      });
+    }
+    if (occStartY !== null) {
+      const boxW = Math.min(width - 80, occMaxW + 44);
+      boxes.push({
+        id: "titleOccasion",
+        x: centerX + titleShift.dx + occasionShift.dx - boxW / 2,
+        y: occStartY - occFirstFont + titleShift.dy + occasionShift.dy - 4,
+        w: boxW,
+        h: Math.max(occFirstFont * 1.2, occEndY - occStartY) + 12,
       });
     }
   }

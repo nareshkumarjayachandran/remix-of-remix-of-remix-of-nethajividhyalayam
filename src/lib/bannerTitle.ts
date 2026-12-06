@@ -46,16 +46,23 @@ export function layoutBannerTitle(
   fontStack: string,
   maxWidth: number,
   maxLines: number,
-): { text: string; fontSize: number }[] {
+  occasionScale = 1,
+): { text: string; fontSize: number; part: "primary" | "secondary" }[] {
   const { primary, secondary } = splitBannerTitle(title);
-  const layout: { text: string; fontSize: number }[] = [];
+  const layout: { text: string; fontSize: number; part: "primary" | "secondary" }[] = [];
   for (const part of [
-    { text: primary, fontSize },
-    { text: secondary, fontSize: Math.round(fontSize * 0.6) },
+    { text: primary, fontSize, part: "primary" as const },
+    { text: secondary, fontSize: Math.round(fontSize * 0.6 * occasionScale), part: "secondary" as const },
   ]) {
     if (!part.text) continue;
     ctx.font = `${fontPrefix}${part.fontSize}px ${fontStack}`;
-    layout.push(...wrapText(ctx, part.text, maxWidth, maxLines).map(text => ({ text, fontSize: part.fontSize })));
+    layout.push(
+      ...wrapText(ctx, part.text, maxWidth, maxLines).map((text) => ({
+        text,
+        fontSize: part.fontSize,
+        part: part.part,
+      })),
+    );
   }
   return layout;
 }
