@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import EventVideoPanel from "@/components/celebration/EventVideoPanel";
 import { toast } from "@/hooks/use-toast";
+import { useArtworkPreference } from "@/hooks/useArtworkPreference";
 import CelebrationBannerPreview from "@/components/celebration/CelebrationBannerPreview";
 import PosterArtworkPanel from "@/components/celebration/PosterArtworkPanel";
 import StaffPublishPanel from "@/components/celebration/StaffPublishPanel";
@@ -50,6 +51,8 @@ import {
 } from "@/lib/celebrationPresets";
 
 const CelebrationStudio = () => {
+  const artworkPreference = useArtworkPreference();
+  const modeTouchedRef = useRef(false);
   const initialDraft = () => ({
     ...dailyPosterContent(schoolDate(), occasionsForDate(schoolDate())),
     showEventDetails: false,
@@ -65,6 +68,11 @@ const CelebrationStudio = () => {
     future: [],
   }));
   const draft = draftState.present;
+  useEffect(() => {
+    if (artworkPreference.ready && !modeTouchedRef.current) {
+      setDraftState((s) => ({ ...s, present: { ...s.present, artworkMode: artworkPreference.defaultMode } }));
+    }
+  }, [artworkPreference.ready, artworkPreference.defaultMode]);
   const defaultBaselineRef = useRef<CelebrationDraft>(draft);
   const lastCoalesceRef = useRef<{ key: string; time: number } | null>(null);
   const [category, setCategory] = useState<CelebrationFilterCategory>("all");
@@ -130,7 +138,7 @@ const CelebrationStudio = () => {
     applyDraft(() => ({
       ...baseline,
       showEventDetails: false,
-      artworkMode: "upload",
+      artworkMode: artworkPreference.defaultMode,
       showDateBadge: true,
       dateBadgeScale: 1,
       dateBadgeBackground: undefined,
@@ -161,7 +169,7 @@ const CelebrationStudio = () => {
     }));
     setActiveSegment(null);
     toast({ title: "Banner reset to default state" });
-  }, [applyDraft]);
+  }, [applyDraft, artworkPreference.defaultMode]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -536,7 +544,16 @@ const CelebrationStudio = () => {
               <PosterArtworkPanel
                 title={draft.title}
                 artworkMode={draft.artworkMode ?? "upload"}
-                onArtworkModeChange={(mode) => updateField("artworkMode", mode)}
+                onArtworkModeChange={(mode) => { modeTouchedRef.current = true; updateField("artworkMode", mode); }}
+                defaultArtworkMode={artworkPreference.defaultMode}
+                defaultReady={artworkPreference.ready}
+                signedIn={artworkPreference.signedIn}
+                preferenceError={Boolean(artworkPreference.error)}
+                savingDefault={artworkPreference.save.isPending}
+                onSetDefault={() => artworkPreference.save.mutate(draft.artworkMode ?? "upload", {
+                  onSuccess: () => toast({ title: artworkPreference.signedIn ? "Artwork default saved for your account" : "Artwork default set for this visit" }),
+                  onError: () => toast({ title: "Could not save default. Please try again.", variant: "destructive" }),
+                })}
                 aiPrompt={draft.aiPrompt}
                 backgroundImageUrl={draft.backgroundImageUrl}
                 formatId={formatId}

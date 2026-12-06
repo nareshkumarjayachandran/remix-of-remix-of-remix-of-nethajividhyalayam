@@ -112,6 +112,22 @@ export type Database = {
         }
         Relationships: []
       }
+      celebration_artwork_preferences: {
+        Row: {
+          artwork_mode: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          artwork_mode?: string
+          user_id: string
+        }
+        Update: {
+          artwork_mode?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       celebration_automation_settings: {
         Row: {
           categories: string[]
