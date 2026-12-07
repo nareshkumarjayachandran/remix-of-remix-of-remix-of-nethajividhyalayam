@@ -1,4 +1,5 @@
 import { SCHOOL_BRAND } from './celebrationPresets';
+import { draw3DContactStrip } from './celebrationCanvas';
 
 export const REEL_LABELS = [
   { id: 'gold', name: 'Golden Festive Ribbon' },
@@ -7,7 +8,14 @@ export const REEL_LABELS = [
   { id: 'diya', name: 'Festive Diya Badge' },
 ] as const;
 export type ReelLabelStyle = typeof REEL_LABELS[number]['id'];
-export type ReelSettings = { title: string; date: string; style: ReelLabelStyle; duration: number; motion: number };
+export const REEL_FORMATS = [
+  { id: 'vertical', name: 'Instagram / Facebook Reels · YouTube Shorts', width: 1080, height: 1920 },
+  { id: 'landscape', name: 'YouTube / Facebook Landscape', width: 1920, height: 1080 },
+  { id: 'square', name: 'Instagram / Facebook Square', width: 1080, height: 1080 },
+] as const;
+export type ReelFormatId = typeof REEL_FORMATS[number]['id'];
+export const getReelFormat = (id?: ReelFormatId) => REEL_FORMATS.find(f => f.id === id) ?? REEL_FORMATS[0];
+export type ReelSettings = { title: string; date: string; style: ReelLabelStyle; duration: number; motion: number; format?: ReelFormatId };
 export const REEL_WIDTH = 1080;
 export const REEL_HEIGHT = 1920;
 export const MAX_REEL_PHOTOS = 12;
@@ -49,7 +57,15 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): strin
   return lines;
 }
 /** Shared animated label drawing for preview and baked photo reels. Coordinates use a 1080×1920 safe area. */
-export function drawReelLabel(ctx: CanvasRenderingContext2D, settings: Pick<ReelSettings, 'title' | 'date' | 'style'>, time: number, duration: number) {
+export function drawReelLabel(ctx: CanvasRenderingContext2D, settings: Pick<ReelSettings, 'title' | 'date' | 'style'>, time: number, duration: number, width = REEL_WIDTH, height = REEL_HEIGHT) {
+  const scale = Math.min(width / REEL_WIDTH, height / 1080);
+  ctx.save();
+  ctx.translate((width - REEL_WIDTH * scale) / 2, height - REEL_HEIGHT * scale);
+  ctx.scale(scale, scale);
+  drawLabelArtwork(ctx, settings, time, duration);
+  ctx.restore();
+}
+function drawLabelArtwork(ctx: CanvasRenderingContext2D, settings: Pick<ReelSettings, 'title' | 'date' | 'style'>, time: number, duration: number) {
   if (!settings.title.trim()) return;
   const alpha = labelEnvelope(time, duration);
   ctx.save(); ctx.globalAlpha = alpha;
@@ -94,17 +110,29 @@ export function drawReelLabel(ctx: CanvasRenderingContext2D, settings: Pick<Reel
   }
   ctx.restore();
 }
-/** Stretches every photo to the exact reel frame, so no subject or edge is ever cropped and no gap appears. */
-export function reelPhotoRect(_imageWidth: number, _imageHeight: number, _motion: number, _progress: number) {
-  return { width: REEL_WIDTH, height: REEL_HEIGHT, x: 0, y: 0 };
+/** Fit the entire source without cropping or distortion; shared with the fullscreen player. */
+export function fitMediaRect(imageWidth: number, imageHeight: number, frameWidth: number, frameHeight: number) {
+  const scale = Math.min(frameWidth / imageWidth, frameHeight / imageHeight);
+  const width = imageWidth * scale, height = imageHeight * scale;
+  return { width, height, x: (frameWidth - width) / 2, y: (frameHeight - height) / 2 };
+}
+export function reelPhotoRect(imageWidth: number, imageHeight: number, _motion: number, _progress: number, frameWidth = REEL_WIDTH, frameHeight = REEL_HEIGHT) {
+  return fitMediaRect(imageWidth, imageHeight, frameWidth, frameHeight);
+}
+export function drawReelContacts(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  ctx.save();
+  ctx.shadowColor = '#000'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+  draw3DContactStrip(ctx, width / 2, height * .90, width * .9, Math.min(width, height) * .032, '#ffffff');
+  ctx.restore();
 }
 export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageElement[], logo: HTMLImageElement, settings: ReelSettings, time: number) {
-  ctx.clearRect(0, 0, REEL_WIDTH, REEL_HEIGHT);
-  ctx.fillStyle = '#111a2b'; ctx.fillRect(0, 0, REEL_WIDTH, REEL_HEIGHT);
+  const { width, height } = getReelFormat(settings.format);
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = '#111a2b'; ctx.fillRect(0, 0, width, height);
   const position = reelFramePosition(time, settings.duration, images.length);
   const drawPhoto = (index: number, progress: number, alpha: number) => {
     const image = images[index];
-    const rect = reelPhotoRect(image.naturalWidth, image.naturalHeight, settings.motion, progress);
+    const rect = reelPhotoRect(image.naturalWidth, image.naturalHeight, settings.motion, progress, width, height);
     ctx.save(); ctx.globalAlpha = alpha;
     ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height); ctx.restore();
   };
@@ -112,11 +140,14 @@ export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageEl
   if (position.index > 0) drawPhoto(position.index - 1, 1, 1);
   drawPhoto(position.index, position.progress, position.index === 0 ? 1 : Math.min(1, position.progress * (settings.duration / images.length) / .35));
   // Preserve the uploaded official circular crest, including its true colours.
+  const scale = Math.min(width, height) / 1080;
+  ctx.save(); ctx.scale(scale, scale);
   ctx.save(); ctx.beginPath(); ctx.arc(150, 170, 76, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(logo, 74, 94, 152, 152); ctx.restore();
   ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.font = 'bold 31px Arial';
   ctx.fillText(SCHOOL_BRAND.name, 250, 160, 735); ctx.font = '23px Arial'; ctx.fillText('NURSERY AND PRIMARY SCHOOL', 250, 200, 735);
-  drawReelLabel(ctx, settings, time, settings.duration);
-  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.font = '26px Arial'; ctx.fillText('www.nethajividhyalayam.org', 540, 1670);
+  ctx.restore();
+  drawReelLabel(ctx, settings, time, settings.duration, width, height);
+  drawReelContacts(ctx, width, height);
 }
 export async function recordPhotoReel(canvas: HTMLCanvasElement, draw: (time: number) => void, duration: number, signal: AbortSignal, progress: (percent: number) => void): Promise<Blob> {
   if (!window.MediaRecorder || !canvas.captureStream) throw new Error('Video recording is unavailable in this browser. Try current Chrome or Edge.');

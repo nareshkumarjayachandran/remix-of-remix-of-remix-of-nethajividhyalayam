@@ -125,3 +125,8 @@
 - [x] Verify edge-to-edge photo rendering, real MP4 export, and snug uploaded/generated video playback on desktop, mobile and full-screen; five reel tests pass, without social posts.
 - [x] Add four animated label previews and a separate photo-to-reel creator with camera motion, school branding, and browser-supported MP4/WebM export.
 - [x] Verify real H.264 1080×1920 export/download, MP4 handoff, WebM fallback and blocked publishing, cancellation, multiple photos, uploaded-video labels and mobile controls; 15 tests pass and no social posts sent.
+
+# Natural video viewing and social formats
+- [x] Preserve natural proportions and scale overlays to visible video on PC, tablet, phone and fullscreen; verified with uploaded landscape playback and fullscreen entry/exit.
+- [x] Add vertical, landscape and square photo-reel exports with transparent poster-style contacts; photo poster tools unchanged.
+- [x] Verify three actual H.264 MP4 downloads (1080×1920, 1920×1080, 1080×1080), transparent contacts above controls, and multi-device playback; no social post sent.

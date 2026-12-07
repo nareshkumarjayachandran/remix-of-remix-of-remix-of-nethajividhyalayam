@@ -1,12 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { labelEnvelope, reelFramePosition, reelPhotoRect, REEL_WIDTH, REEL_HEIGHT, selectRecordingType, validateReelPhotos } from '@/lib/reelComposer';
+import { fitMediaRect, getReelFormat, REEL_FORMATS, labelEnvelope, reelFramePosition, reelPhotoRect, selectRecordingType, validateReelPhotos } from '@/lib/reelComposer';
 describe('photo reel rules', () => {
-  it('stretches every photo to the exact frame so nothing is cut off and no gap appears', () => {
+  it('preserves natural photo proportions and every edge in every social format', () => {
     for (const [w, h] of [[1920, 1080], [1080, 1920], [600, 1800], [1000, 1000]]) {
-      for (const motion of [0, 40, 100]) for (const progress of [0, .5, 1]) {
-        expect(reelPhotoRect(w, h, motion, progress)).toEqual({ x: 0, y: 0, width: REEL_WIDTH, height: REEL_HEIGHT });
+      for (const format of REEL_FORMATS) for (const motion of [0, 40, 100]) for (const progress of [0, .5, 1]) {
+        const rect = reelPhotoRect(w, h, motion, progress, format.width, format.height);
+        expect(rect.width / rect.height).toBeCloseTo(w / h);
+        expect(rect.x).toBeGreaterThanOrEqual(0); expect(rect.y).toBeGreaterThanOrEqual(0);
+        expect(rect.x + rect.width).toBeLessThanOrEqual(format.width + .001);
+        expect(rect.y + rect.height).toBeLessThanOrEqual(format.height + .001);
+        expect(Math.min(format.width - rect.width, format.height - rect.height)).toBeCloseTo(0);
       }
     }
+  });
+  it('fits portrait fullscreen video without stretching on desktop, tablet and phone', () => {
+    for (const [width, height] of [[1280, 1800], [820, 1180], [390, 844]]) {
+      const rect = fitMediaRect(1080, 1920, width, height);
+      expect(rect.width / rect.height).toBeCloseTo(9 / 16);
+      expect(rect.x).toBeGreaterThanOrEqual(0); expect(rect.y).toBeGreaterThanOrEqual(0);
+    }
+  });
+  it('offers explicit vertical, landscape and square social export sizes', () => {
+    expect(getReelFormat('vertical')).toMatchObject({ width: 1080, height: 1920 });
+    expect(getReelFormat('landscape')).toMatchObject({ width: 1920, height: 1080 });
+    expect(getReelFormat('square')).toMatchObject({ width: 1080, height: 1080 });
   });
   it('prefers real MP4, otherwise reports WebM honestly', () => {
     expect(selectRecordingType(m => m.startsWith('video/mp4'))).toBe('video/mp4;codecs=avc1.42E01E');

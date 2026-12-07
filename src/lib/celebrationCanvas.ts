@@ -300,7 +300,7 @@ function draw3DContactBadge(
   ctx.restore();
 }
 
-function draw3DContactStrip(
+export function draw3DContactStrip(
   ctx: CanvasRenderingContext2D,
   centerX: number,
   baselineY: number,
