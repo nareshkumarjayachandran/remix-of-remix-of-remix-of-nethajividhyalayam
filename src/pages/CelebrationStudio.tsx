@@ -2,7 +2,7 @@ import { EDITORIAL_STYLES, resolveEditorialStyle, editorialPhotoPrompt } from "@
 import { parseBadgeDate, DATE_BADGE_COLORS } from "../../supabase/functions/_shared/dateBadge";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, ChevronUp, Copy, Download, MessageCircle, Redo2, RefreshCw, RotateCcw, Sparkles, Undo2 } from "lucide-react";
+import { Check, ChevronDown, Clapperboard, Image as ImageIcon, ChevronUp, Copy, Download, MessageCircle, Redo2, RefreshCw, RotateCcw, Sparkles, Undo2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -463,9 +463,21 @@ const CelebrationStudio = () => {
       <section className="py-10 bg-background">
         <div className="container-custom space-y-8">
           <Tabs value={mediaTab} onValueChange={setMediaTab}>
-            <TabsList className="mb-6">
-              <TabsTrigger value="photo">Photo Poster</TabsTrigger>
-              <TabsTrigger value="video">Event Video Reel</TabsTrigger>
+            <TabsList className="mb-6 h-auto gap-2 rounded-2xl border border-border/60 bg-card p-1.5 shadow-md">
+              <TabsTrigger
+                value="photo"
+                className="gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-muted-foreground transition-all hover:text-foreground data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:via-pink-500 data-[state=active]:to-fuchsia-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-pink-500/30"
+              >
+                <ImageIcon className="h-4 w-4" />
+                Photo Poster
+              </TabsTrigger>
+              <TabsTrigger
+                value="video"
+                className="gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-muted-foreground transition-all hover:text-foreground data-[state=active]:bg-gradient-to-r data-[state=active]:from-sky-500 data-[state=active]:via-indigo-500 data-[state=active]:to-violet-600 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-indigo-500/30"
+              >
+                <Clapperboard className="h-4 w-4" />
+                Event Video Reel
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="video" forceMount className="data-[state=inactive]:hidden">
               <EventVideoPanel active={mediaTab === 'video'} studioPhoto={draft.backgroundImageUrl} />
