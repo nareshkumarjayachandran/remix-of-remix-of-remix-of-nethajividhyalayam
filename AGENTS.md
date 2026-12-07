@@ -32,4 +32,4 @@
 - Keep title splitting, sizing and wrapping in `src/lib/bannerTitle.ts` for both Studio canvas paths so clean dual-size titles share wrapping, scaling and one movable title box.
 
 - Keep photo-reel animation and MediaRecorder format selection in `src/lib/reelComposer.ts`, sharing label drawing with previews; accept only actual MP4 output in existing staff publishing so WebM is never mislabeled and baked branding stays distinct from player overlays.
-- Use cover-scaled, bounded photo motion in reels and metadata-sized video player frames so previews and exports never add side gaps or stretch media.
+- Stretch reel photos to the exact frame (no zoom motion) and fill metadata-sized video frames, so previews and exports never crop subjects or add side gaps.

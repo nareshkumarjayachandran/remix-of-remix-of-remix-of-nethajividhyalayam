@@ -94,11 +94,9 @@ export function drawReelLabel(ctx: CanvasRenderingContext2D, settings: Pick<Reel
   }
   ctx.restore();
 }
-export function reelPhotoRect(imageWidth: number, imageHeight: number, motion: number, progress: number) {
-  const scale = Math.max(REEL_WIDTH / imageWidth, REEL_HEIGHT / imageHeight) * (1 + motion / 100 * .12 * progress);
-  const width = imageWidth * scale, height = imageHeight * scale;
-  const drift = Math.sin(progress * Math.PI) * motion / 100 * 12;
-  return { width, height, x: Math.min(0, Math.max(REEL_WIDTH - width, (REEL_WIDTH - width) / 2 + drift)), y: (REEL_HEIGHT - height) / 2 };
+/** Stretches every photo to the exact reel frame, so no subject or edge is ever cropped and no gap appears. */
+export function reelPhotoRect(_imageWidth: number, _imageHeight: number, _motion: number, _progress: number) {
+  return { width: REEL_WIDTH, height: REEL_HEIGHT, x: 0, y: 0 };
 }
 export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageElement[], logo: HTMLImageElement, settings: ReelSettings, time: number) {
   ctx.clearRect(0, 0, REEL_WIDTH, REEL_HEIGHT);

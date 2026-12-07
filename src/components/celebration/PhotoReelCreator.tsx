@@ -16,7 +16,7 @@ export default function PhotoReelCreator({ title, date, style, active, disabled,
   const [images, setImages] = useState<HTMLImageElement[]>([]);
   const [logo, setLogo] = useState<HTMLImageElement>();
   const [duration, setDuration] = useState(10);
-  const [motion, setMotion] = useState(40);
+  const motion = 0; // Full-frame stretch keeps every edge visible, so no camera zoom crops subjects.
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -87,7 +87,7 @@ export default function PhotoReelCreator({ title, date, style, active, disabled,
   };
   return <section aria-label="Photo-to-video reel creator" className="rounded-xl border border-border bg-muted/20 p-4 space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h3 className="font-semibold flex items-center gap-2"><Film className="h-4 w-4" />Photo-to-Video Reel</h3><p className="text-xs text-muted-foreground mt-1">Cinematic motion · Animated labels · Logo baked into every frame · No AI generation</p></div>
+      <div><h3 className="font-semibold flex items-center gap-2"><Film className="h-4 w-4" />Photo-to-Video Reel</h3><p className="text-xs text-muted-foreground mt-1">Full-frame photos · Animated labels · Logo baked into every frame · No AI generation</p></div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" disabled={locked} onClick={() => input.current?.click()}><Upload className="h-4 w-4 mr-2" />{images.length ? 'Replace Reel Photos' : 'Choose Reel Photos'}</Button>
         <Button variant="outline" size="sm" disabled={locked || !studioPhoto} onClick={() => studioPhoto && void loadPhotos([studioPhoto], false)}>Use Studio Photo</Button>
@@ -99,10 +99,9 @@ export default function PhotoReelCreator({ title, date, style, active, disabled,
       void loadPhotos(files.map(file => URL.createObjectURL(file)), true);
     }} />
     <p className="text-xs text-muted-foreground">Up to 12 JPG, PNG or WebP photos · 15 MB each · Plays in selection order · Silent 1080 × 1920 vertical reel</p>
-    <p className="text-xs text-muted-foreground">Full-fit photos fill every edge. Photo edges may be cropped; images are never stretched.</p>
-    <fieldset disabled={locked} className="grid sm:grid-cols-2 gap-4">
+    <p className="text-xs text-muted-foreground">Full-stretch photos fill the whole reel with nothing cut off: every person, object and edge stays visible.</p>
+    <fieldset disabled={locked} className="grid gap-4">
       <div className="space-y-2"><Label htmlFor="photo-reel-duration">Total Duration: {duration} seconds</Label><input id="photo-reel-duration" type="range" min="5" max="15" step="1" value={duration} onChange={e => { setDuration(Number(e.target.value)); setTime(1); }} className="w-full accent-primary" /></div>
-      <div className="space-y-2"><Label htmlFor="photo-reel-motion">Camera Motion: {motion}%</Label><input id="photo-reel-motion" type="range" min="0" max="100" value={motion} onChange={e => setMotion(Number(e.target.value))} className="w-full accent-primary" /></div>
     </fieldset>
     {loading && <p role="status" className="text-sm">Opening photos…</p>}
     {images.length > 0 && <div className="grid md:grid-cols-[240px_1fr] gap-4 items-start">
