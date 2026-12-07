@@ -677,3 +677,15 @@
 .kindle-rich-html ul { list-style-type: disc; }
 .kindle-rich-html ol { list-style-type: decimal; }
 .kindle-rich-html p { margin-bottom: 0.7rem; }
+
+/* Collapsible observance lists in the school calendar */
+.calendar-observance-content {
+  overflow: hidden;
+}
+.calendar-observance-content[data-state="open"] {
+  animation: calendar-observance-open 0.22s ease-out;
+}
+@keyframes calendar-observance-open {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

@@ -2,7 +2,8 @@ import DuotoneIcon from "@/components/common/DuotoneIcon";
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sun, Moon, Star, Calendar, Clock, ChevronLeft, ChevronRight } from "lucide-react";
+import { Sun, Moon, Star, Calendar, Clock, ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { calculateDatePanchangam, getChennaiDateParts } from "@/lib/panchangam";
 import { calendarMonths, calendarMonthNames, calendarDetails, dateKey, validCalendarDate, monthOccasions } from "@/lib/calendarDates";
 import { getAcademicYearFull, getAcademicYearStartYear } from "@/lib/schoolDates";
@@ -254,14 +255,24 @@ const SchoolCalendar = () => {
           <h2 className="font-serif text-xl font-bold">Events & holidays — {today.date}</h2>
           <div className="grid md:grid-cols-2 gap-5">
             <div>
-              <h3 className="font-semibold mb-2 text-primary">Observances & festivals</h3>
-              {details.occasions.length === 0 && <p className="text-sm text-muted-foreground">No listed observance for this date.</p>}
-              <ul className="space-y-2">{details.occasions.map(o => <li key={o.id} className="text-sm border-l-2 border-primary pl-3">
-                <span className="font-medium">{o.title}</span>
-                {o.dateStatus && <span className="block text-xs text-muted-foreground">{o.dateStatus === "verified" ? "Source-backed festival date" : "Calculated festival date · awaiting official confirmation"}{o.id.startsWith("eid-") ? " · subject to moon sighting" : ""}</span>}
-                {o.source && <a className="ml-2 text-xs underline text-primary" href={o.source} target="_blank" rel="noopener noreferrer">Source for {o.title}</a>}
-              </li>)}</ul>
-              <p className="text-xs text-muted-foreground mt-3">An observance or festival does not automatically mean the school is closed.</p>
+              <Collapsible className="overflow-hidden rounded-xl border bg-muted/25">
+                <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/60">
+                  <span className="flex items-center gap-2">
+                    <span className="font-semibold text-primary">Observances & festivals</span>
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{details.occasions.length}</span>
+                  </span>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-primary transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="calendar-observance-content px-4 pb-4">
+                  {details.occasions.length === 0 && <p className="text-sm text-muted-foreground">No listed observance for this date.</p>}
+                  <ul className="space-y-2">{details.occasions.map(o => <li key={o.id} className="text-sm border-l-2 border-primary pl-3">
+                    <span className="font-medium">{o.title}</span>
+                    {o.dateStatus && <span className="block text-xs text-muted-foreground">{o.dateStatus === "verified" ? "Source-backed festival date" : "Calculated festival date · awaiting official confirmation"}{o.id.startsWith("eid-") ? " · subject to moon sighting" : ""}</span>}
+                    {o.source && <a className="ml-2 text-xs underline text-primary" href={o.source} target="_blank" rel="noopener noreferrer">Source for {o.title}</a>}
+                  </li>)}</ul>
+                  <p className="text-xs text-muted-foreground mt-3">An observance or festival does not automatically mean the school is closed.</p>
+                </CollapsibleContent>
+              </Collapsible>
             </div>
             <div>
               <h3 className="font-semibold mb-2">School schedule · provisional</h3>
@@ -300,8 +311,19 @@ const SchoolCalendar = () => {
                 })}
               </div>
               <p className="text-xs text-muted-foreground mt-3">Select a day for details. Dots mark listed observances or provisional school events.</p>
-              <h3 className="font-semibold mt-6 mb-3">{monthLabel} · Observances & festivals</h3>
-              <ul className="grid sm:grid-cols-2 gap-2">{monthEntries.map(o => <li key={o.id}><button type="button" className="text-left text-sm rounded-lg border p-3 w-full hover:bg-accent" onClick={() => selectDate(`${viewMonth.year}-${o.monthDay}`)}>{Number(o.monthDay.slice(3))} {calendarMonthNames[viewMonth.month - 1]} · {o.title}</button></li>)}</ul>
+              <Collapsible className="mt-6 overflow-hidden rounded-xl border bg-muted/25">
+                <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/60">
+                  <span className="flex items-center gap-2">
+                    <span className="font-semibold">{monthLabel} · Observances & festivals</span>
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{monthEntries.length}</span>
+                  </span>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-primary transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="calendar-observance-content px-4 pb-4">
+                  {monthEntries.length === 0 && <p className="text-sm text-muted-foreground">No listed observance in {monthLabel}.</p>}
+                  <ul className="grid sm:grid-cols-2 gap-2">{monthEntries.map(o => <li key={o.id}><button type="button" className="text-left text-sm rounded-lg border p-3 w-full hover:bg-accent" onClick={() => selectDate(`${viewMonth.year}-${o.monthDay}`)}>{Number(o.monthDay.slice(3))} {calendarMonthNames[viewMonth.month - 1]} · {o.title}</button></li>)}</ul>
+                </CollapsibleContent>
+              </Collapsible>
             </div>
             <h2 className="font-serif text-2xl font-bold text-foreground mb-2">Academic Year {getAcademicYearFull(schoolDate)}</h2>
             <p className="text-sm text-muted-foreground mb-6">School event and holiday dates are provisional; please confirm with the school.</p>
