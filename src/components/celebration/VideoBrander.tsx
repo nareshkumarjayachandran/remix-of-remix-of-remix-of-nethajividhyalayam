@@ -20,7 +20,11 @@ export default function VideoBrander({ source, title, date, style, disabled, onB
     setBusy(true); setError(''); setProgress(0);
     const controller = new AbortController(); abort.current = controller;
     const video = document.createElement('video');
-    video.src = source.url; video.playsInline = true; video.crossOrigin = 'anonymous'; video.preload = 'auto';
+    if (!source.url.startsWith('blob:')) video.crossOrigin = 'anonymous';
+    video.src = source.url; video.playsInline = true; video.preload = 'auto';
+    // Keep the element in the page (off-screen) so the browser keeps decoding frames.
+    Object.assign(video.style, { position: 'fixed', left: '-10000px', top: '0', width: '2px', height: '2px', opacity: '0', pointerEvents: 'none' });
+    document.body.appendChild(video);
     let audio: AudioContext | undefined;
     try {
       const logo = await loadReelImage(SCHOOL_BRAND.emblemPath);
@@ -29,17 +33,25 @@ export default function VideoBrander({ source, title, date, style, disabled, onB
       const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
       const ctx = canvas.getContext('2d')!;
       audio = new AudioContext();
+      if (audio.state === 'suspended') await audio.resume().catch(() => undefined);
       const output = audio.createMediaStreamDestination();
       audio.createMediaElementSource(video).connect(output); // recorded only, not played aloud
       const duration = source.duration;
       const settings = { title, date, style };
       await video.play();
+      // Watchdog: if the video clock never advances, fall back to wall-clock timing.
+      const started = performance.now(); let stalled = false;
+      const clock = () => {
+        if (video.ended) return duration;
+        if (!stalled && video.currentTime === 0 && performance.now() - started > 3000) { stalled = true; void audio?.resume(); void video.play().catch(() => undefined); }
+        return stalled && video.currentTime === 0 ? (performance.now() - started) / 1000 : video.currentTime;
+      };
       const blob = await recordPhotoReel(canvas, t => {
         ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, height);
         const rect = fitMediaRect(video.videoWidth, video.videoHeight, width, height);
         ctx.drawImage(video, rect.x, rect.y, rect.width, rect.height);
         drawReelBranding(ctx, logo, settings, t, duration, width, height);
-      }, duration, controller.signal, setProgress, output.stream.getAudioTracks(), () => video.ended ? duration : video.currentTime);
+      }, duration, controller.signal, setProgress, output.stream.getAudioTracks(), clock);
       const mp4 = blob.type.startsWith('video/mp4');
       if (!mp4) throw new Error('This browser can only record WebM, which social platforms here do not accept. Use current Chrome or Edge to create a branded MP4.');
       const file = new File([blob], 'Nethaji-Vidhyalayam-Branded-Event-Reel.mp4', { type: 'video/mp4' });
@@ -51,7 +63,7 @@ export default function VideoBrander({ source, title, date, style, disabled, onB
     } catch (cause) {
       setError((cause as Error).name === 'AbortError' ? 'Branding cancelled. Keep this tab visible while it records.' : (cause as Error).message);
     } finally {
-      video.pause(); video.removeAttribute('src'); void audio?.close();
+      video.pause(); video.removeAttribute('src'); video.remove(); void audio?.close();
       setBusy(false); abort.current = undefined;
     }
   };
