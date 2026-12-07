@@ -99,6 +99,7 @@ export default function PhotoReelCreator({ title, date, style, active, disabled,
       void loadPhotos(files.map(file => URL.createObjectURL(file)), true);
     }} />
     <p className="text-xs text-muted-foreground">Up to 12 JPG, PNG or WebP photos · 15 MB each · Plays in selection order · Silent 1080 × 1920 vertical reel</p>
+    <p className="text-xs text-muted-foreground">Full-fit photos fill every edge. Photo edges may be cropped; images are never stretched.</p>
     <fieldset disabled={locked} className="grid sm:grid-cols-2 gap-4">
       <div className="space-y-2"><Label htmlFor="photo-reel-duration">Total Duration: {duration} seconds</Label><input id="photo-reel-duration" type="range" min="5" max="15" step="1" value={duration} onChange={e => { setDuration(Number(e.target.value)); setTime(1); }} className="w-full accent-primary" /></div>
       <div className="space-y-2"><Label htmlFor="photo-reel-motion">Camera Motion: {motion}%</Label><input id="photo-reel-motion" type="range" min="0" max="100" value={motion} onChange={e => setMotion(Number(e.target.value))} className="w-full accent-primary" /></div>

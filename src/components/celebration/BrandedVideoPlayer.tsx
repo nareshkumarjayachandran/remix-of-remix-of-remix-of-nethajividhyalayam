@@ -9,11 +9,12 @@ export default function BrandedVideoPlayer({ src, title, date = '', branding = t
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [intro, setIntro] = useState(true);
+  const [ratio, setRatio] = useState(9 / 16);
   // Pausing on tab changes keeps the separate photo workflow silent.
   useEffect(() => { if (!active) video.current?.pause(); }, [active]);
   return (
-    <div ref={frame} className="relative w-full max-w-xl mx-auto overflow-hidden rounded-lg bg-muted">
-      <video ref={video} src={src} controls controlsList="nofullscreen" playsInline preload="metadata" aria-label="Event video preview" className="block w-full max-h-[65vh] min-h-48 object-contain" onTimeUpdate={event => setIntro(event.currentTarget.currentTime < 4)} onError={onError} />
+    <div ref={frame} style={{ '--video-ratio': ratio } as React.CSSProperties} className="group relative w-full max-w-[min(36rem,calc(65vh*var(--video-ratio)))] mx-auto overflow-hidden rounded-lg bg-muted fullscreen:max-w-none fullscreen:h-full fullscreen:rounded-none">
+      <video ref={video} src={src} controls controlsList="nofullscreen" playsInline preload="metadata" aria-label="Event video preview" className="block w-full h-auto object-cover group-[:fullscreen]:h-full" onLoadedMetadata={event => { const v = event.currentTarget; if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight); }} onTimeUpdate={event => setIntro(event.currentTarget.currentTime < 4)} onError={onError} />
       {branding && <>
         <img src={SCHOOL_BRAND.emblemPath} alt={`${SCHOOL_BRAND.name} emblem`} className="pointer-events-none absolute top-3 left-3 w-14 h-14 md:w-20 md:h-20 rounded-full object-contain" />
         {labelStyle && <AnimatedReelLabel video={video} title={title} date={date} style={labelStyle} active={active} />}

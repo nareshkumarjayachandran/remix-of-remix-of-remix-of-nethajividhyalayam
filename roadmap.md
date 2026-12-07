@@ -122,5 +122,6 @@
 - [x] Verify all ten render paths, three-line poetic text, date stamps, values ribbon, PNG download and compact-screen controls without paid generation or social posts.
 
 # Animated occasion reels
+- [x] Verify edge-to-edge photo rendering, real MP4 export, and snug uploaded/generated video playback on desktop, mobile and full-screen; five reel tests pass, without social posts.
 - [x] Add four animated label previews and a separate photo-to-reel creator with camera motion, school branding, and browser-supported MP4/WebM export.
 - [x] Verify real H.264 1080×1920 export/download, MP4 handoff, WebM fallback and blocked publishing, cancellation, multiple photos, uploaded-video labels and mobile controls; 15 tests pass and no social posts sent.

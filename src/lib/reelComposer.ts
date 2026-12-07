@@ -94,18 +94,25 @@ export function drawReelLabel(ctx: CanvasRenderingContext2D, settings: Pick<Reel
   }
   ctx.restore();
 }
+export function reelPhotoRect(imageWidth: number, imageHeight: number, motion: number, progress: number) {
+  const scale = Math.max(REEL_WIDTH / imageWidth, REEL_HEIGHT / imageHeight) * (1 + motion / 100 * .12 * progress);
+  const width = imageWidth * scale, height = imageHeight * scale;
+  const drift = Math.sin(progress * Math.PI) * motion / 100 * 12;
+  return { width, height, x: Math.min(0, Math.max(REEL_WIDTH - width, (REEL_WIDTH - width) / 2 + drift)), y: (REEL_HEIGHT - height) / 2 };
+}
 export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageElement[], logo: HTMLImageElement, settings: ReelSettings, time: number) {
   ctx.clearRect(0, 0, REEL_WIDTH, REEL_HEIGHT);
   ctx.fillStyle = '#111a2b'; ctx.fillRect(0, 0, REEL_WIDTH, REEL_HEIGHT);
   const position = reelFramePosition(time, settings.duration, images.length);
-  const image = images[position.index];
-  const cover = Math.max(REEL_WIDTH / image.naturalWidth, REEL_HEIGHT / image.naturalHeight);
-  ctx.save(); ctx.filter = 'blur(24px) brightness(.45)';
-  ctx.drawImage(image, (REEL_WIDTH - image.naturalWidth * cover) / 2, (REEL_HEIGHT - image.naturalHeight * cover) / 2, image.naturalWidth * cover, image.naturalHeight * cover); ctx.restore();
-  const scale = Math.min(REEL_WIDTH / image.naturalWidth, 1250 / image.naturalHeight) * (1 + settings.motion / 100 * .12 * position.progress);
-  const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
-  ctx.save(); ctx.globalAlpha = position.index === 0 ? 1 : Math.min(1, position.progress * (settings.duration / images.length) / .35);
-  ctx.drawImage(image, (REEL_WIDTH - width) / 2 + Math.sin(position.progress * Math.PI) * settings.motion / 100 * 12, (REEL_HEIGHT - height) / 2 - 70, width, height); ctx.restore();
+  const drawPhoto = (index: number, progress: number, alpha: number) => {
+    const image = images[index];
+    const rect = reelPhotoRect(image.naturalWidth, image.naturalHeight, settings.motion, progress);
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height); ctx.restore();
+  };
+  // Crossfade over the previous full-frame photo, never a blurred or empty backdrop.
+  if (position.index > 0) drawPhoto(position.index - 1, 1, 1);
+  drawPhoto(position.index, position.progress, position.index === 0 ? 1 : Math.min(1, position.progress * (settings.duration / images.length) / .35));
   // Preserve the uploaded official circular crest, including its true colours.
   ctx.save(); ctx.beginPath(); ctx.arc(150, 170, 76, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(logo, 74, 94, 152, 152); ctx.restore();
   ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.font = 'bold 31px Arial';
