@@ -127,7 +127,7 @@ export default function VideoPublishPanel({ file, duration, title, date, already
         </div>
         <div className="space-y-1"><Label htmlFor="cap-about">What happens in the video (optional)</Label><Input id="cap-about" value={capAbout} onChange={e => setCapAbout(e.target.value)} maxLength={300} placeholder="e.g. Our student demonstrates a volcano eruption experiment" /></div>
         <Button type="button" size="sm" onClick={generateCaption}><RefreshCw className="w-4 h-4 mr-2" />Generate Caption</Button>
-        <div className="flex flex-wrap gap-2">{VIDEO_HASHTAG_BUNDLES.map(b => <Button key={b.id} type="button" size="sm" variant="outline" onClick={() => addTags(b.tags)}>{b.label}</Button>)}</div>
+        <div className="space-y-1.5"><p className="text-xs font-medium text-muted-foreground">Quick-add hashtags</p><div className="flex flex-wrap gap-1.5">{VIDEO_HASHTAG_BUNDLES.map(b => <button key={b.id} type="button" onClick={() => addTags(b.tags)} className="px-2.5 py-1 rounded-full text-xs font-medium border border-border bg-muted/50 text-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors">{b.label}</button>)}</div></div>
       </div>
       <div className="space-y-2"><Label htmlFor="reel-caption-en">English Caption</Label><Textarea id="reel-caption-en" value={captionEn} onChange={e => setCaptionEn(e.target.value)} rows={3} maxLength={5000} /></div>
       <div className="space-y-2"><Label htmlFor="reel-caption-ta">Tamil Caption</Label><Textarea id="reel-caption-ta" value={captionTa} onChange={e => setCaptionTa(e.target.value)} rows={3} maxLength={5000} /></div>
