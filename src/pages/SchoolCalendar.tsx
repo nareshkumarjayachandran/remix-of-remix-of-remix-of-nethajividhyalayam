@@ -250,22 +250,42 @@ const SchoolCalendar = () => {
         </div>
       </div>
       {/* Tab Switcher */}
-      <div className="bg-muted border-b">
-        <div className="container-custom flex gap-1 py-2">
-          <Button variant="ghost"
+      <div className="bg-background border-b">
+        <div className="container-custom py-5">
+          <div className="calendar-segment-bar" role="group" aria-label="Calendar views">
+          <button type="button"
+            aria-label="School Calendar"
+            aria-pressed={activeTab === "school"}
             onClick={() => setActiveTab("school")}
-            className={`h-auto whitespace-normal px-3 sm:px-6 py-3 rounded-t-lg font-semibold text-sm transition-colors ${activeTab === "school" ? "bg-background text-primary shadow" : "text-muted-foreground hover:text-foreground"}`}
+            className="calendar-segment calendar-segment-school"
           >
-            <Calendar className="inline-block w-4 h-4 mr-2" />
-            School Calendar
-          </Button>
-          <Button variant="ghost"
+            <span className="calendar-segment-icon" aria-hidden="true">
+              <Calendar className="h-6 w-6" strokeWidth={1.8} />
+              <Clock className="calendar-segment-icon-detail" />
+            </span>
+            <span className="calendar-segment-copy">
+              <span className="calendar-segment-title">School Calendar</span>
+              <span className="calendar-segment-description">Academic dates & events</span>
+            </span>
+            <span className="calendar-segment-badge">{getAcademicYearFull(schoolDate)}</span>
+          </button>
+          <button type="button"
+            aria-label="தமிழ் பஞ்சாங்கம் (Panchangam)"
+            aria-pressed={activeTab === "panchangam"}
             onClick={() => setActiveTab("panchangam")}
-            className={`h-auto whitespace-normal px-3 sm:px-6 py-3 rounded-t-lg font-semibold text-sm transition-colors ${activeTab === "panchangam" ? "bg-background text-primary shadow" : "text-muted-foreground hover:text-foreground"}`}
+            className="calendar-segment calendar-segment-panchangam"
           >
-            <Star className="inline-block w-4 h-4 mr-2" />
-            தமிழ் பஞ்சாங்கம் (Panchangam)
-          </Button>
+            <span className="calendar-segment-icon" aria-hidden="true">
+              <Sun className="h-6 w-6" strokeWidth={1.8} />
+              <Star className="calendar-segment-icon-detail" />
+            </span>
+            <span className="calendar-segment-copy">
+              <span className="calendar-segment-title">தமிழ் பஞ்சாங்கம்</span>
+              <span className="calendar-segment-description">இன்றைய பஞ்சாங்கம் — Today's Panchangam</span>
+            </span>
+            <span className="calendar-segment-badge"><span className="calendar-segment-dot" />Today</span>
+          </button>
+          </div>
         </div>
       </div>
 
