@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { drawReelLabel, drawReelContacts, type ReelLabelStyle } from '@/lib/reelComposer';
+import { drawReelLabel, drawReelContacts, drawReelSchoolName, SCHOOL_NAME_SECONDS, type ReelLabelStyle } from '@/lib/reelComposer';
 
 const LABEL_SECONDS = 6;
 
@@ -16,10 +16,12 @@ export default function AnimatedReelLabel({ video, title, date, style, active, r
       const time = el?.currentTime ?? 0;
       ctx.clearRect(0, 0, width, height);
       if (time < LABEL_SECONDS) drawReelLabel(ctx, { title, date, style: style ?? 'editorial' }, time, LABEL_SECONDS, width, height);
+      const m = Math.min(width, height);
+      if (time < SCHOOL_NAME_SECONDS) drawReelSchoolName(ctx, time, width, height, width * .05 + m * .16, height * .05, m * .14);
       drawReelContacts(ctx, width, height);
     };
     // Animate only while the intro title is on screen; afterwards the overlay stays static.
-    const loop = () => { paint(); const t = el?.currentTime ?? 0; if (el && !el.paused && t < LABEL_SECONDS) frame = requestAnimationFrame(loop); };
+    const loop = () => { paint(); const t = el?.currentTime ?? 0; if (el && !el.paused && t < Math.max(LABEL_SECONDS, SCHOOL_NAME_SECONDS)) frame = requestAnimationFrame(loop); };
     const start = () => { cancelAnimationFrame(frame); loop(); };
     paint();
     el?.addEventListener('play', start); el?.addEventListener('seeked', start);

@@ -123,10 +123,34 @@ export function fitMediaRect(imageWidth: number, imageHeight: number, frameWidth
 export function reelPhotoRect(imageWidth: number, imageHeight: number, _motion: number, _progress: number, frameWidth = REEL_WIDTH, frameHeight = REEL_HEIGHT) {
   return fitMediaRect(imageWidth, imageHeight, frameWidth, frameHeight);
 }
+/** Seconds the large school name stays on screen before fading away. */
+export const SCHOOL_NAME_SECONDS = 5;
+/** Large Dark Amber 3D school name beside the crest, shown for the first five seconds only. */
+export function drawReelSchoolName(ctx: CanvasRenderingContext2D, time: number, width: number, height: number, x: number, top: number, logoSize: number) {
+  const alpha = time < SCHOOL_NAME_SECONDS - .6 ? 1 : Math.max(0, (SCHOOL_NAME_SECONDS - time) / .6);
+  if (alpha <= 0) return;
+  const maxW = width - x - Math.min(width, height) * .04;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+  const fit = (text: string, weight: string, ideal: number) => { let size = ideal; ctx.font = `${weight} ${size}px Arial Black, Arial, sans-serif`; const w = ctx.measureText(text).width; if (w > maxW) { size = Math.max(10, size * maxW / w); ctx.font = `${weight} ${size}px Arial Black, Arial, sans-serif`; } return size; };
+  const paint = (text: string, size: number, y: number) => {
+    const g = ctx.createLinearGradient(0, y - size, 0, y);
+    g.addColorStop(0, '#FFE08A'); g.addColorStop(.5, '#FFB800'); g.addColorStop(1, '#B86E00');
+    ctx.shadowColor = '#000000aa'; ctx.shadowBlur = size * .18; ctx.shadowOffsetY = size * .08;
+    ctx.strokeStyle = '#1C160C'; ctx.lineWidth = Math.max(2, size * .16); ctx.strokeText(text, x, y);
+    ctx.shadowColor = 'transparent'; ctx.fillStyle = g; ctx.fillText(text, x, y);
+  };
+  const s1 = fit(SCHOOL_BRAND.name, '900', logoSize * .42);
+  const y1 = top + logoSize * .48;
+  paint(SCHOOL_BRAND.name, s1, y1);
+  const s2 = fit('NURSERY AND PRIMARY SCHOOL', '800', s1 * .62);
+  paint('NURSERY AND PRIMARY SCHOOL', s2, y1 + s2 * 1.35);
+  ctx.restore();
+}
 export function drawReelContacts(ctx: CanvasRenderingContext2D, width: number, height: number) {
   ctx.save();
-  ctx.shadowColor = '#000'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
-  draw3DContactStrip(ctx, width / 2, height * .965, width * .9, Math.min(width, height) * .03, '#ffffff');
+  ctx.shadowColor = '#1C160C'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+  // Dark Amber 3D contacts, kept inside the side margins and clear of the bottom edge.
+  draw3DContactStrip(ctx, width / 2, height * .93, width * .86, Math.min(width, height) * .03, '#FFB800');
   ctx.restore();
 }
 export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageElement[], logo: HTMLImageElement, settings: ReelSettings, time: number) {
@@ -151,9 +175,8 @@ export function drawReelBranding(ctx: CanvasRenderingContext2D, logo: HTMLImageE
   const scale = Math.min(width, height) / 1080;
   ctx.save(); ctx.scale(scale, scale);
   ctx.save(); ctx.beginPath(); ctx.arc(150, 170, 76, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(logo, 74, 94, 152, 152); ctx.restore();
-  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.font = 'bold 31px Arial';
-  ctx.fillText(SCHOOL_BRAND.name, 250, 160, 735); ctx.font = '23px Arial'; ctx.fillText('NURSERY AND PRIMARY SCHOOL', 250, 200, 735);
   ctx.restore();
+  drawReelSchoolName(ctx, time, width, height, 246 * scale, 94 * scale, 152 * scale);
   drawReelLabel(ctx, settings, time, duration, width, height);
   drawReelContacts(ctx, width, height);
 }
