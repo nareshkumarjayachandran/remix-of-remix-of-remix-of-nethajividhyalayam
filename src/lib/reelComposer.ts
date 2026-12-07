@@ -125,7 +125,7 @@ export function reelPhotoRect(imageWidth: number, imageHeight: number, _motion: 
 }
 /** Seconds the large school name stays on screen before fading away. */
 export const SCHOOL_NAME_SECONDS = 5;
-/** Large Dark Amber 3D school name beside the crest, shown for the first five seconds only. */
+/** Large vibrant gray 3D school name beside the crest, shown for the first five seconds only. */
 export function drawReelSchoolName(ctx: CanvasRenderingContext2D, time: number, width: number, height: number, x: number, top: number, logoSize: number) {
   const alpha = time < SCHOOL_NAME_SECONDS - .6 ? 1 : Math.max(0, (SCHOOL_NAME_SECONDS - time) / .6);
   if (alpha <= 0) return;
@@ -134,9 +134,9 @@ export function drawReelSchoolName(ctx: CanvasRenderingContext2D, time: number, 
   const fit = (text: string, weight: string, ideal: number) => { let size = ideal; ctx.font = `${weight} ${size}px Arial Black, Arial, sans-serif`; const w = ctx.measureText(text).width; if (w > maxW) { size = Math.max(10, size * maxW / w); ctx.font = `${weight} ${size}px Arial Black, Arial, sans-serif`; } return size; };
   const paint = (text: string, size: number, y: number) => {
     const g = ctx.createLinearGradient(0, y - size, 0, y);
-    g.addColorStop(0, '#FFE08A'); g.addColorStop(.5, '#FFB800'); g.addColorStop(1, '#B86E00');
+    g.addColorStop(0, '#FFFFFF'); g.addColorStop(.45, '#D2D8DE'); g.addColorStop(1, '#6E767F');
     ctx.shadowColor = '#000000aa'; ctx.shadowBlur = size * .18; ctx.shadowOffsetY = size * .08;
-    ctx.strokeStyle = '#1C160C'; ctx.lineWidth = Math.max(2, size * .16); ctx.strokeText(text, x, y);
+    ctx.strokeStyle = '#1B1F23'; ctx.lineWidth = Math.max(2, size * .16); ctx.strokeText(text, x, y);
     ctx.shadowColor = 'transparent'; ctx.fillStyle = g; ctx.fillText(text, x, y);
   };
   const s1 = fit(SCHOOL_BRAND.name, '900', logoSize * .42);
@@ -148,9 +148,9 @@ export function drawReelSchoolName(ctx: CanvasRenderingContext2D, time: number, 
 }
 export function drawReelContacts(ctx: CanvasRenderingContext2D, width: number, height: number) {
   ctx.save();
-  ctx.shadowColor = '#1C160C'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
-  // Dark Amber 3D contacts, kept inside the side margins and clear of the bottom edge.
-  draw3DContactStrip(ctx, width / 2, height * .93, width * .86, Math.min(width, height) * .03, '#FFB800');
+  ctx.shadowColor = '#1B1F23'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+  // Vibrant gray 3D contacts, kept inside the side margins and clear of the bottom edge.
+  draw3DContactStrip(ctx, width / 2, height * .93, width * .86, Math.min(width, height) * .03, '#E4E9EE');
   ctx.restore();
 }
 export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageElement[], logo: HTMLImageElement, settings: ReelSettings, time: number) {
