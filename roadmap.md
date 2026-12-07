@@ -130,3 +130,6 @@
 - [x] Preserve natural proportions and scale overlays to visible video on PC, tablet, phone and fullscreen; verified with uploaded landscape playback and fullscreen entry/exit.
 - [x] Add vertical, landscape and square photo-reel exports with transparent poster-style contacts; photo poster tools unchanged.
 - [x] Verify three actual H.264 MP4 downloads (1080×1920, 1920×1080, 1080×1080), transparent contacts above controls, and multi-device playback; no social post sent.
+
+# Homepage latest announcements
+- [x] Show the latest homepage-enabled poster left and video right using independent newest-per-media selections; verified live PC/tablet/phone layouts, video playback and Events link, with three passing selection tests.

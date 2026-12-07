@@ -34,3 +34,5 @@
 - Keep photo-reel animation and MediaRecorder format selection in `src/lib/reelComposer.ts`, sharing label drawing with previews; accept only actual MP4 output in existing staff publishing so WebM is never mislabeled and baked branding stays distinct from player overlays.
 - Fit source photos and videos without distortion or cropping; size player overlays to the visible video rectangle in fullscreen and use explicit reel export dimensions so social formats and natural proportions stay consistent.
 - Reuse the poster contact-strip drawing for video overlays and baked photo reels without a contact background panel, so official contact icons and details remain aligned without changing poster layouts.
+
+- Fetch latest homepage poster and video independently in `fetchLatestHomeCelebrations` and render via the existing published media viewers, so newer posts of one type never suppress the other.

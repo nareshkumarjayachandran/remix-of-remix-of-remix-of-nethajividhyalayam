@@ -74,6 +74,23 @@ export async function fetchAllCelebrationsForStaff(): Promise<CelebrationPostRec
   return (data ?? []) as CelebrationPostRecord[];
 }
 
+export async function fetchLatestHomeCelebrations(): Promise<CelebrationPostRecord[]> {
+  // Select independently so many newer posters cannot push the latest video out.
+  const results = await Promise.all((["image", "video"] as const).map(async (mediaType) => {
+    const { data, error } = await supabase
+      .from("celebration_posts")
+      .select(PUBLIC_COLUMNS)
+      .eq("is_published", true)
+      .eq("show_on_home", true)
+      .eq("media_type", mediaType)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    if (error) throw error;
+    return (data ?? []) as CelebrationPostRecord[];
+  }));
+  return results.flat();
+}
+
 export async function createCelebrationPost(
   input: CreateCelebrationPostInput,
 ): Promise<CelebrationPostRecord> {
