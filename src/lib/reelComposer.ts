@@ -122,7 +122,7 @@ export function reelPhotoRect(imageWidth: number, imageHeight: number, _motion: 
 export function drawReelContacts(ctx: CanvasRenderingContext2D, width: number, height: number) {
   ctx.save();
   ctx.shadowColor = '#000'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
-  draw3DContactStrip(ctx, width / 2, height * .90, width * .9, Math.min(width, height) * .032, '#ffffff');
+  draw3DContactStrip(ctx, width / 2, height * .965, width * .9, Math.min(width, height) * .03, '#ffffff');
   ctx.restore();
 }
 export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageElement[], logo: HTMLImageElement, settings: ReelSettings, time: number) {
