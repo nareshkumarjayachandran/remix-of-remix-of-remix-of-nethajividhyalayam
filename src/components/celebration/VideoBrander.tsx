@@ -17,7 +17,7 @@ export default function VideoBrander({ source, title, date, style, disabled, onB
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   useEffect(() => { onBusyChange(busy); }, [busy, onBusyChange]);
-  useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => () => { abort.current?.abort(); onBusyChange(false); }, [onBusyChange]);
 
   const cancel = () => { abort.current?.abort(); setBusy(false); setProgress(0); setError('Branding cancelled. Nothing was saved.'); };
 

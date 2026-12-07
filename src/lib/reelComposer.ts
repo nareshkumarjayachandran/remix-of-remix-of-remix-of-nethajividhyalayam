@@ -125,6 +125,8 @@ export function reelPhotoRect(imageWidth: number, imageHeight: number, _motion: 
 }
 /** Seconds the large school name stays on screen before fading away. */
 export const SCHOOL_NAME_SECONDS = 5;
+/** Seconds every animated occasion label stays on screen before fading away. */
+export const OCCASION_LABEL_SECONDS = 5;
 /** Large vibrant gray 3D school name beside the crest, shown for the first five seconds only. */
 export function drawReelSchoolName(ctx: CanvasRenderingContext2D, time: number, width: number, height: number, x: number, top: number, logoSize: number) {
   const alpha = time < SCHOOL_NAME_SECONDS - .6 ? 1 : Math.max(0, (SCHOOL_NAME_SECONDS - time) / .6);
@@ -177,7 +179,7 @@ export function drawReelBranding(ctx: CanvasRenderingContext2D, logo: HTMLImageE
   ctx.save(); ctx.beginPath(); ctx.arc(150, 170, 76, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(logo, 74, 94, 152, 152); ctx.restore();
   ctx.restore();
   drawReelSchoolName(ctx, time, width, height, 246 * scale, 94 * scale, 152 * scale);
-  drawReelLabel(ctx, settings, time, duration, width, height);
+  if (time < OCCASION_LABEL_SECONDS) drawReelLabel(ctx, settings, time, Math.min(duration, OCCASION_LABEL_SECONDS), width, height);
   drawReelContacts(ctx, width, height);
 }
 /** Output size for a branded upload: keeps the source proportions, longest side at most 1920, even pixels. */

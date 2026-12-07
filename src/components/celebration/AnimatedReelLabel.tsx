@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { drawReelLabel, drawReelContacts, drawReelSchoolName, SCHOOL_NAME_SECONDS, type ReelLabelStyle } from '@/lib/reelComposer';
+import { drawReelLabel, drawReelContacts, drawReelSchoolName, SCHOOL_NAME_SECONDS, OCCASION_LABEL_SECONDS, type ReelLabelStyle } from '@/lib/reelComposer';
 
-const LABEL_SECONDS = 6;
+const LABEL_SECONDS = OCCASION_LABEL_SECONDS;
 
 export default function AnimatedReelLabel({ video, title, date, style, active, ratio }: { video: React.RefObject<HTMLVideoElement>; title: string; date: string; style?: ReelLabelStyle; active: boolean; ratio: number; displayHeight?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);

@@ -74,7 +74,7 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
             {checking ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
             {checking ? 'Checking Video…' : reel ? 'Replace MP4 Video' : 'Upload MP4 Video'}
           </Button>
-          {reel && <Button variant="outline" aria-label="Remove video" title="Remove video" disabled={publishing || composing} onClick={() => { setReel(null); setError(''); }}><Trash2 className="w-4 h-4" /></Button>}
+          {reel && <Button variant="outline" aria-label="Remove video" title="Remove video" disabled={publishing || composing} onClick={() => { setReel(null); setError(''); setBranding(false); setAlreadyBranded(false); }}><Trash2 className="w-4 h-4" /></Button>}
         </div>
       </div>
       <input ref={inputRef} type="file" accept="video/mp4,.mp4" aria-label="Choose MP4 video" className="hidden" onChange={(event) => void selectVideo(event)} />
