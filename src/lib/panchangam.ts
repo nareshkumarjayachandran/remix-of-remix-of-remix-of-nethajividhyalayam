@@ -159,6 +159,18 @@ export interface TodayPanchangam {
   rahuKalam: string; sunrise: string; sunset: string;
 }
 
+// Date browsing uses sunrise, rather than the visitor's current time or timezone.
+export function calculateDatePanchangam(civilDate: string): TodayPanchangam {
+  const start = new Date(`${civilDate}T00:00:00+05:30`);
+  const parts = getChennaiDateParts(start);
+  const key = `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(civilDate) || key !== civilDate || parts.year < 1900 || parts.year > 2200) {
+    throw new Error("Choose a valid date between 1900 and 2200");
+  }
+  const sunrise = SearchRiseSet(Body.Sun, CHENNAI, 1, start, 1)?.date;
+  return calculateTodayPanchangam(sunrise ?? new Date(start.getTime() + 6 * 3600000));
+}
+
 export function calculateTodayPanchangam(date = new Date()): TodayPanchangam {
   const { weekday } = getChennaiDateParts(date);
   const start = midnightIST(date);

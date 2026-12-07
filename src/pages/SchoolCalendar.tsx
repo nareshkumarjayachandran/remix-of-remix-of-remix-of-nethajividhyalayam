@@ -3,90 +3,10 @@ import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Sun, Moon, Star, Calendar, Clock, ChevronLeft, ChevronRight } from "lucide-react";
-import { calculateTodayPanchangam, getChennaiDateParts } from "@/lib/panchangam";
+import { calculateDatePanchangam, getChennaiDateParts } from "@/lib/panchangam";
+import { calendarMonths, calendarMonthNames, calendarDetails, dateKey, validCalendarDate, monthOccasions } from "@/lib/calendarDates";
 import { getAcademicYearFull, getAcademicYearStartYear } from "@/lib/schoolDates";
 
-const calendarMonths = [
-  { month: "June", tamilMonth: "வைகாசி / ஆனி", events: [
-    { date: "1", title: "School Reopens" }, { date: "5", title: "Orientation Day" },
-    { date: "21", title: "International Yoga Day" },
-  ]},
-  { month: "July", tamilMonth: "ஆனி / ஆடி", events: [
-    { date: "15", title: "Kamaraj Birth Anniversary (காமராஜர் பிறந்த நாள்)" },
-    { date: "4", title: "Science Week Begins" }, { date: "15", title: "Parent-Teacher Meet" },
-    { date: "23", title: "Bal Gangadhar Tilak Birth Anniversary" },
-    { date: "28", title: "Talent Show" },
-  ]},
-  { month: "August", tamilMonth: "ஆடி / ஆவணி", events: [
-    { date: "15", title: "Independence Day (சுதந்திர தினம்)" },
-    { date: "20", title: "Inter-house Quiz" }, { date: "26", title: "Sports Week Begins" },
-  ]},
-  { month: "September", tamilMonth: "ஆவணி / புரட்டாசி", events: [
-    { date: "5", title: "Teachers' Day (Dr. Radhakrishnan Birthday)" },
-    { date: "5", title: "V.O.C. Birth Anniversary (வ.உ.சி. பிறந்த நாள்)" },
-    { date: "11", title: "Bharathiar Memorial Day (பாரதியார் நினைவு நாள்)" },
-    { date: "15", title: "Half-Yearly Exams Begin" },
-    { date: "17", title: "Periyar Birth Anniversary (பெரியார் பிறந்த நாள்)" },
-    { date: "28", title: "Results Day" },
-  ]},
-  { month: "October", tamilMonth: "புரட்டாசி / ஐப்பசி", events: [
-    { date: "2", title: "Gandhi Jayanti (காந்தி ஜெயந்தி)" },
-    { date: "10-18", title: "Dussehra / Diwali Holidays" },
-    { date: "15", title: "APJ Abdul Kalam Birth Anniversary" },
-    { date: "25", title: "School Resumes" },
-    { date: "31", title: "Sardar Patel Birth Anniversary (ஒற்றுமை நாள்)" },
-  ]},
-  { month: "November", tamilMonth: "ஐப்பசி / கார்த்திகை", events: [
-    { date: "5", title: "Virendranath Chattopadhyay Birth Anniversary" },
-    { date: "11", title: "Maulana Azad Birth Anniversary (Education Day)" },
-    { date: "14", title: "Children's Day (Nehru Jayanti)" },
-    { date: "19", title: "Rani Lakshmibai Birth Anniversary" },
-    { date: "18", title: "V.O.C. Memorial Day (வ.உ.சி. நினைவு நாள்)" },
-    { date: "20", title: "Annual Day Rehearsals" },
-  ]},
-  { month: "December", tamilMonth: "கார்த்திகை / மார்கழி", events: [
-    { date: "1", title: "Annual Day" },
-    { date: "6", title: "Dr. B.R. Ambedkar Memorial Day (அம்பேத்கர் நினைவு நாள்)" },
-    { date: "10", title: "Rajaji Birth Anniversary (ராஜாஜி பிறந்த நாள்)" },
-    { date: "11", title: "Subramania Bharati Birth Anniversary" },
-    { date: "15", title: "Christmas Celebrations" },
-    { date: "22-31", title: "Winter Holidays" },
-    { date: "24", title: "Periyar Memorial Day (பெரியார் நினைவு நாள்)" },
-  ]},
-  { month: "January", tamilMonth: "மார்கழி / தை", events: [
-    { date: "2", title: "School Reopens" },
-    { date: "12", title: "Swami Vivekananda Birthday (Youth Day)" },
-    { date: "14", title: "Pongal Celebrations" },
-    { date: "23", title: "Netaji Subhas Chandra Bose Birthday" },
-    { date: "26", title: "Republic Day & Sports Day (குடியரசு தினம்)" },
-    { date: "30", title: "Mahatma Gandhi Memorial Day (சகித தினம்)" },
-  ]},
-  { month: "February", tamilMonth: "தை / மாசி", events: [
-    { date: "1", title: "Science Exhibition" },
-    { date: "14", title: "Valentine's Week Activities" },
-    { date: "20", title: "Pre-Board Exams" },
-    { date: "28", title: "Rajendra Prasad Memorial Day" },
-  ]},
-  { month: "March", tamilMonth: "மாசி / பங்குனி", events: [
-    { date: "1-15", title: "Annual Exams" },
-    { date: "8", title: "International Women's Day" },
-    { date: "20", title: "Results Day" },
-    { date: "23", title: "Bhagat Singh, Rajguru & Sukhdev Martyrs' Day (தியாகிகள் தினம்)" },
-    { date: "25", title: "Farewell Day" },
-  ]},
-  { month: "April", tamilMonth: "பங்குனி / சித்திரை", events: [
-    { date: "1", title: "Summer Holidays Begin" },
-    { date: "14", title: "Tamil New Year (புத்தாண்டு) & Dr. Ambedkar Birthday" },
-  ]},
-  { month: "May", tamilMonth: "சித்திரை / வைகாசி", events: [
-    { date: "1", title: "May Day" },
-    { date: "5", title: "Karl Marx Birthday" },
-    { date: "7", title: "Rabindranath Tagore Birthday" },
-    { date: "15", title: "Summer Camp (Optional)" },
-    { date: "22", title: "Raja Ram Mohan Roy Birth Anniversary" },
-    { date: "31", title: "Summer Holidays End" },
-  ]},
-];
 
 const leaderAnniversaries = [
   { date: "Jan 12", name: "சுவாமி விவேகானந்தர் (Swami Vivekananda)", type: "பிறந்த நாள்", description: "National Youth Day — Spiritual leader & philosopher" },
@@ -211,12 +131,28 @@ const SchoolCalendar = () => {
     }, { replace: true });
   };
   const [now, setNow] = useState(() => new Date());
-  const today = useMemo(() => calculateTodayPanchangam(now), [now]);
   const current = getChennaiDateParts(now);
-  const [viewMonth, setViewMonth] = useState(() => {
-    const parts = getChennaiDateParts();
-    return { year: parts.year, month: parts.month };
-  });
+  const currentKey = dateKey(current.year, current.month, current.day);
+  const requestedDate = searchParams.get("date");
+  const selectedDate = validCalendarDate(requestedDate) ? requestedDate : currentKey;
+  const today = useMemo(() => calculateDatePanchangam(selectedDate), [selectedDate]);
+  const viewMonth = { year: Number(selectedDate.slice(0, 4)), month: Number(selectedDate.slice(5, 7)) };
+  const selectedDay = Number(selectedDate.slice(8));
+  const details = useMemo(() => calendarDetails(selectedDate), [selectedDate]);
+  const monthEntries = useMemo(() => monthOccasions(viewMonth.year, viewMonth.month), [viewMonth.year, viewMonth.month]);
+  const selectDate = (value: string) => {
+    if (!validCalendarDate(value)) return;
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.set("date", value);
+      return next;
+    }, { replace: true });
+  };
+  const resetToday = () => setSearchParams(previous => {
+    const next = new URLSearchParams(previous);
+    next.delete("date");
+    return next;
+  }, { replace: true });
   useEffect(() => {
     const refresh = () => setNow(new Date());
     const timer = window.setInterval(refresh, 60000);
@@ -228,22 +164,14 @@ const SchoolCalendar = () => {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
-  // Follow midnight rollover only when the user is viewing the current month.
-  useEffect(() => {
-    setViewMonth(previous => {
-      const prior = new Date(Date.UTC(current.year, current.month - 1, current.day) - 86400000);
-      return previous.year === prior.getUTCFullYear() && previous.month === prior.getUTCMonth() + 1
-        ? { year: current.year, month: current.month } : previous;
-    });
-  }, [current.year, current.month, current.day]);
-  const schoolDate = new Date(current.year, current.month - 1, current.day);
+  const schoolDate = new Date(viewMonth.year, viewMonth.month - 1, selectedDay);
   const academicYearStartYear = getAcademicYearStartYear(schoolDate);
   const monthLabel = new Date(Date.UTC(viewMonth.year, viewMonth.month - 1, 1)).toLocaleDateString("en-IN", { timeZone: "UTC", month: "long", year: "numeric" });
   const firstWeekday = new Date(Date.UTC(viewMonth.year, viewMonth.month - 1, 1)).getUTCDay();
   const daysInMonth = new Date(Date.UTC(viewMonth.year, viewMonth.month, 0)).getUTCDate();
   const shiftMonth = (amount: number) => {
     const date = new Date(Date.UTC(viewMonth.year, viewMonth.month - 1 + amount, 1));
-    setViewMonth({ year: date.getUTCFullYear(), month: date.getUTCMonth() + 1 });
+    selectDate(dateKey(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
   };
 
   return (
@@ -297,13 +225,53 @@ const SchoolCalendar = () => {
             </span>
             <span className="calendar-segment-copy">
               <span className="calendar-segment-title">தமிழ் பஞ்சாங்கம்</span>
-              <span className="calendar-segment-description">இன்றைய பஞ்சாங்கம் — Today's Panchangam</span>
+              <span className="calendar-segment-description">{selectedDate === currentKey ? "இன்றைய பஞ்சாங்கம் — Today's Panchangam" : "தேர்ந்தெடுத்த நாள் — Selected-date Panchangam"}</span>
             </span>
-            <span className="calendar-segment-badge"><span className="calendar-segment-dot" />Today</span>
+            <span className="calendar-segment-badge"><span className="calendar-segment-dot" />{selectedDate === currentKey ? "Today" : `${selectedDay} ${calendarMonthNames[viewMonth.month - 1].slice(0, 3)}`}</span>
           </button>
           </div>
         </div>
       </div>
+
+      <section className="container-custom py-6" aria-label="Selected date details">
+        <div className="bg-card border rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="text-sm font-medium space-y-1">Month
+              <select aria-label="Month" value={viewMonth.month} onChange={e => selectDate(dateKey(viewMonth.year, Number(e.target.value), 1))} className="block h-10 rounded-md border bg-background px-3">
+                {calendarMonthNames.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
+              </select>
+            </label>
+            <label className="text-sm font-medium space-y-1">Year
+              <select aria-label="Year" value={viewMonth.year} onChange={e => selectDate(dateKey(Number(e.target.value), viewMonth.month, 1))} className="block h-10 rounded-md border bg-background px-3">
+                {Array.from({length: 301}, (_, i) => <option key={i} value={1900 + i}>{1900 + i}</option>)}
+              </select>
+            </label>
+            <label className="text-sm font-medium space-y-1">Choose date
+              <input aria-label="Choose date" type="date" min="1900-01-01" max="2200-12-31" value={selectedDate} onChange={e => selectDate(e.target.value)} className="block h-10 max-w-full rounded-md border bg-background px-3" />
+            </label>
+            <Button variant="outline" onClick={resetToday}>Today</Button>
+          </div>
+          <h2 className="font-serif text-xl font-bold">Events & holidays — {today.date}</h2>
+          <div className="grid md:grid-cols-2 gap-5">
+            <div>
+              <h3 className="font-semibold mb-2 text-primary">Observances & festivals</h3>
+              {details.occasions.length === 0 && <p className="text-sm text-muted-foreground">No listed observance for this date.</p>}
+              <ul className="space-y-2">{details.occasions.map(o => <li key={o.id} className="text-sm border-l-2 border-primary pl-3">
+                <span className="font-medium">{o.title}</span>
+                {o.dateStatus && <span className="block text-xs text-muted-foreground">{o.dateStatus === "verified" ? "Source-backed festival date" : "Calculated festival date · awaiting official confirmation"}{o.id.startsWith("eid-") ? " · subject to moon sighting" : ""}</span>}
+                {o.source && <a className="ml-2 text-xs underline text-primary" href={o.source} target="_blank" rel="noopener noreferrer">Source for {o.title}</a>}
+              </li>)}</ul>
+              <p className="text-xs text-muted-foreground mt-3">An observance or festival does not automatically mean the school is closed.</p>
+            </div>
+            <div>
+              <h3 className="font-semibold mb-2">School schedule · provisional</h3>
+              {details.schoolEvents.length === 0 && <p className="text-sm text-muted-foreground">No school event or holiday listed for this date.</p>}
+              <ul className="space-y-2">{details.schoolEvents.map(e => <li key={`${e.date}-${e.title}`} className="text-sm">{e.title} <span className="text-xs text-muted-foreground">({e.date} {calendarMonthNames[viewMonth.month - 1]} · provisional)</span></li>)}</ul>
+              <p className="text-xs text-muted-foreground mt-3">These are recurring planning dates, not a confirmed {viewMonth.year} school timetable. Confirm closures, exams and events with the school.</p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {activeTab === "school" && (
         <section className="section-padding bg-background">
@@ -312,9 +280,8 @@ const SchoolCalendar = () => {
               <div className="flex items-center justify-between gap-3 mb-5">
                 <h2 className="font-serif text-2xl font-bold text-foreground">{monthLabel}</h2>
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" size="icon" aria-label="Previous month" onClick={() => shiftMonth(-1)}><ChevronLeft /></Button>
-                  <Button variant="outline" onClick={() => setViewMonth({ year: current.year, month: current.month })}>Today</Button>
-                  <Button variant="outline" size="icon" aria-label="Next month" onClick={() => shiftMonth(1)}><ChevronRight /></Button>
+                  <Button variant="outline" size="icon" aria-label="Previous month" disabled={viewMonth.year === 1900 && viewMonth.month === 1} onClick={() => shiftMonth(-1)}><ChevronLeft /></Button>
+                  <Button variant="outline" size="icon" aria-label="Next month" disabled={viewMonth.year === 2200 && viewMonth.month === 12} onClick={() => shiftMonth(1)}><ChevronRight /></Button>
                 </div>
               </div>
               <div className="grid grid-cols-7 border-t border-l border-border" role="grid" aria-label={monthLabel}>
@@ -323,11 +290,18 @@ const SchoolCalendar = () => {
                   const day = i - firstWeekday + 1;
                   const valid = day >= 1 && day <= daysInMonth;
                   const isToday = valid && day === current.day && viewMonth.month === current.month && viewMonth.year === current.year;
-                  return <div key={i} role="gridcell" aria-current={isToday ? "date" : undefined} aria-label={valid ? `${day} ${monthLabel}${isToday ? ", Today" : ""}` : undefined} className={`min-h-12 sm:min-h-16 flex flex-col items-center justify-center border-r border-b border-border ${isToday ? "bg-primary text-primary-foreground font-bold" : "bg-card text-foreground"}`}>
-                    {valid ? day : ""}{isToday && <span className="text-[10px] sm:text-xs">Today</span>}
+                  const cellDetails = valid ? calendarDetails(dateKey(viewMonth.year, viewMonth.month, day)) : null;
+                  const hasEvents = cellDetails && (cellDetails.occasions.length > 0 || cellDetails.schoolEvents.length > 0);
+                  return <div key={i} role="gridcell" aria-selected={valid && day === selectedDay} className="border-r border-b border-border">
+                    {valid && <button type="button" aria-current={isToday ? "date" : undefined} aria-label={`${day} ${monthLabel}${isToday ? ", Today" : ""}`} aria-pressed={day === selectedDay} onClick={() => selectDate(dateKey(viewMonth.year, viewMonth.month, day))} title={[...(cellDetails?.occasions ?? []), ...(cellDetails?.schoolEvents ?? [])].map(e => e.title).join(" · ")} className={`w-full min-h-14 sm:min-h-20 flex flex-col items-center justify-center gap-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${day === selectedDay ? "bg-primary text-primary-foreground font-bold" : "bg-card text-foreground hover:bg-accent"}`}>
+                      {day}{isToday && <span className="text-[10px] sm:text-xs">Today</span>}{hasEvents && <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-current opacity-60" />}
+                    </button>}
                   </div>;
                 })}
               </div>
+              <p className="text-xs text-muted-foreground mt-3">Select a day for details. Dots mark listed observances or provisional school events.</p>
+              <h3 className="font-semibold mt-6 mb-3">{monthLabel} · Observances & festivals</h3>
+              <ul className="grid sm:grid-cols-2 gap-2">{monthEntries.map(o => <li key={o.id}><button type="button" className="text-left text-sm rounded-lg border p-3 w-full hover:bg-accent" onClick={() => selectDate(`${viewMonth.year}-${o.monthDay}`)}>{Number(o.monthDay.slice(3))} {calendarMonthNames[viewMonth.month - 1]} · {o.title}</button></li>)}</ul>
             </div>
             <h2 className="font-serif text-2xl font-bold text-foreground mb-2">Academic Year {getAcademicYearFull(schoolDate)}</h2>
             <p className="text-sm text-muted-foreground mb-6">School event and holiday dates are provisional; please confirm with the school.</p>
@@ -364,7 +338,7 @@ const SchoolCalendar = () => {
               <div className="bg-primary text-primary-foreground px-6 py-4 flex items-center gap-3">
                 <Sun className="w-6 h-6" />
                 <div>
-                  <h2 className="font-serif text-xl font-bold">இன்றைய பஞ்சாங்கம் — Today's Panchangam</h2>
+                  <h2 className="font-serif text-xl font-bold">{selectedDate === currentKey ? "இன்றைய பஞ்சாங்கம் — Today's Panchangam" : "தேர்ந்தெடுத்த நாளின் பஞ்சாங்கம் — Selected-date Panchangam"}</h2>
                   <p className="text-sm opacity-80">{today.date} · Chennai · IST</p>
                 </div>
               </div>
@@ -424,7 +398,7 @@ const SchoolCalendar = () => {
               </div>
             </div>
 
-            <p className="text-xs text-muted-foreground">Chennai · All times in IST · Thirukanitham / Lahiri astronomical calculation. Almanac conventions may differ slightly.</p>
+            <p className="text-xs text-muted-foreground">Chennai · All times in IST · Lunar details at sunrise on the selected date, with transition times. Thirukanitham / Lahiri astronomical calculation. Almanac conventions may differ slightly; calculated festival dates are not official school holiday notices.</p>
 
             {/* Kali Yugam & Year Info */}
             <div className="bg-gradient-to-br from-accent/30 to-primary/10 rounded-2xl p-8 text-center border">
