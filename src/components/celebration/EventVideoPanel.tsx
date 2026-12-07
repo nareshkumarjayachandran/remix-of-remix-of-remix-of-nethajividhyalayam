@@ -70,7 +70,7 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif text-xl font-bold text-primary">Event Video Reel</h2>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => inputRef.current?.click()} disabled={checking || publishing || composing || branding}>
+          <Button onClick={() => inputRef.current?.click()} disabled={checking || publishing}>
             {checking ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
             {checking ? 'Checking Video…' : reel ? 'Replace MP4 Video' : 'Upload MP4 Video'}
           </Button>
@@ -106,7 +106,7 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
           </div>
         </div>
       ) : <div className="min-h-64 flex items-center justify-center border border-dashed border-border rounded-lg bg-muted/30 text-muted-foreground"><Film className="w-12 h-12" aria-hidden="true" /></div>}
-      {reel && !alreadyBranded && <VideoBrander source={reel} title={title} date={date} style={labelStyle} disabled={publishing || composing || checking} onBusyChange={setBranding} onBranded={(file, duration) => {
+      {reel && !alreadyBranded && <VideoBrander key={reel.url} source={reel} title={title} date={date} style={labelStyle} disabled={publishing || composing || checking} onBusyChange={setBranding} onBranded={(file, duration) => {
         selectionVersion.current++; setError(''); setAlreadyBranded(true);
         setReel({ url: URL.createObjectURL(file), name: file.name, size: file.size, duration, file });
       }} />}
