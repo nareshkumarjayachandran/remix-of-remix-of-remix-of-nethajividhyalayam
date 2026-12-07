@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { invokeVideo, uploadEventReel, validateVideoPublication, type VideoDelivery, type YouTubeUpload } from '@/lib/celebrationVideoPublishing';
 import { type CelebrationPostRecord } from '@/lib/celebrationPosts';
 import { buildFacebookShareUrl, celebrationShareUrl } from '@/lib/celebrationSocial';
+import { VIDEO_CAPTION_STYLES, VIDEO_HASHTAG_BUNDLES, addVideoHashtags, buildVideoCaption, type VideoCaptionLanguage, type VideoCaptionStyle } from '@/lib/videoCaptions';
 
 type Props = { file: File | null; duration: number; title: string; date: string; alreadyBranded: boolean; onBusyChange: (busy: boolean) => void };
 
@@ -21,6 +22,11 @@ export default function VideoPublishPanel({ file, duration, title, date, already
   const [password, setPassword] = useState('');
   const [captionEn, setCaptionEn] = useState('');
   const [captionTa, setCaptionTa] = useState('');
+  const [capStyle, setCapStyle] = useState<VideoCaptionStyle>('full');
+  const [capLang, setCapLang] = useState<VideoCaptionLanguage>('en');
+  const [capAbout, setCapAbout] = useState('');
+  const generateCaption = () => { const c = buildVideoCaption({ title, date, description: capAbout, style: capStyle, language: capLang }); setCaptionEn(c.captionEn); setCaptionTa(c.captionTa); };
+  const addTags = (tags: string) => { setCaptionEn(c => addVideoHashtags(c, tags).caption); setCaptionTa(c => addVideoHashtags(c, tags).caption); };
   const [home, setHome] = useState(true);
   const [events, setEvents] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -113,6 +119,16 @@ export default function VideoPublishPanel({ file, duration, title, date, already
   return <div className="space-y-6 border-t border-border pt-5">
     <h3 className="font-serif text-xl font-bold text-primary">Publish Event Video</h3>
     <fieldset disabled={busy || publishedFile === file && file !== null} className="grid gap-4 md:grid-cols-2">
+      <div className="md:col-span-2 space-y-3 rounded-lg border border-border bg-muted/40 p-3">
+        <p className="font-semibold text-sm">Caption Generator</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1"><Label htmlFor="cap-style">Caption Style</Label><Select value={capStyle} onValueChange={v => setCapStyle(v as VideoCaptionStyle)}><SelectTrigger id="cap-style"><SelectValue /></SelectTrigger><SelectContent>{VIDEO_CAPTION_STYLES.map(s => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-1"><Label htmlFor="cap-lang">Caption Language</Label><Select value={capLang} onValueChange={v => setCapLang(v as VideoCaptionLanguage)}><SelectTrigger id="cap-lang"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="en">English</SelectItem><SelectItem value="ta">Tamil</SelectItem><SelectItem value="bilingual">English + Tamil</SelectItem></SelectContent></Select></div>
+        </div>
+        <div className="space-y-1"><Label htmlFor="cap-about">What happens in the video (optional)</Label><Input id="cap-about" value={capAbout} onChange={e => setCapAbout(e.target.value)} maxLength={300} placeholder="e.g. Our student demonstrates a volcano eruption experiment" /></div>
+        <Button type="button" size="sm" onClick={generateCaption}><RefreshCw className="w-4 h-4 mr-2" />Generate Caption</Button>
+        <div className="flex flex-wrap gap-2">{VIDEO_HASHTAG_BUNDLES.map(b => <Button key={b.id} type="button" size="sm" variant="outline" onClick={() => addTags(b.tags)}>{b.label}</Button>)}</div>
+      </div>
       <div className="space-y-2"><Label htmlFor="reel-caption-en">English Caption</Label><Textarea id="reel-caption-en" value={captionEn} onChange={e => setCaptionEn(e.target.value)} rows={3} maxLength={5000} /></div>
       <div className="space-y-2"><Label htmlFor="reel-caption-ta">Tamil Caption</Label><Textarea id="reel-caption-ta" value={captionTa} onChange={e => setCaptionTa(e.target.value)} rows={3} maxLength={5000} /></div>
       <div className="flex flex-wrap gap-5 md:col-span-2">

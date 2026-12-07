@@ -37,3 +37,5 @@
 
 - Fetch latest homepage poster and video independently in `fetchLatestHomeCelebrations` and render via the existing published media viewers, so newer posts of one type never suppress the other.
 - Use `useStaffPublishingAccess` in poster and video publishing panels; wait for the current user's protected role lookup before showing denial or enabling publishing, so login transitions cannot flash false warnings or reuse another user's access.
+
+- Build video caption text and video hashtag sets in `src/lib/videoCaptions.ts`, reusing poster hashtag sets, so video and poster captions share school contacts and tags.
