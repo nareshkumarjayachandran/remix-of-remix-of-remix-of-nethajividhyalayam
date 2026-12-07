@@ -1,0 +1,150 @@
+import { SCHOOL_BRAND } from './celebrationPresets';
+
+export const REEL_LABELS = [
+  { id: 'gold', name: 'Golden Festive Ribbon' },
+  { id: 'broadcast', name: '3D Embossed Lower-Third' },
+  { id: 'editorial', name: 'Modern Editorial Tag' },
+  { id: 'diya', name: 'Festive Diya Badge' },
+] as const;
+export type ReelLabelStyle = typeof REEL_LABELS[number]['id'];
+export type ReelSettings = { title: string; date: string; style: ReelLabelStyle; duration: number; motion: number };
+export const REEL_WIDTH = 1080;
+export const REEL_HEIGHT = 1920;
+export const MAX_REEL_PHOTOS = 12;
+export function validateReelPhotos(files: Pick<File, 'type' | 'size'>[]): string | null {
+  if (!files.length) return 'Choose at least one photo.';
+  if (files.length > MAX_REEL_PHOTOS) return 'Choose up to 12 photos per reel.';
+  if (files.some(f => !/^image\/(jpeg|png|webp)$/.test(f.type))) return 'Choose JPG, PNG or WebP photos.';
+  if (files.some(f => f.size <= 0 || f.size > 15 * 1024 * 1024)) return 'Each photo must be non-empty and 15 MB or smaller.';
+  return null;
+}
+export function selectRecordingType(supported: (mime: string) => boolean): string | null {
+  return ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(supported) ?? null;
+}
+export function reelFramePosition(time: number, duration: number, count: number) {
+  const unit = Math.max(0, Math.min(time / duration, 1)) * count;
+  return { index: Math.min(count - 1, Math.floor(unit)), progress: unit >= count ? 1 : unit % 1 };
+}
+export function labelEnvelope(time: number, duration: number) {
+  const clamp = (n: number) => Math.max(0, Math.min(1, n));
+  return Math.min(clamp(time / .65), clamp((duration - time) / .65));
+}
+export async function loadReelImage(url: string): Promise<HTMLImageElement> {
+  const img = new Image(); img.crossOrigin = 'anonymous'; img.src = url;
+  await img.decode(); return img;
+}
+function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
+  const lines: string[] = []; let line = '';
+  // Split oversized words as well as ordinary spaced titles; nothing overflows the safe zone.
+  for (const word of text.split(/\s+/)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (ctx.measureText(candidate).width <= width) { line = candidate; continue; }
+    if (line) { lines.push(line); line = ''; }
+    for (const char of word) {
+      if (ctx.measureText(line + char).width > width && line) { lines.push(line); line = ''; }
+      line += char;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+/** Shared animated label drawing for preview and baked photo reels. Coordinates use a 1080×1920 safe area. */
+export function drawReelLabel(ctx: CanvasRenderingContext2D, settings: Pick<ReelSettings, 'title' | 'date' | 'style'>, time: number, duration: number) {
+  if (!settings.title.trim()) return;
+  const alpha = labelEnvelope(time, duration);
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.translate(0, (1 - alpha) * 70);
+  const palette = {
+    gold: ['#56300a', '#ffdb78', '#fff5d6'], broadcast: ['#123f47', '#36c4bb', '#ffffff'],
+    editorial: ['#101b36', '#e6c887', '#ffffff'], diya: ['#42133f', '#ffa940', '#fff1d5'],
+  }[settings.style];
+  let size = settings.style === 'editorial' ? 70 : 66;
+  let lines: string[] = [];
+  do { ctx.font = `bold ${size}px ${settings.style === 'editorial' ? 'Georgia' : 'Arial'}`; lines = wrap(ctx, settings.title.trim(), 820); if (lines.length <= 3) break; size -= 2; } while (size >= 24);
+  const height = lines.length * size * 1.2 + (settings.date ? 112 : 66);
+  const y = 1530 - height;
+  ctx.shadowColor = '#00000088'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 12;
+  const gradient = ctx.createLinearGradient(90, y, 990, y + height);
+  gradient.addColorStop(0, palette[0]); gradient.addColorStop(.5, settings.style === 'gold' ? '#8c5916' : palette[0]); gradient.addColorStop(1, '#131627');
+  ctx.fillStyle = gradient; ctx.beginPath(); ctx.roundRect(90, y, 900, height, settings.style === 'editorial' ? 6 : 28); ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.strokeStyle = palette[1]; ctx.lineWidth = 4; ctx.stroke();
+  ctx.fillStyle = palette[1]; ctx.fillRect(110, y + 18, 860 * Math.min(1, time / 1.2), 3);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = palette[2];
+  lines.forEach((line, i) => {
+    if (settings.style === 'broadcast') { ctx.shadowColor = '#000'; ctx.shadowOffsetY = 4; ctx.shadowBlur = 2; }
+    ctx.fillText(line, 540, y + 40 + size / 2 + i * size * 1.2); ctx.shadowOffsetY = 0; ctx.shadowBlur = 0;
+  });
+  if (settings.date) {
+    ctx.font = '28px Arial'; ctx.fillStyle = palette[1];
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(settings.date) ? new Date(`${settings.date}T12:00:00+05:30`) : null;
+    const text = parsed && !isNaN(parsed.getTime()) ? parsed.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }) : settings.date;
+    ctx.fillText(text, 540, y + height - 35, 820);
+  }
+  if (settings.style === 'gold') {
+    ctx.save(); ctx.beginPath(); ctx.roundRect(90, y, 900, height, 28); ctx.clip();
+    const x = 90 + ((time * .3) % 1) * 1000;
+    const shine = ctx.createLinearGradient(x - 100, 0, x + 100, 0);
+    shine.addColorStop(0, '#ffffff00'); shine.addColorStop(.5, '#ffffff22'); shine.addColorStop(1, '#ffffff00');
+    ctx.fillStyle = shine; ctx.fillRect(x - 100, y, 200, height); ctx.restore();
+  }
+  if (settings.style === 'diya') {
+    ctx.fillStyle = '#ffc95a'; ctx.beginPath(); ctx.ellipse(540, y - 22, 30, 10, 0, 0, Math.PI); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(540, y - 43, 9, 19 + Math.sin(time * 5) * 3, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 12; i++) { ctx.globalAlpha = alpha * (.3 + .3 * Math.sin(time * 2 + i)); ctx.beginPath(); ctx.arc(130 + i * 74, y - 60 - Math.sin(time + i) * 25, 3, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.restore();
+}
+export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageElement[], logo: HTMLImageElement, settings: ReelSettings, time: number) {
+  ctx.clearRect(0, 0, REEL_WIDTH, REEL_HEIGHT);
+  ctx.fillStyle = '#111a2b'; ctx.fillRect(0, 0, REEL_WIDTH, REEL_HEIGHT);
+  const position = reelFramePosition(time, settings.duration, images.length);
+  const image = images[position.index];
+  const cover = Math.max(REEL_WIDTH / image.naturalWidth, REEL_HEIGHT / image.naturalHeight);
+  ctx.save(); ctx.filter = 'blur(24px) brightness(.45)';
+  ctx.drawImage(image, (REEL_WIDTH - image.naturalWidth * cover) / 2, (REEL_HEIGHT - image.naturalHeight * cover) / 2, image.naturalWidth * cover, image.naturalHeight * cover); ctx.restore();
+  const scale = Math.min(REEL_WIDTH / image.naturalWidth, 1250 / image.naturalHeight) * (1 + settings.motion / 100 * .12 * position.progress);
+  const width = image.naturalWidth * scale, height = image.naturalHeight * scale;
+  ctx.save(); ctx.globalAlpha = position.index === 0 ? 1 : Math.min(1, position.progress * (settings.duration / images.length) / .35);
+  ctx.drawImage(image, (REEL_WIDTH - width) / 2 + Math.sin(position.progress * Math.PI) * settings.motion / 100 * 12, (REEL_HEIGHT - height) / 2 - 70, width, height); ctx.restore();
+  // Preserve the uploaded official circular crest, including its true colours.
+  ctx.save(); ctx.beginPath(); ctx.arc(150, 170, 76, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(logo, 74, 94, 152, 152); ctx.restore();
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.font = 'bold 31px Arial';
+  ctx.fillText(SCHOOL_BRAND.name, 250, 160, 735); ctx.font = '23px Arial'; ctx.fillText('NURSERY AND PRIMARY SCHOOL', 250, 200, 735);
+  drawReelLabel(ctx, settings, time, settings.duration);
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.font = '26px Arial'; ctx.fillText('www.nethajividhyalayam.org', 540, 1670);
+}
+export async function recordPhotoReel(canvas: HTMLCanvasElement, draw: (time: number) => void, duration: number, signal: AbortSignal, progress: (percent: number) => void): Promise<Blob> {
+  if (!window.MediaRecorder || !canvas.captureStream) throw new Error('Video recording is unavailable in this browser. Try current Chrome or Edge.');
+  const mime = selectRecordingType(type => MediaRecorder.isTypeSupported(type));
+  if (!mime) throw new Error('This browser has no supported video recorder. Try current Chrome or Edge.');
+  if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+  draw(0);
+  const stream = canvas.captureStream(30);
+  return new Promise((resolve, reject) => {
+    let recorder: MediaRecorder;
+    try { recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 }); }
+    catch (error) { stream.getTracks().forEach(t => t.stop()); reject(error); return; }
+    const chunks: Blob[] = []; let frame = 0; let failure: unknown;
+    const cleanup = () => { cancelAnimationFrame(frame); stream.getTracks().forEach(t => t.stop()); signal.removeEventListener('abort', abort); };
+    const stop = () => { if (recorder.state !== 'inactive') recorder.stop(); };
+    const abort = () => { failure = new DOMException('Cancelled', 'AbortError'); stop(); };
+    recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    recorder.onerror = () => { failure = new Error('Video recording failed. Try again in Chrome or Edge.'); stop(); };
+    recorder.onstop = () => {
+      cleanup();
+      if (failure) { reject(failure); return; }
+      const blob = new Blob(chunks, { type: recorder.mimeType || mime });
+      if (!blob.size) reject(new Error('The recording was empty. Keep this tab visible and try again.')); else resolve(blob);
+    };
+    signal.addEventListener('abort', abort, { once: true });
+    recorder.start(250); const start = performance.now();
+    const tick = (now: number) => {
+      if (signal.aborted) return;
+      const time = Math.min(duration, (now - start) / 1000);
+      try { draw(time); } catch (error) { failure = error; stop(); return; }
+      progress(Math.round(time / duration * 100));
+      if (time >= duration) stop(); else frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  });
+}

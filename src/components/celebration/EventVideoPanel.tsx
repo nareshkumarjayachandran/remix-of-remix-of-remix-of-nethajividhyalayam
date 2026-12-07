@@ -7,10 +7,12 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import BrandedVideoPlayer from './BrandedVideoPlayer';
 import VideoPublishPanel from './VideoPublishPanel';
+import PhotoReelCreator from './PhotoReelCreator';
+import { REEL_LABELS, type ReelLabelStyle } from '@/lib/reelComposer';
 
 type SelectedReel = { url: string; name: string; size: number; duration: number; file: File };
 
-export default function EventVideoPanel({ active }: { active: boolean }) {
+export default function EventVideoPanel({ active, studioPhoto }: { active: boolean; studioPhoto?: string }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const selectionVersion = useRef(0);
   const pendingUrl = useRef<string | null>(null);
@@ -21,6 +23,8 @@ export default function EventVideoPanel({ active }: { active: boolean }) {
   const [date, setDate] = useState('');
   const [alreadyBranded, setAlreadyBranded] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const [labelStyle, setLabelStyle] = useState<ReelLabelStyle>('gold');
 
   useEffect(() => () => { if (reel) URL.revokeObjectURL(reel.url); }, [reel]);
   useEffect(() => () => {
@@ -64,24 +68,36 @@ export default function EventVideoPanel({ active }: { active: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif text-xl font-bold text-primary">Event Video Reel</h2>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => inputRef.current?.click()} disabled={checking || publishing}>
+          <Button onClick={() => inputRef.current?.click()} disabled={checking || publishing || composing}>
             {checking ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
             {checking ? 'Checking Video…' : reel ? 'Replace MP4 Video' : 'Upload MP4 Video'}
           </Button>
-          {reel && <Button variant="outline" aria-label="Remove video" title="Remove video" disabled={publishing} onClick={() => { setReel(null); setError(''); }}><Trash2 className="w-4 h-4" /></Button>}
+          {reel && <Button variant="outline" aria-label="Remove video" title="Remove video" disabled={publishing || composing} onClick={() => { setReel(null); setError(''); }}><Trash2 className="w-4 h-4" /></Button>}
         </div>
       </div>
       <input ref={inputRef} type="file" accept="video/mp4,.mp4" aria-label="Choose MP4 video" className="hidden" onChange={(event) => void selectVideo(event)} />
       <p className="text-sm text-muted-foreground">MP4 · Up to 90 seconds · Maximum 50 MB</p>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <fieldset disabled={publishing} className="grid sm:grid-cols-2 gap-4">
+      <fieldset disabled={publishing || composing} className="grid sm:grid-cols-2 gap-4">
         <div className="space-y-2"><Label htmlFor="reel-title">Event Title</Label><Input id="reel-title" maxLength={160} value={title} onChange={event => setTitle(event.target.value)} /></div>
         <div className="space-y-2"><Label htmlFor="reel-date">Event Date</Label><Input id="reel-date" type="date" value={date} onChange={event => setDate(event.target.value)} /></div>
         <Label className="flex items-center gap-2 sm:col-span-2"><Checkbox checked={alreadyBranded} onCheckedChange={value => setAlreadyBranded(value === true)} />MP4 already includes the school logo and title</Label>
       </fieldset>
+      <fieldset disabled={publishing || composing} className="space-y-2">
+        <legend className="text-sm font-medium mb-2">Animated Occasion Label</legend>
+        <div className="flex flex-wrap gap-2">{REEL_LABELS.map(style => <Button key={style.id} size="sm" variant={labelStyle === style.id ? 'default' : 'outline'} aria-pressed={labelStyle === style.id} onClick={() => setLabelStyle(style.id)}>{style.name}</Button>)}</div>
+        <p className="text-xs text-muted-foreground">For uploaded MP4s, these animated styles are preview-only. Photo reels below bake your chosen style into the video.</p>
+      </fieldset>
+      <PhotoReelCreator title={title} date={date} style={labelStyle} active={active} disabled={publishing || checking} onBusyChange={setComposing} studioPhoto={studioPhoto} onUse={(file, duration) => {
+        const invalid = validateReelFile(file) || validateReelDuration(duration);
+        if (invalid) { setError(invalid); return; }
+        selectionVersion.current++; if (pendingUrl.current) URL.revokeObjectURL(pendingUrl.current); pendingUrl.current = null;
+        setChecking(false); setError(''); setAlreadyBranded(true);
+        setReel({ url: URL.createObjectURL(file), name: file.name, size: file.size, duration, file });
+      }} />
       {reel ? (
         <div className="space-y-3">
-          <BrandedVideoPlayer key={reel.url} src={reel.url} title={title} date={date} branding={!alreadyBranded} active={active} onError={() => setError('This video cannot play here. Try an MP4 with H.264 video and AAC audio.')} />
+          <BrandedVideoPlayer key={reel.url} src={reel.url} title={title} date={date} branding={!alreadyBranded} labelStyle={labelStyle} active={active} onError={() => setError('This video cannot play here. Try an MP4 with H.264 video and AAC audio.')} />
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="font-medium break-all">{reel.name}</span>
             <span className="text-muted-foreground">{reel.duration.toFixed(1)} seconds · {(reel.size / (1024 * 1024)).toFixed(1)} MB</span>
@@ -89,7 +105,7 @@ export default function EventVideoPanel({ active }: { active: boolean }) {
         </div>
       ) : <div className="min-h-64 flex items-center justify-center border border-dashed border-border rounded-lg bg-muted/30 text-muted-foreground"><Film className="w-12 h-12" aria-hidden="true" /></div>}
       {!alreadyBranded && <p className="text-xs text-muted-foreground">Animated title and school logo appear in the website player, not in the original MP4 download.</p>}
-      <VideoPublishPanel file={reel?.file ?? null} duration={reel?.duration ?? 0} title={title} date={date} alreadyBranded={alreadyBranded} onBusyChange={setPublishing} />
+      <VideoPublishPanel file={composing ? null : reel?.file ?? null} duration={reel?.duration ?? 0} title={title} date={date} alreadyBranded={alreadyBranded} onBusyChange={setPublishing} />
     </div>
   );
 }

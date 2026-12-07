@@ -468,7 +468,7 @@ const CelebrationStudio = () => {
               <TabsTrigger value="video">Event Video Reel</TabsTrigger>
             </TabsList>
             <TabsContent value="video" forceMount className="data-[state=inactive]:hidden">
-              <EventVideoPanel active={mediaTab === 'video'} />
+              <EventVideoPanel active={mediaTab === 'video'} studioPhoto={draft.backgroundImageUrl} />
             </TabsContent>
             <TabsContent value="photo" forceMount className="space-y-8 data-[state=inactive]:hidden">
           <DailyOccasionPicker onPick={pickDailyDraft} onYearChange={changePresetYear} selectedYear={presetYear} />

@@ -30,3 +30,5 @@
 - Keep artwork modes explicit; open/reset with the person's chosen default (Classic Graphic Banner fallback), retain photos in graphic mode, and auto-generate AI artwork once per AI-mode entry only when Generate AI Photo is the saved default and Daily 9 AM Auto-Broadcast is ON; manual generation stays available, and editing or failed-response rerenders never replay it.
 - Keep personal artwork defaults in `celebration_artwork_preferences` through `useArtworkPreference` with owner-only access; guests use a visit-only default so no browser persistence substitutes for Cloud.
 - Keep title splitting, sizing and wrapping in `src/lib/bannerTitle.ts` for both Studio canvas paths so clean dual-size titles share wrapping, scaling and one movable title box.
+
+- Keep photo-reel animation and MediaRecorder format selection in `src/lib/reelComposer.ts`, sharing label drawing with previews; accept only actual MP4 output in existing staff publishing so WebM is never mislabeled and baked branding stays distinct from player overlays.
