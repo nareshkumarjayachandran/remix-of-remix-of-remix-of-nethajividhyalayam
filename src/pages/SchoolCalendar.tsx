@@ -249,31 +249,23 @@ const SchoolCalendar = () => {
           <span className="text-xs text-muted-foreground">Chennai · IST</span>
         </div>
       </div>
-      {/* Tab Switcher — dual-accent segmented bar */}
-      <div className="bg-gradient-to-r from-orange-50 via-background to-indigo-50 border-b">
-        <div className="container-custom py-4 flex justify-center">
-          <div role="tablist" aria-label="Calendar views" className="grid grid-cols-2 gap-1.5 w-full max-w-2xl p-1.5 rounded-2xl bg-white/80 shadow-lg ring-1 ring-black/5 backdrop-blur">
-            {([
-              { id: "school", label: "School Calendar", sub: "Events & holidays", icon: Calendar, badge: "Academic", active: "from-orange-500 via-rose-500 to-pink-500 shadow-rose-500/30", iconBg: "bg-orange-100 text-orange-600", badgeCls: "bg-orange-100 text-orange-700" },
-              { id: "panchangam", label: "தமிழ் பஞ்சாங்கம்", sub: "Panchangam", icon: Star, badge: "Live", active: "from-indigo-600 via-violet-600 to-purple-600 shadow-violet-500/30", iconBg: "bg-indigo-100 text-indigo-600", badgeCls: "bg-indigo-100 text-indigo-700" },
-            ] as const).map(tab => {
-              const on = activeTab === tab.id;
-              const Icon = tab.icon;
-              return (
-                <button key={tab.id} type="button" role="tab" aria-selected={on} onClick={() => setActiveTab(tab.id)}
-                  className={`relative flex items-center gap-2 sm:gap-3 rounded-xl px-2 sm:px-4 py-2.5 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? `bg-gradient-to-r ${tab.active} text-white shadow-lg scale-[1.02]` : "text-foreground hover:bg-muted/70"}`}>
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${on ? "bg-white/20 text-white ring-1 ring-white/40" : tab.iconBg}`}><Icon className="h-5 w-5" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold leading-tight">{tab.label}</span>
-                    <span className={`block text-xs ${on ? "text-white/80" : "text-muted-foreground"}`}>{tab.sub}</span>
-                  </span>
-                  <span className={`hidden sm:inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${on ? "bg-white/25 text-white" : tab.badgeCls}`}>
-                    {tab.id === "panchangam" && <span className={`h-1.5 w-1.5 rounded-full ${on ? "bg-white" : "bg-indigo-500"} animate-pulse`} />}{tab.badge}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+      {/* Tab Switcher */}
+      <div className="bg-muted border-b">
+        <div className="container-custom flex gap-1 py-2">
+          <Button variant="ghost"
+            onClick={() => setActiveTab("school")}
+            className={`h-auto whitespace-normal px-3 sm:px-6 py-3 rounded-t-lg font-semibold text-sm transition-colors ${activeTab === "school" ? "bg-background text-primary shadow" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            <Calendar className="inline-block w-4 h-4 mr-2" />
+            School Calendar
+          </Button>
+          <Button variant="ghost"
+            onClick={() => setActiveTab("panchangam")}
+            className={`h-auto whitespace-normal px-3 sm:px-6 py-3 rounded-t-lg font-semibold text-sm transition-colors ${activeTab === "panchangam" ? "bg-background text-primary shadow" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            <Star className="inline-block w-4 h-4 mr-2" />
+            தமிழ் பஞ்சாங்கம் (Panchangam)
+          </Button>
         </div>
       </div>
 
@@ -333,16 +325,11 @@ const SchoolCalendar = () => {
 
             {/* Today's Panchangam Card */}
             <div className="bg-card rounded-2xl shadow-lg border overflow-hidden">
-              <div className="relative bg-gradient-to-r from-orange-500 via-rose-500 to-indigo-600 text-white px-6 py-4 flex flex-wrap items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 ring-1 ring-white/40 shadow-inner"><Sun className="w-6 h-6" /></span>
-                <div className="flex-1 min-w-0">
+              <div className="bg-primary text-primary-foreground px-6 py-4 flex items-center gap-3">
+                <Sun className="w-6 h-6" />
+                <div>
                   <h2 className="font-serif text-xl font-bold">இன்றைய பஞ்சாங்கம் — Today's Panchangam</h2>
-                  <p className="text-sm text-white/85">{today.date}</p>
-                </div>
-                <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                  <span className="rounded-full bg-white/25 px-2.5 py-1">📍 Chennai</span>
-                  <span className="rounded-full bg-white/25 px-2.5 py-1">🕒 IST</span>
-                  <span className="rounded-full bg-amber-300 text-amber-950 px-2.5 py-1">{today.paksham}</span>
+                  <p className="text-sm opacity-80">{today.date} · Chennai · IST</p>
                 </div>
               </div>
               <div className="p-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
