@@ -1,4 +1,4 @@
-import { layoutBannerTitle, wrapText } from "./bannerTitle";
+import { layoutBannerTitle, parseEditorialTitle, wrapText } from "./bannerTitle";
 import { DATE_BADGE_COLORS, parseBadgeDate } from "../../supabase/functions/_shared/dateBadge";
 import { ensureBannerFontLoaded } from "./bannerFonts";
 import {
@@ -46,6 +46,7 @@ export type BannerCanvasDraft = Pick<
   CelebrationDraft,
   | "themeId"
   | "customTheme"
+  | "posterLayout"
   | "title"
   | "subtitle"
   | "greeting"
@@ -549,6 +550,12 @@ export async function renderCelebrationBanner(
   ctx.shadowColor = "transparent";
   ctx.clearRect(0, 0, width, height);
   const boxes: BannerSegmentBox[] = [];
+
+  if (draft.posterLayout === "editorial") {
+    renderEditorialPosterLayout(ctx, bgPhoto, emblem, draft, theme, width, height, isStory, isLandscape, boxes);
+    drawDateBadge(ctx, draft, width, height, boxes);
+    return boxes;
+  }
 
   if (bgPhoto) {
     renderPhotoPosterLayout(ctx, bgPhoto, emblem, draft, theme, isCustom3D, width, height, isStory, isLandscape, boxes);
@@ -1242,6 +1249,308 @@ function renderPhotoPosterLayout(
   }
 
   // Draw user-added decorative lines on top of photo posters too
+  drawDecorativeLines(ctx, resolveBannerLines(draft), theme, width, height, boxes);
+}
+
+function measureTrackedText(ctx: CanvasRenderingContext2D, text: string, tracking: number): number {
+  const chars = Array.from(text);
+  if (chars.length === 0) return 0;
+  let total = 0;
+  for (let i = 0; i < chars.length; i++) {
+    total += ctx.measureText(chars[i]!).width;
+    if (i < chars.length - 1) total += tracking;
+  }
+  return total;
+}
+
+function drawTrackedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  tracking: number,
+  align: "left" | "center" | "right" = "left",
+): number {
+  const chars = Array.from(text);
+  if (chars.length === 0) return 0;
+  const totalW = measureTrackedText(ctx, text, tracking);
+  let curX = align === "center" ? x - totalW / 2 : align === "right" ? x - totalW : x;
+  ctx.save();
+  ctx.textAlign = "left";
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i]!;
+    ctx.fillText(ch, curX, y);
+    curX += ctx.measureText(ch).width + (i < chars.length - 1 ? tracking : 0);
+  }
+  ctx.restore();
+  return totalW;
+}
+
+function renderEditorialPosterLayout(
+  ctx: CanvasRenderingContext2D,
+  bgPhoto: HTMLImageElement | null,
+  emblem: HTMLImageElement | null,
+  draft: BannerCanvasDraft,
+  theme: CelebrationTheme,
+  width: number,
+  height: number,
+  isStory: boolean,
+  isLandscape: boolean,
+  boxes: BannerSegmentBox[],
+) {
+  const centerX = width / 2;
+  const hidden = draft.hiddenSegments ?? {};
+  const font = resolveBannerFont(draft.fontFamily);
+  const titleFontPrefix = font.titleStyle === "italic" ? "italic " : "";
+  const logoScale = clampLogoScale(draft.logoScale);
+  const titleScale = clampTextScale(draft.titleScale);
+  const occasionScale = clampTextScale(draft.occasionScale);
+  const subtitleScale = clampTextScale(draft.subtitleScale);
+  const eventMetaScale = clampTextScale(draft.eventMetaScale);
+  const footerScale = clampTextScale(draft.footerScale);
+
+  const logoShift = computeSegmentShift(draft.segmentOffsets?.logo, width, height);
+  const titleShift = computeSegmentShift(draft.segmentOffsets?.title, width, height);
+  const occasionShift = computeSegmentShift(draft.segmentOffsets?.titleOccasion, width, height);
+  const subtitleShift = computeSegmentShift(draft.segmentOffsets?.subtitle, width, height);
+  const metaShift = computeSegmentShift(draft.segmentOffsets?.eventMeta, width, height);
+  const footerShift = computeSegmentShift(draft.segmentOffsets?.footer, width, height);
+
+  // Base deep midnight navy backdrop
+  const baseGrad = ctx.createLinearGradient(0, 0, 0, height);
+  baseGrad.addColorStop(0, "#050a2c");
+  baseGrad.addColorStop(0.55, "#0b1742");
+  baseGrad.addColorStop(1, "#132356");
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Full-bleed photo behind the editorial gradient
+  if (bgPhoto) {
+    drawImageCover(
+      ctx,
+      bgPhoto,
+      0,
+      0,
+      width,
+      height,
+      draft.photoZoom ?? 1,
+      draft.photoOffsetX ?? 0,
+      draft.photoOffsetY ?? 0,
+    );
+
+    // Smooth top atmospheric midnight vignette fading cleanly before the subjects below
+    const topFade = ctx.createLinearGradient(0, 0, 0, height * (isStory ? 0.56 : 0.64));
+    topFade.addColorStop(0, "rgba(5, 10, 44, 0.98)");
+    topFade.addColorStop(0.36, "rgba(6, 12, 48, 0.92)");
+    topFade.addColorStop(0.68, "rgba(8, 15, 52, 0.54)");
+    topFade.addColorStop(0.88, "rgba(8, 15, 52, 0.14)");
+    topFade.addColorStop(1, "rgba(8, 15, 52, 0)");
+    ctx.fillStyle = topFade;
+    ctx.fillRect(0, 0, width, height * (isStory ? 0.58 : 0.66));
+  }
+
+  // Top-left circular school crest
+  const emblemSize = Math.round((isStory ? 124 : isLandscape ? 92 : 104) * logoScale);
+  const emblemPad = isLandscape ? 28 : 34;
+  const emblemCenterX = emblemPad + emblemSize / 2 + logoShift.dx;
+  const emblemY = emblemPad + logoShift.dy;
+  if (emblem && !hidden.logo) {
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(emblemCenterX, emblemY + emblemSize / 2, emblemSize / 2 + 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+    ctx.beginPath();
+    ctx.arc(emblemCenterX, emblemY + emblemSize / 2, emblemSize / 2, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(emblem, emblemCenterX - emblemSize / 2, emblemY, emblemSize, emblemSize);
+    ctx.restore();
+    boxes.push({
+      id: "logo",
+      x: emblemCenterX - emblemSize / 2 - 10,
+      y: emblemY - 10,
+      w: emblemSize + 20,
+      h: emblemSize + 20,
+    });
+  }
+
+  // 4-tier Editorial Title Block: Prefix -> Giant Serif Hero -> Right-aligned Suffix -> Tracked Tagline
+  const parts = parseEditorialTitle(draft.title || "International Yoga Day");
+  const heroStack = draft.fontFamily && draft.fontFamily !== "classic"
+    ? font.titleStack
+    : '"Playfair Display", Georgia, "Times New Roman", serif';
+  const maxHeroWidth = width - (isLandscape ? 220 : 148);
+  const idealHeroSize = Math.round((isStory ? 236 : isLandscape ? 176 : 214) * titleScale);
+  let heroFontSize = idealHeroSize;
+  ctx.font = `${titleFontPrefix}800 ${heroFontSize}px ${heroStack}`;
+  const measuredHero = ctx.measureText(parts.hero).width;
+  if (measuredHero > maxHeroWidth && measuredHero > 0) {
+    heroFontSize = Math.max(54, Math.floor(heroFontSize * (maxHeroWidth / measuredHero)));
+  }
+  ctx.font = `${titleFontPrefix}800 ${heroFontSize}px ${heroStack}`;
+  const heroW = Math.min(maxHeroWidth, ctx.measureText(parts.hero).width);
+  const heroCenterX = centerX + titleShift.dx;
+  const heroLeftX = heroCenterX - heroW / 2;
+  const heroRightX = heroCenterX + heroW / 2;
+  const heroBaselineY = Math.round((isStory ? 430 : isLandscape ? 290 : 352) + titleShift.dy);
+
+  const prefixFontSize = Math.max(18, Math.round((isStory ? 34 : isLandscape ? 26 : 30) * titleScale));
+  const prefixY = heroBaselineY - Math.round(heroFontSize * 0.86);
+
+  if (!hidden.title) {
+    // Tier 1: Prefix (e.g. INTERNATIONAL)
+    if (parts.prefix) {
+      ctx.save();
+      ctx.font = `600 ${prefixFontSize}px "Montserrat", "Poppins", system-ui, sans-serif`;
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+      ctx.shadowBlur = 10;
+      drawTrackedText(ctx, parts.prefix, heroLeftX + 4, prefixY, Math.round(prefixFontSize * 0.34), "left");
+      ctx.restore();
+    }
+
+    // Tier 2: Giant Champagne-Gold Serif Hero (e.g. YOGA)
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = `${titleFontPrefix}800 ${heroFontSize}px ${heroStack}`;
+    ctx.fillStyle = draft.titleColor?.trim() || "#FDF1A9";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.62)";
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 6;
+    ctx.fillText(parts.hero, heroCenterX, heroBaselineY, maxHeroWidth);
+    ctx.restore();
+
+    const titleTopY = parts.prefix ? prefixY - prefixFontSize : heroBaselineY - heroFontSize;
+    boxes.push({
+      id: "title",
+      x: heroLeftX - 18,
+      y: titleTopY - 8,
+      w: heroW + 36,
+      h: heroBaselineY - titleTopY + 24,
+    });
+  }
+
+  // Tier 3: Right-aligned Suffix (e.g. DAY)
+  let afterHeroY = heroBaselineY + Math.round(heroFontSize * 0.24);
+  if (parts.suffix && !hidden.title && !hidden.titleOccasion) {
+    const suffixFontSize = Math.max(20, Math.round((isStory ? 44 : isLandscape ? 32 : 38) * occasionScale));
+    const suffixX = heroRightX + occasionShift.dx;
+    const suffixY = heroBaselineY + Math.round(suffixFontSize * 1.18) + occasionShift.dy;
+    const suffixTracking = Math.round(suffixFontSize * 0.28);
+    ctx.save();
+    ctx.font = `700 ${suffixFontSize}px "Montserrat", "Poppins", system-ui, sans-serif`;
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+    ctx.shadowBlur = 10;
+    const suffixW = drawTrackedText(ctx, parts.suffix, suffixX, suffixY, suffixTracking, "right");
+    ctx.restore();
+    boxes.push({
+      id: "titleOccasion",
+      x: suffixX - suffixW - 14,
+      y: suffixY - suffixFontSize - 6,
+      w: suffixW + 28,
+      h: suffixFontSize + 18,
+    });
+    afterHeroY = suffixY + Math.round(suffixFontSize * 0.95);
+  }
+
+  // Tier 4: Tracked White Tagline (e.g. BREATHE . BALANCE . BLOOM)
+  const rawSubtitle = draft.subtitle.trim();
+  if (rawSubtitle && !hidden.subtitle) {
+    const tagline = rawSubtitle.toUpperCase();
+    let subFont = Math.round((isStory ? 26 : isLandscape ? 20 : 22) * subtitleScale);
+    let subTracking = Math.round(subFont * 0.34);
+    ctx.font = `600 ${subFont}px "Montserrat", "Poppins", system-ui, sans-serif`;
+    const maxTagW = width - 120;
+    const naturalW = measureTrackedText(ctx, tagline, subTracking);
+    if (naturalW > maxTagW && naturalW > 0) {
+      const ratio = maxTagW / naturalW;
+      subFont = Math.max(13, Math.floor(subFont * ratio));
+      subTracking = Math.max(2, Math.floor(subTracking * ratio));
+      ctx.font = `600 ${subFont}px "Montserrat", "Poppins", system-ui, sans-serif`;
+    }
+    const tagX = centerX + subtitleShift.dx;
+    const tagY = afterHeroY + subtitleShift.dy;
+    ctx.save();
+    ctx.fillStyle = draft.subtitleColor?.trim() || "#ffffff";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+    ctx.shadowBlur = 10;
+    const drawnW = drawTrackedText(ctx, tagline, tagX, tagY, subTracking, "center");
+    ctx.restore();
+    boxes.push({
+      id: "subtitle",
+      x: tagX - drawnW / 2 - 14,
+      y: tagY - subFont - 6,
+      w: drawnW + 28,
+      h: subFont + 18,
+    });
+  }
+
+  // Optional event schedule strip (only when explicitly enabled)
+  const metaParts = resolveBannerEventMeta(draft);
+  if (metaParts.length > 0 && !hidden.eventMeta) {
+    const metaText = metaParts.join("  •  ");
+    const metaFontSize = Math.round((isLandscape ? 18 : 19) * eventMetaScale);
+    const metaBoxH = Math.max(38, metaFontSize + 22);
+    const metaY = height - (hidden.footer ? 42 : 76) + metaShift.dy;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(5, 10, 44, 0.65)";
+    drawRoundedRect(ctx, 56 + metaShift.dx, metaY - metaBoxH * 0.58, width - 112, metaBoxH, 12);
+    ctx.fill();
+    ctx.fillStyle = "#FDF1A9";
+    ctx.font = `600 ${metaFontSize}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText(metaText, centerX + metaShift.dx, metaY + 4, width - 140);
+    ctx.restore();
+    boxes.push({
+      id: "eventMeta",
+      x: 50 + metaShift.dx,
+      y: metaY - metaBoxH * 0.58 - 6,
+      w: width - 100,
+      h: metaBoxH + 12,
+    });
+  }
+
+  // Subtle sleek bottom vignette contact strip (preserves photo subjects while keeping school contact)
+  if (!hidden.footer) {
+    const bottomScrim = ctx.createLinearGradient(0, height - 76, 0, height);
+    bottomScrim.addColorStop(0, "rgba(5, 10, 44, 0)");
+    bottomScrim.addColorStop(1, "rgba(5, 10, 44, 0.82)");
+    ctx.fillStyle = bottomScrim;
+    ctx.fillRect(0, height - 76, width, 76);
+
+    const contactFontSize = Math.round((isStory ? 19 : isLandscape ? 17 : 17) * footerScale);
+    const footerX = centerX + footerShift.dx;
+    const footerY = height - 22 + footerShift.dy;
+    const customContact = draft.footerContactText?.trim();
+    let contactW = 0;
+    if (customContact !== undefined) {
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `600 ${contactFontSize}px system-ui, -apple-system, sans-serif`;
+      contactW = customContact ? ctx.measureText(customContact).width : 0;
+      if (customContact) ctx.fillText(customContact, footerX, footerY, width - 80);
+      ctx.restore();
+    } else {
+      const rendered = draw3DContactStrip(ctx, footerX, footerY, width - 72, contactFontSize, "#ffffff");
+      contactW = rendered.width;
+    }
+    if (contactW > 0) {
+      const boxW = Math.min(width - 60, contactW + 40);
+      boxes.push({
+        id: "footer",
+        x: footerX - boxW / 2,
+        y: footerY - contactFontSize - 6,
+        w: boxW,
+        h: contactFontSize + 18,
+      });
+    }
+  }
+
   drawDecorativeLines(ctx, resolveBannerLines(draft), theme, width, height, boxes);
 }
 

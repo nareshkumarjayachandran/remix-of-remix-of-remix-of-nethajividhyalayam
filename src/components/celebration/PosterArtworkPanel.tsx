@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
-import type { BannerFormatId } from "@/lib/celebrationPresets";
+import type { BannerFormatId, PosterLayoutId } from "@/lib/celebrationPresets";
 
 interface LocalCampusPhoto {
   id: string;
@@ -29,6 +29,7 @@ interface PosterArtworkPanelProps {
   aiPrompt: string;
   backgroundImageUrl?: string;
   formatId: BannerFormatId;
+  posterLayout?: PosterLayoutId;
   onPromptChange: (value: string) => void;
   onImageChange: (dataUrl: string | undefined) => void;
 }
@@ -49,6 +50,7 @@ const PosterArtworkPanel = ({
   aiPrompt,
   backgroundImageUrl,
   formatId,
+  posterLayout = "classic",
   onPromptChange,
   onImageChange,
 }: PosterArtworkPanelProps) => {
@@ -106,7 +108,7 @@ const PosterArtworkPanel = ({
     setStatusMessage("Creating AI school poster artwork — this takes about 15–30 seconds...");
     try {
       const { data, error } = await supabase.functions.invoke("generate-celebration-poster", {
-        body: { prompt: cleanPrompt, formatId, title: title.trim() || undefined },
+        body: { prompt: cleanPrompt, formatId, title: title.trim() || undefined, posterLayout },
       });
 
       if (error) {

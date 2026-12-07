@@ -16,6 +16,7 @@ const requestSchema = z.object({
   prompt: z.string().trim().min(10, "Describe the poster scene in at least 10 characters.").max(900),
   formatId: z.enum(["square", "story", "landscape"]).default("square"),
   title: z.string().trim().max(100).optional(),
+  posterLayout: z.enum(["classic", "editorial"]).default("classic"),
 }).strict();
 
 const FORMAT_SIZE_MAP = {
@@ -30,13 +31,16 @@ const respond = (data: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 
-function buildSchoolPosterPrompt(userPrompt: string, title?: string): string {
+function buildSchoolPosterPrompt(userPrompt: string, title?: string, posterLayout: "classic" | "editorial" = "classic"): string {
   const subjectNote = title ? `Occasion theme: ${title}. ` : "";
+  const framingRule = posterLayout === "editorial"
+    ? "Editorial magazine poster composition: Frame the main subjects (students seated or mid-shot, or the honored subject) cleanly in the LOWER 54% of the frame with warm natural courtyard lighting. Keep the UPPER 44% of the frame open, uncluttered, and softly darker (deep twilight sky, shaded campus arches, or soft dark foliage vignette) with no faces or busy objects in the upper half so a large serif headline overlays cleanly."
+    : "Keep clean, uncluttered breathing room in the top 36% (softly darker atmospheric backdrop) and bottom 16% of the frame so school branding and headlines overlay cleanly without covering faces.";
   return [
     subjectNote + userPrompt.trim(),
     "Composition rules: High-resolution editorial school photography or dignified fine-art tribute suitable for an Indian nursery and primary school in Chennai.",
     "When students appear, show joyful Indian primary school children wearing crisp saffron-orange collared shirts and neat warm beige/khaki shorts or skirts.",
-    "Keep clean breathing room in the top 28% and bottom 18% of the frame for school branding overlays.",
+    framingRule,
     "Strictly NO text, NO letters, NO numbers, NO watermarks, NO logos, and NO borders inside the image.",
   ].join(" ");
 }
@@ -73,7 +77,7 @@ Deno.serve(async (req) => {
       return respond({ error: issue }, 400);
     }
 
-    const finalPrompt = buildSchoolPosterPrompt(parsed.data.prompt, parsed.data.title);
+    const finalPrompt = buildSchoolPosterPrompt(parsed.data.prompt, parsed.data.title, parsed.data.posterLayout);
     const size = FORMAT_SIZE_MAP[parsed.data.formatId];
 
     const result = await generateImage({

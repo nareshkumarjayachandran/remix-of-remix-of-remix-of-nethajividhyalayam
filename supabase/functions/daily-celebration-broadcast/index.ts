@@ -72,7 +72,7 @@ Deno.serve(async req=>{
  if(claimError||!claim)throw new Error('Could not claim today’s post');runId=claim.id;
  // One AI image and one post per India civil date; no fan-out or automatic replay.
  const draft=dailyPosterContent(date,occasions);
- const result=await generateImage({model:'openai/gpt-image-2.5-sunburst',prompt:`${draft.aiPrompt} Students wear saffron-orange collared shirts and beige/khaki shorts or skirts. High-resolution editorial photography or respectful fine art. Leave top 35% and bottom 22% clear for branding. Absolutely no text, letters, numbers, logos or watermarks.`,size:'1024x1024',quality:'medium',output_format:'jpeg',n:1});
+const result=await generateImage({model:'openai/gpt-image-2.5-sunburst',prompt:`${draft.aiPrompt} Students wear saffron-orange collared shirts and neat warm beige/khaki shorts or skirts. Editorial magazine poster photography: frame the primary subjects cleanly in the lower 54% of the frame with warm natural lighting, and keep the upper 44% open and softly darker (twilight sky, shaded campus arches, or soft dark foliage) with no faces in the top half so large editorial typography overlays cleanly. Absolutely no text, letters, numbers, logos or watermarks.`,size:'1024x1024',quality:'medium',output_format:'jpeg',n:1});
  const first=result.data?.[0];let base64=first?.b64_json;
  if(!base64&&first?.url){const image=await fetch(first.url);if(!image.ok)throw new Error('Could not download generated artwork');const bytes=new Uint8Array(await image.arrayBuffer());let binary='';for(const b of bytes)binary+=String.fromCharCode(b);base64=btoa(binary);}
  if(!base64)throw new Error('Artwork was refused or no image returned; automation paused');

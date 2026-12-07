@@ -67,3 +67,96 @@ export function layoutBannerTitle(
   return layout;
 }
 
+const EDITORIAL_PREFIXES = new Set([
+  "international",
+  "world",
+  "national",
+  "happy",
+  "annual",
+  "global",
+  "indian",
+  "tamil",
+  "grand",
+  "all",
+]);
+
+const EDITORIAL_SUFFIXES = new Set([
+  "day",
+  "jayanti",
+  "anniversary",
+  "week",
+  "month",
+  "festival",
+  "meet",
+  "celebration",
+  "ceremony",
+  "utsav",
+  "diwas",
+  "eve",
+]);
+
+export interface EditorialTitleParts {
+  prefix: string;
+  hero: string;
+  suffix: string;
+}
+
+export function parseEditorialTitle(title: string): EditorialTitleParts {
+  const clean = title.trim();
+  if (!clean) return { prefix: "", hero: "CELEBRATION", suffix: "" };
+
+  const explicit = splitBannerTitle(clean);
+  if (explicit.secondary) {
+    return {
+      prefix: "",
+      hero: explicit.primary.toUpperCase(),
+      suffix: explicit.secondary.toUpperCase(),
+    };
+  }
+
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length === 1) {
+    return { prefix: "", hero: words[0]!.toUpperCase(), suffix: "" };
+  }
+
+  const firstLower = words[0]!.toLowerCase();
+  const lastLower = words[words.length - 1]!.toLowerCase();
+
+  if (words.length === 2) {
+    if (EDITORIAL_PREFIXES.has(firstLower)) {
+      return { prefix: words[0]!.toUpperCase(), hero: words[1]!.toUpperCase(), suffix: "" };
+    }
+    if (EDITORIAL_SUFFIXES.has(lastLower)) {
+      return { prefix: "", hero: words[0]!.toUpperCase(), suffix: words[1]!.toUpperCase() };
+    }
+    return { prefix: "", hero: clean.toUpperCase(), suffix: "" };
+  }
+
+  const hasPrefix = EDITORIAL_PREFIXES.has(firstLower);
+  const hasSuffix = EDITORIAL_SUFFIXES.has(lastLower);
+
+  if (hasPrefix && hasSuffix) {
+    return {
+      prefix: words[0]!.toUpperCase(),
+      hero: words.slice(1, -1).join(" ").toUpperCase(),
+      suffix: words[words.length - 1]!.toUpperCase(),
+    };
+  }
+  if (hasPrefix) {
+    return {
+      prefix: words[0]!.toUpperCase(),
+      hero: words.slice(1).join(" ").toUpperCase(),
+      suffix: "",
+    };
+  }
+  if (hasSuffix) {
+    return {
+      prefix: "",
+      hero: words.slice(0, -1).join(" ").toUpperCase(),
+      suffix: words[words.length - 1]!.toUpperCase(),
+    };
+  }
+
+  return { prefix: "", hero: clean.toUpperCase(), suffix: "" };
+}
+

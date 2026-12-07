@@ -1,4 +1,4 @@
-import { splitBannerTitle, layoutBannerTitle } from "@/lib/bannerTitle";
+import { splitBannerTitle, layoutBannerTitle, parseEditorialTitle } from "@/lib/bannerTitle";
 import { describe, expect, it } from "vitest";
 import {
   clampLogoScale,
@@ -40,6 +40,34 @@ describe("Celebration banner framing & text scaling", () => {
       { text: "Dr. B. R. Ambedkar", fontSize: 100, part: "primary" },
       { text: "Death Anniversary", fontSize: 75, part: "secondary" },
     ]);
+  });
+
+  it("parses editorial poster titles into prefix, hero, and suffix tiers", () => {
+    expect(parseEditorialTitle("International Yoga Day")).toEqual({
+      prefix: "INTERNATIONAL",
+      hero: "YOGA",
+      suffix: "DAY",
+    });
+    expect(parseEditorialTitle("World Environment Day")).toEqual({
+      prefix: "WORLD",
+      hero: "ENVIRONMENT",
+      suffix: "DAY",
+    });
+    expect(parseEditorialTitle("Happy Pongal")).toEqual({
+      prefix: "HAPPY",
+      hero: "PONGAL",
+      suffix: "",
+    });
+    expect(parseEditorialTitle("Dr. B. R. Ambedkar — Death Anniversary")).toEqual({
+      prefix: "",
+      hero: "DR. B. R. AMBEDKAR",
+      suffix: "DEATH ANNIVERSARY",
+    });
+    expect(parseEditorialTitle("Diwali")).toEqual({
+      prefix: "",
+      hero: "DIWALI",
+      suffix: "",
+    });
   });
 
   it("centers a landscape photo at 100% zoom and shifts it on vertical and horizontal offsets", () => {

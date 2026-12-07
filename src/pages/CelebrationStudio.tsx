@@ -154,6 +154,7 @@ const CelebrationStudio = () => {
     applyDraft(() => ({
       ...baseline,
       showEventDetails: false,
+      posterLayout: "classic",
       artworkMode: artworkPreference.defaultMode,
       showDateBadge: true,
       dateBadgeScale: 1,
@@ -563,6 +564,7 @@ const CelebrationStudio = () => {
               <PosterArtworkPanel
                 title={draft.title}
                 artworkMode={draft.artworkMode ?? "graphic"}
+                posterLayout={draft.posterLayout ?? "classic"}
                 onArtworkModeChange={(mode) => { modeTouchedRef.current = true; updateField("artworkMode", mode); }}
                 defaultArtworkMode={artworkPreference.defaultMode}
                 defaultReady={artworkPreference.ready}
@@ -592,6 +594,35 @@ const CelebrationStudio = () => {
                   )
                 }
               />
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/30 px-3 py-2">
+                <span className="text-xs font-semibold text-foreground">Poster Layout</span>
+                <div className="flex items-center gap-1.5">
+                  {(
+                    [
+                      { id: "classic", label: "Classic Banner" },
+                      { id: "editorial", label: "Editorial Magazine" },
+                    ] as const
+                  ).map((opt) => {
+                    const active = (draft.posterLayout ?? "classic") === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => updateField("posterLayout", opt.id)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                          active
+                            ? "bg-primary text-primary-foreground shadow-sm"
+                            : "bg-background text-muted-foreground hover:text-foreground border border-border"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               <BannerStyleControls
                 hasPhoto={draft.artworkMode !== "graphic" && Boolean(draft.backgroundImageUrl)}

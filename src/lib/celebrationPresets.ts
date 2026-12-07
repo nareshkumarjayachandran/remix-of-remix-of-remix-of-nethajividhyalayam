@@ -91,11 +91,13 @@ export interface SegmentOffset {
 
 export type BannerSegmentOffsets = Partial<Record<BannerSegmentId, SegmentOffset>>;
 export type HiddenBannerSegments = Partial<Record<BannerSegmentId, boolean>>;
+export type PosterLayoutId = "classic" | "editorial";
 
 export interface CelebrationDraft {
   presetId: string;
   themeId: string;
   customTheme?: CustomBannerTheme;
+  posterLayout?: PosterLayoutId;
   title: string;
   subtitle: string;
   greeting: string;
