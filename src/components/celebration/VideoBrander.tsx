@@ -5,6 +5,9 @@ import { SCHOOL_BRAND } from '@/lib/celebrationPresets';
 import { brandedVideoSize, drawReelBranding, fitMediaRect, loadReelImage, recordPhotoReel, type ReelLabelStyle } from '@/lib/reelComposer';
 import { readReelDuration, validateReelFile } from '@/lib/celebrationVideo';
 
+/** Branded social videos are capped to this length; longer uploads keep only their opening seconds. */
+export const MAX_BRANDED_SECONDS = 77;
+
 type Props = { source: { url: string; duration: number }; title: string; date: string; style: ReelLabelStyle; disabled: boolean; onBusyChange: (busy: boolean) => void; onBranded: (file: File, duration: number) => void };
 
 /** Burns the school crest, animated title and contacts into an uploaded video, keeping its sound and natural proportions. */
@@ -43,14 +46,14 @@ export default function VideoBrander({ source, title, date, style, disabled, onB
       if (audio.state === 'suspended') await abortable(audio.resume(), signal).catch(cause => { if (signal.aborted) throw cause; });
       const output = audio.createMediaStreamDestination();
       audio.createMediaElementSource(video).connect(output); // recorded only, not played aloud
-      const duration = source.duration;
+      const duration = Math.min(source.duration, MAX_BRANDED_SECONDS);
       const settings = { title, date, style };
       await abortable(video.play(), signal);
       await waitForPlayback(video, signal);
       // Progress follows the real video position only; a stalled video stops the recording with a clear message.
       let lastTime = video.currentTime; let lastMove = performance.now();
       const clock = () => {
-        if (video.ended) return duration;
+        if (video.ended || video.currentTime >= duration) { if (!video.paused) video.pause(); return duration; }
         const now = performance.now();
         if (video.currentTime !== lastTime) { lastTime = video.currentTime; lastMove = now; }
         else if (!video.paused && now - lastMove > 8000) throw new Error(`The video stopped playing at ${Math.round(video.currentTime)} s. Keep this tab visible and try again.`);
@@ -84,7 +87,7 @@ export default function VideoBrander({ source, title, date, style, disabled, onB
 
   return <section aria-label="Bake branding into video" className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-2">
     <p className="text-sm font-medium">Make it ready for Facebook, Instagram and YouTube</p>
-    <p className="text-xs text-muted-foreground">Stamps the school logo, animated title and contacts into every frame, with the original sound. Takes as long as the video plays ({source.duration.toFixed(0)} s). Keep this tab visible. No AI credits used.</p>
+    <p className="text-xs text-muted-foreground">Stamps the school logo, animated title and contacts into every frame, with the original sound. Takes as long as the video plays ({Math.min(source.duration, MAX_BRANDED_SECONDS).toFixed(0)} s).{source.duration > MAX_BRANDED_SECONDS ? ` Videos longer than ${MAX_BRANDED_SECONDS} s are cut to the first ${MAX_BRANDED_SECONDS} s.` : ''} Keep this tab visible. No AI credits used.</p>
     <div className="flex flex-wrap gap-2">
       <Button size="sm" disabled={disabled || busy || !title.trim()} onClick={() => void bake()}>{busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Stamp className="h-4 w-4 mr-2" />}{busy ? (progress ? `Branding… ${progress}%` : 'Preparing video…') : 'Bake Logo & Title into MP4'}</Button>
       {busy && <Button size="sm" variant="outline" onClick={cancel}><Square className="h-3 w-3 mr-2" />Cancel</Button>}
