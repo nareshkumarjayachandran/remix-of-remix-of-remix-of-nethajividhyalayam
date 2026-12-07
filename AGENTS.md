@@ -36,3 +36,4 @@
 - Reuse the poster contact-strip drawing for video overlays and baked photo reels without a contact background panel, so official contact icons and details remain aligned without changing poster layouts.
 
 - Fetch latest homepage poster and video independently in `fetchLatestHomeCelebrations` and render via the existing published media viewers, so newer posts of one type never suppress the other.
+- Use `useStaffPublishingAccess` in poster and video publishing panels; wait for the current user's protected role lookup before showing denial or enabling publishing, so login transitions cannot flash false warnings or reuse another user's access.

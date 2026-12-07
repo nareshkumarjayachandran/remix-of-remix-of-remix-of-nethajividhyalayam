@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { User } from "@supabase/supabase-js";
+import { useStaffPublishingAccess } from "@/hooks/useStaffPublishingAccess";
 import { Eye, EyeOff, Globe, Facebook, Instagram, Loader2, Lock, LogOut, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -25,9 +25,7 @@ interface StaffPublishPanelProps {
 }
 
 const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [role, setRole] = useState<string | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const { user, isStaff, checking: authLoading, error: accessError } = useStaffPublishingAccess();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [signingIn, setSigningIn] = useState(false);
@@ -49,16 +47,6 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
   const [facebookFallback, setFacebookFallback] = useState<{ caption: string; shareUrl: string } | null>(null);
   const platforms: SocialPlatform[] = [...(facebook ? ["facebook" as const] : []), ...(instagram ? ["instagram" as const] : [])];
 
-  const isStaff = role === "admin" || role === "staff";
-
-  const loadRole = useCallback(async (userId: string) => {
-    const { data } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId);
-    setRole(data?.some(r => r.role === "admin") ? "admin" : data?.some(r => r.role === "staff") ? "staff" : null);
-  }, []);
-
   const loadPosts = useCallback(async () => {
     setLoadingPosts(true);
     try {
@@ -70,35 +58,6 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
       setLoadingPosts(false);
     }
   }, []);
-
-  useEffect(() => {
-    let mounted = true;
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (!mounted) return;
-      const u = session?.user ?? null;
-      setUser(u);
-      if (u) {
-        void loadRole(u.id);
-      } else {
-        setRole(null);
-        setPosts([]);
-      }
-    });
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      const u = data.session?.user ?? null;
-      setUser(u);
-      if (u) {
-        void loadRole(u.id).finally(() => setAuthLoading(false));
-      } else {
-        setAuthLoading(false);
-      }
-    });
-    return () => {
-      mounted = false;
-      sub.subscription.unsubscribe();
-    };
-  }, [loadRole]);
 
   useEffect(() => {
     if (isStaff) {
@@ -279,6 +238,8 @@ const StaffPublishPanel = ({ draft }: StaffPublishPanelProps) => {
             Staff Sign In
           </Button>
         </form>
+      ) : accessError ? (
+        <p className="text-sm text-muted-foreground">Could not check staff access. Please refresh and try again.</p>
       ) : !isStaff ? (
         <p className="text-sm text-destructive bg-destructive/10 rounded-lg p-3">
           Your account does not have school staff or admin permission to publish on the website.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, Eye, EyeOff, Facebook, Globe, Instagram, Loader2, Lock, RefreshCw, Trash2, Youtube } from 'lucide-react';
+import { useStaffPublishingAccess } from '@/hooks/useStaffPublishingAccess';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,9 +15,8 @@ import { buildFacebookShareUrl, celebrationShareUrl } from '@/lib/celebrationSoc
 type Props = { file: File | null; duration: number; title: string; date: string; alreadyBranded: boolean; onBusyChange: (busy: boolean) => void };
 
 export default function VideoPublishPanel({ file, duration, title, date, alreadyBranded, onBusyChange }: Props) {
-  const [staff, setStaff] = useState(false);
-  const [signedIn, setSignedIn] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const { user, isStaff: staff, checking, error: accessError } = useStaffPublishingAccess();
+  const signedIn = Boolean(user);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [captionEn, setCaptionEn] = useState('');
@@ -45,23 +45,6 @@ export default function VideoPublishPanel({ file, duration, title, date, already
     ]);
     if (metaError || ytError) throw metaError ?? ytError;
     setDeliveries(metaRows ?? []); setYoutubeUploads(ytRows ?? []);
-  }, []);
-
-  useEffect(() => {
-    let mounted = true;
-    let version = 0;
-    const loadStaff = async (userId?: string) => {
-      const next = ++version;
-      if (mounted) { setChecking(true); setStaff(false); setSignedIn(Boolean(userId)); }
-      if (userId) {
-        const { data } = await supabase.from('user_roles').select('role').eq('user_id', userId);
-        if (mounted && next === version) setStaff(Boolean(data?.some(r => r.role === 'staff' || r.role === 'admin')));
-      }
-      if (mounted && next === version) setChecking(false);
-    };
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => { queueMicrotask(() => { if (mounted) void loadStaff(session?.user.id); }); });
-    void supabase.auth.getSession().then(({ data }) => { if (mounted) void loadStaff(data.session?.user.id); });
-    return () => { mounted = false; subscription.subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
@@ -116,6 +99,7 @@ export default function VideoPublishPanel({ file, duration, title, date, already
   });
 
   if (checking) return <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" />Checking staff sign-in…</div>;
+  if (accessError) return <p className="text-sm text-muted-foreground">Could not check staff access. Please refresh and try again.</p>;
   if (!staff) return <div className="border-t border-border pt-5 space-y-3">
     <h3 className="flex items-center gap-2 font-semibold"><Lock className="w-4 h-4" />Staff Video Publishing</h3>
     {signedIn ? <p className="text-sm text-muted-foreground">This account does not have school staff publishing access.</p> : <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]" onSubmit={event => { event.preventDefault(); void run(async () => { const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password }); if (error) throw error; setPassword(''); }); }}>
