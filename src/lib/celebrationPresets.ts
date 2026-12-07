@@ -98,6 +98,10 @@ export interface CelebrationDraft {
   themeId: string;
   customTheme?: CustomBannerTheme;
   posterLayout?: PosterLayoutId;
+  editorialStyle?: import("./editorialStyles").EditorialStyleId;
+  editorialFlourish?: boolean;
+  editorialPoetic?: boolean;
+  editorialDateStamp?: boolean;
   title: string;
   subtitle: string;
   greeting: string;

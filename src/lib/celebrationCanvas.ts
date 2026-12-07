@@ -1,3 +1,4 @@
+import { resolveEditorialStyle, editorialGreeting } from "./editorialStyles";
 import { layoutBannerTitle, parseEditorialTitle, wrapText } from "./bannerTitle";
 import { DATE_BADGE_COLORS, parseBadgeDate } from "../../supabase/functions/_shared/dateBadge";
 import { ensureBannerFontLoaded } from "./bannerFonts";
@@ -47,6 +48,10 @@ export type BannerCanvasDraft = Pick<
   | "themeId"
   | "customTheme"
   | "posterLayout"
+  | "editorialStyle"
+  | "editorialFlourish"
+  | "editorialPoetic"
+  | "editorialDateStamp"
   | "title"
   | "subtitle"
   | "greeting"
@@ -536,6 +541,7 @@ export async function renderCelebrationBanner(
     photoUrl ? loadImage(photoUrl) : Promise.resolve(null),
     loadSchoolEmblem(),
     ensureBannerFontLoaded(font),
+    ...(draft.posterLayout === "editorial" ? [ensureBannerFontLoaded(resolveBannerFont(resolveEditorialStyle(draft.editorialStyle).id === "festive" ? "great-vibes" : ["chess", "scholarly", "admissions", "values", "welcome", "achievement"].includes(resolveEditorialStyle(draft.editorialStyle).id) ? "oswald" : "playfair"))] : []),
   ]);
   if (isCancelled?.()) return [];
 
@@ -1316,11 +1322,16 @@ function renderEditorialPosterLayout(
   const metaShift = computeSegmentShift(draft.segmentOffsets?.eventMeta, width, height);
   const footerShift = computeSegmentShift(draft.segmentOffsets?.footer, width, height);
 
-  // Base deep midnight navy backdrop
+  const style = resolveEditorialStyle(draft.editorialStyle);
+  const light = ["warm", "festive", "admissions"].includes(style.id);
+  const alignedLeft = style.align === "left";
+  const achievement = style.id === "achievement";
+
+  // Reference-inspired palette, independent of classic banner themes.
   const baseGrad = ctx.createLinearGradient(0, 0, 0, height);
-  baseGrad.addColorStop(0, "#050a2c");
-  baseGrad.addColorStop(0.55, "#0b1742");
-  baseGrad.addColorStop(1, "#132356");
+  baseGrad.addColorStop(0, style.bg);
+  baseGrad.addColorStop(0.55, style.bg);
+  baseGrad.addColorStop(1, style.end);
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, width, height);
 
@@ -1340,10 +1351,10 @@ function renderEditorialPosterLayout(
 
     // Smooth top atmospheric midnight vignette fading cleanly before the subjects below
     const topFade = ctx.createLinearGradient(0, 0, 0, height * (isStory ? 0.56 : 0.64));
-    topFade.addColorStop(0, "rgba(5, 10, 44, 0.98)");
-    topFade.addColorStop(0.36, "rgba(6, 12, 48, 0.92)");
-    topFade.addColorStop(0.68, "rgba(8, 15, 52, 0.54)");
-    topFade.addColorStop(0.88, "rgba(8, 15, 52, 0.14)");
+    topFade.addColorStop(0, `${style.bg}fa`);
+    topFade.addColorStop(0.36, `${style.bg}eb`);
+    topFade.addColorStop(0.68, `${style.bg}89`);
+    topFade.addColorStop(0.88, `${style.bg}24`);
     topFade.addColorStop(1, "rgba(8, 15, 52, 0)");
     ctx.fillStyle = topFade;
     ctx.fillRect(0, 0, width, height * (isStory ? 0.58 : 0.66));
@@ -1377,11 +1388,26 @@ function renderEditorialPosterLayout(
     });
   }
 
+  if (!hidden.schoolName) {
+    const shift = computeSegmentShift(draft.segmentOffsets?.schoolName, width, height);
+    const size = Math.round(24 * clampTextScale(draft.schoolNameScale));
+    const x = emblemPad + emblemSize + 22 + shift.dx;
+    const y = emblemPad + 35 + shift.dy;
+    const name = (draft.schoolNameText ?? SCHOOL_BRAND.name).trim();
+    const subname = (draft.schoolSubnameText ?? SCHOOL_BRAND.subname).trim();
+    const maxW = Math.max(100, width - x - 190);
+    ctx.save(); ctx.textAlign = "left"; ctx.fillStyle = style.ink;
+    ctx.font = `700 ${size}px ${font.bodyStack}`; ctx.fillText(name, x, y, maxW);
+    ctx.font = `500 ${size * .55}px ${font.bodyStack}`; ctx.fillText(subname, x, y + size, maxW);
+    ctx.restore();
+    boxes.push({ id: "schoolName", x: x - 8, y: y - size - 6, w: maxW + 16, h: size * 2 + 12 });
+  }
+
   // 4-tier Editorial Title Block: Prefix -> Giant Serif Hero -> Right-aligned Suffix -> Tracked Tagline
   const parts = parseEditorialTitle(draft.title || "International Yoga Day");
   const heroStack = draft.fontFamily && draft.fontFamily !== "classic"
     ? font.titleStack
-    : '"Playfair Display", Georgia, "Times New Roman", serif';
+    : style.titleFont;
   const maxHeroWidth = width - (isLandscape ? 220 : 148);
   const idealHeroSize = Math.round((isStory ? 236 : isLandscape ? 176 : 214) * titleScale);
   let heroFontSize = idealHeroSize;
@@ -1392,10 +1418,10 @@ function renderEditorialPosterLayout(
   }
   ctx.font = `${titleFontPrefix}800 ${heroFontSize}px ${heroStack}`;
   const heroW = Math.min(maxHeroWidth, ctx.measureText(parts.hero).width);
-  const heroCenterX = centerX + titleShift.dx;
+  const heroCenterX = (alignedLeft ? 74 + heroW / 2 : centerX) + titleShift.dx;
   const heroLeftX = heroCenterX - heroW / 2;
   const heroRightX = heroCenterX + heroW / 2;
-  const heroBaselineY = Math.round((isStory ? 430 : isLandscape ? 290 : 352) + titleShift.dy);
+  const heroBaselineY = Math.round((achievement ? height * 0.72 : isStory ? 430 : isLandscape ? 290 : 352) + titleShift.dy);
 
   const prefixFontSize = Math.max(18, Math.round((isStory ? 34 : isLandscape ? 26 : 30) * titleScale));
   const prefixY = heroBaselineY - Math.round(heroFontSize * 0.86);
@@ -1405,10 +1431,24 @@ function renderEditorialPosterLayout(
     if (parts.prefix) {
       ctx.save();
       ctx.font = `600 ${prefixFontSize}px "Montserrat", "Poppins", system-ui, sans-serif`;
-      ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+      ctx.fillStyle = style.ink;
+      ctx.shadowColor = light ? "transparent" : "rgba(0, 0, 0, 0.55)";
       ctx.shadowBlur = 10;
-      drawTrackedText(ctx, parts.prefix, heroLeftX + 4, prefixY, Math.round(prefixFontSize * 0.34), "left");
+      const prefixTracking = Math.round(prefixFontSize * 0.34);
+      if (draft.editorialFlourish) {
+        const pw = drawTrackedText(ctx, parts.prefix, heroCenterX, prefixY, prefixTracking, "center");
+        ctx.strokeStyle = draft.titleColor?.trim() || style.accent;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (const direction of [-1, 1]) {
+          const x = heroCenterX + direction * (pw / 2 + 18);
+          ctx.moveTo(x, prefixY - prefixFontSize * 0.35);
+          ctx.lineTo(x + direction * 52, prefixY - prefixFontSize * 0.35);
+        }
+        ctx.stroke();
+      } else {
+        drawTrackedText(ctx, parts.prefix, heroLeftX + 4, prefixY, prefixTracking, "left");
+      }
       ctx.restore();
     }
 
@@ -1416,8 +1456,8 @@ function renderEditorialPosterLayout(
     ctx.save();
     ctx.textAlign = "center";
     ctx.font = `${titleFontPrefix}800 ${heroFontSize}px ${heroStack}`;
-    ctx.fillStyle = draft.titleColor?.trim() || "#FDF1A9";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.62)";
+    ctx.fillStyle = draft.titleColor?.trim() || style.accent;
+    ctx.shadowColor = light ? "transparent" : "rgba(0, 0, 0, 0.62)";
     ctx.shadowBlur = 16;
     ctx.shadowOffsetY = 6;
     ctx.fillText(parts.hero, heroCenterX, heroBaselineY, maxHeroWidth);
@@ -1442,7 +1482,7 @@ function renderEditorialPosterLayout(
     const suffixTracking = Math.round(suffixFontSize * 0.28);
     ctx.save();
     ctx.font = `700 ${suffixFontSize}px "Montserrat", "Poppins", system-ui, sans-serif`;
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = style.ink;
     ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
     ctx.shadowBlur = 10;
     const suffixW = drawTrackedText(ctx, parts.suffix, suffixX, suffixY, suffixTracking, "right");
@@ -1460,33 +1500,67 @@ function renderEditorialPosterLayout(
   // Tier 4: Tracked White Tagline (e.g. BREATHE . BALANCE . BLOOM)
   const rawSubtitle = draft.subtitle.trim();
   if (rawSubtitle && !hidden.subtitle) {
-    const tagline = rawSubtitle.toUpperCase();
-    let subFont = Math.round((isStory ? 26 : isLandscape ? 20 : 22) * subtitleScale);
-    let subTracking = Math.round(subFont * 0.34);
-    ctx.font = `600 ${subFont}px "Montserrat", "Poppins", system-ui, sans-serif`;
-    const maxTagW = width - 120;
-    const naturalW = measureTrackedText(ctx, tagline, subTracking);
-    if (naturalW > maxTagW && naturalW > 0) {
-      const ratio = maxTagW / naturalW;
-      subFont = Math.max(13, Math.floor(subFont * ratio));
-      subTracking = Math.max(2, Math.floor(subTracking * ratio));
-      ctx.font = `600 ${subFont}px "Montserrat", "Poppins", system-ui, sans-serif`;
+    const poetic = draft.editorialPoetic ?? ["warm", "festive", "family", "admissions", "welcome"].includes(style.id);
+    const maxTagW = width - 148;
+    let subFont = Math.round((isStory ? 30 : isLandscape ? 22 : 26) * subtitleScale);
+    const stack = poetic ? font.bodyStack : '"Poppins", sans-serif';
+    let lines: string[] = [];
+    for (;;) {
+      ctx.font = `${poetic ? "italic 500" : "600"} ${subFont}px ${stack}`;
+      lines = rawSubtitle.split("\n").flatMap(line => wrapText(ctx, poetic ? line : line.toUpperCase(), maxTagW, 3));
+      if ((lines.length <= 3 && lines.every(line => ctx.measureText(line).width <= maxTagW)) || subFont <= 12) break;
+      subFont--;
     }
-    const tagX = centerX + subtitleShift.dx;
+    const tagX = (alignedLeft ? 74 : centerX) + subtitleShift.dx;
     const tagY = afterHeroY + subtitleShift.dy;
     ctx.save();
-    ctx.fillStyle = draft.subtitleColor?.trim() || "#ffffff";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+    ctx.textAlign = alignedLeft ? "left" : "center";
+    ctx.fillStyle = draft.subtitleColor?.trim() || style.ink;
+    ctx.shadowColor = light ? "transparent" : "rgba(0, 0, 0, 0.72)";
     ctx.shadowBlur = 10;
-    const drawnW = drawTrackedText(ctx, tagline, tagX, tagY, subTracking, "center");
+    lines.forEach((line, index) => ctx.fillText(line, tagX, tagY + index * subFont * 1.35, maxTagW));
     ctx.restore();
-    boxes.push({
-      id: "subtitle",
-      x: tagX - drawnW / 2 - 14,
-      y: tagY - subFont - 6,
-      w: drawnW + 28,
-      h: subFont + 18,
-    });
+    boxes.push({ id: "subtitle", x: alignedLeft ? tagX - 14 : tagX - maxTagW / 2 - 14,
+      y: tagY - subFont - 6, w: maxTagW + 28, h: Math.max(1, lines.length) * subFont * 1.35 + 18 });
+  }
+
+  // Greeting remains a separate selectable, movable and resizable object.
+  const greeting = editorialGreeting(draft.greeting);
+  if (greeting && !hidden.greeting) {
+    const shift = computeSegmentShift(draft.segmentOffsets?.greeting, width, height);
+    const size = Math.round((isLandscape ? 22 : 26) * clampTextScale(draft.greetingScale));
+    const x = centerX + shift.dx;
+    const y = (achievement ? height * 0.84 : height * 0.78) + shift.dy;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = `600 ${size}px ${font.bodyStack}`;
+    ctx.fillStyle = draft.greetingColor?.trim() || style.ink;
+    ctx.shadowColor = light ? "transparent" : "#000000";
+    ctx.shadowBlur = 12;
+    const pillars = style.id === "values" ? greeting.split("|").map(item => item.trim()).filter(Boolean) : [];
+    const lines = pillars.length > 1 && pillars.length <= 4 ? [greeting] : wrapText(ctx, greeting, width - 148, 3);
+    if (pillars.length > 1 && pillars.length <= 4) {
+      const slot = (width - 148) / pillars.length;
+      pillars.forEach((text, index) => {
+        const px = x - (width - 148) / 2 + slot * (index + .5);
+        ctx.fillStyle = draft.greetingColor?.trim() || style.accent;
+        ctx.fillText("✦", px, y - size * 1.4, slot - 16);
+        ctx.fillStyle = draft.greetingColor?.trim() || style.ink;
+        ctx.fillText(text, px, y, slot - 16);
+      });
+    } else {
+    lines.forEach((line, index) => ctx.fillText(line, x, y + index * size * 1.35, width - 148));
+    }
+    if (draft.editorialFlourish && greeting.toUpperCase() === "HAPPY" && parts.prefix !== "HAPPY") {
+      const half = ctx.measureText(greeting).width / 2;
+      ctx.strokeStyle = draft.greetingColor?.trim() || style.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (const d of [-1, 1]) { ctx.moveTo(x + d * (half + 18), y - size * .35); ctx.lineTo(x + d * (half + 70), y - size * .35); }
+      ctx.stroke();
+    }
+    ctx.restore();
+    boxes.push({ id: "greeting", x: x - (width - 120) / 2, y: y - (pillars.length > 1 ? size * 2.5 : size) - 8, w: width - 120, h: lines.length * size * 1.35 + 18 });
   }
 
   // Optional event schedule strip (only when explicitly enabled)
@@ -1576,6 +1650,17 @@ function drawDateBadge(ctx: CanvasRenderingContext2D, draft: BannerCanvasDraft, 
   const scale = clampTextScale(draft.dateBadgeScale);
   const base = Math.min(width / 1080, height / 1080);
   const unit = base * scale * 0.8;
+  if (draft.posterLayout === "editorial" && draft.editorialDateStamp) {
+    const shift = computeSegmentShift(draft.segmentOffsets?.dateBadge, width, height);
+    const size = 24 * unit;
+    const x = 40 * base + shift.dx, y = 170 * base + shift.dy;
+    const text = `${label.month.toUpperCase()} ${label.day}${label.suffix.toUpperCase()}`;
+    ctx.save(); ctx.font = `700 ${size}px system-ui, sans-serif`;
+    ctx.fillStyle = draft.dateBadgeDayColor || resolveEditorialStyle(draft.editorialStyle).accent;
+    const w = drawTrackedText(ctx, text, x, y, size * .16, "left");
+    ctx.restore(); boxes.push({id: "dateBadge", x: x - 8, y: y - size - 8, w: w + 16, h: size + 20});
+    return;
+  }
   const w = 150 * unit, h = 172 * unit;
   const shift = computeSegmentShift(draft.segmentOffsets?.dateBadge, width, height);
   const x = width - 32 * base - w + shift.dx, y = 30 * base + shift.dy;

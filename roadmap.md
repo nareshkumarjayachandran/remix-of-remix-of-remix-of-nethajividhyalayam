@@ -115,3 +115,8 @@
 
 # Clean dual-size Studio titles
 - [x] Split single-box names and occasions without visible separators in both Studio canvas layouts; 25 tests pass, with browser-verified scaling, shared movement, three formats, PNG export and mobile photo mode. No AI request or social post sent.
+
+# Reference-inspired Editorial Magazine styles
+- [x] Inspect seven reference posters; retain only their composition, not reference branding or claims.
+- [x] Add selectable editorial structures, optional HAPPY flourishes, poetic subtitles and structure-specific text-free AI prompts.
+- [x] Verify all ten render paths, three-line poetic text, date stamps, values ribbon, PNG download and compact-screen controls without paid generation or social posts.

@@ -1,3 +1,4 @@
+import { EDITORIAL_STYLES, resolveEditorialStyle, editorialPhotoPrompt } from "@/lib/editorialStyles";
 import { parseBadgeDate, DATE_BADGE_COLORS } from "../../supabase/functions/_shared/dateBadge";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -624,6 +625,40 @@ const CelebrationStudio = () => {
                 </div>
               </div>
 
+              {draft.posterLayout === "editorial" && (
+                <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-3">
+                  <Label htmlFor="editorial-style">Editorial Structure</Label>
+                  <select id="editorial-style" value={draft.editorialStyle ?? "spotlight"}
+                    onChange={(event) => updateField("editorialStyle", event.target.value as CelebrationDraft["editorialStyle"])}
+                    className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm">
+                    {EDITORIAL_STYLES.map(style => <option key={style.id} value={style.id}>{style.label}</option>)}
+                  </select>
+                  <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" checked={Boolean(draft.editorialFlourish)}
+                        onChange={(event) => updateField("editorialFlourish", event.target.checked)} />
+                      —— HAPPY —— flourish
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input type="checkbox" checked={draft.editorialPoetic ?? ["warm", "festive", "family", "admissions", "welcome"].includes(resolveEditorialStyle(draft.editorialStyle).id)}
+                        onChange={(event) => updateField("editorialPoetic", event.target.checked)} />
+                      Poetic subtitle (up to 3 lines)
+                    </label>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={Boolean(draft.editorialDateStamp)}
+                      onChange={(event) => updateField("editorialDateStamp", event.target.checked)} />
+                    Editorial date stamp (MONTH DAY)
+                  </label>
+                  {draft.editorialStyle === "values" && <p className="text-xs text-muted-foreground">Separate up to four values in Greeting Message with | to create a values ribbon.</p>}
+                  <Button type="button" variant="outline" size="sm" className="w-full"
+                    onClick={() => updateField("aiPrompt", editorialPhotoPrompt(draft.editorialStyle))}>
+                    Use this structure’s AI photo prompt
+                  </Button>
+                  <p className="text-xs text-muted-foreground">Your title, photo and school details stay unchanged. Use Happy in the title prefix or greeting for the flourish. Applying a prompt does not generate an image.</p>
+                </div>
+              )}
+
               <BannerStyleControls
                 hasPhoto={draft.artworkMode !== "graphic" && Boolean(draft.backgroundImageUrl)}
                 zoom={draft.photoZoom ?? 1}
@@ -709,7 +744,11 @@ const CelebrationStudio = () => {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="cel-subtitle">Highlight / Subtitle</Label>
-                  <Input id="cel-subtitle" value={draft.subtitle} onChange={(e) => updateField("subtitle", e.target.value)} maxLength={90} />
+                  {draft.posterLayout === "editorial" ? (
+                    <Textarea id="cel-subtitle" rows={3} value={draft.subtitle} onChange={(e) => updateField("subtitle", e.target.value)} maxLength={240} />
+                  ) : (
+                    <Input id="cel-subtitle" value={draft.subtitle} onChange={(e) => updateField("subtitle", e.target.value)} maxLength={90} />
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="cel-greeting">Greeting Message</Label>
