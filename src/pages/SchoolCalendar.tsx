@@ -1,5 +1,6 @@
 import DuotoneIcon from "@/components/common/DuotoneIcon";
 import { useState, useMemo, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Sun, Moon, Star, Calendar, Clock, ChevronLeft, ChevronRight } from "lucide-react";
 import { calculateTodayPanchangam, getChennaiDateParts } from "@/lib/panchangam";
@@ -195,7 +196,20 @@ const panchangamData = {
 type TabType = "school" | "panchangam";
 
 const SchoolCalendar = () => {
-  const [activeTab, setActiveTab] = useState<TabType>("school");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedTab: TabType = searchParams.get("view") === "panchangam" ? "panchangam" : "school";
+  const [hoveredTab, setHoveredTab] = useState<TabType | null>(null);
+  const [selectionLocked, setSelectionLocked] = useState(() => searchParams.has("view"));
+  const activeTab = selectionLocked ? selectedTab : hoveredTab ?? selectedTab;
+  const selectTab = (tab: TabType) => {
+    setSelectionLocked(true);
+    setHoveredTab(null);
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.set("view", tab);
+      return next;
+    }, { replace: true });
+  };
   const [now, setNow] = useState(() => new Date());
   const today = useMemo(() => calculateTodayPanchangam(now), [now]);
   const current = getChennaiDateParts(now);
@@ -252,11 +266,12 @@ const SchoolCalendar = () => {
       {/* Tab Switcher */}
       <div className="bg-background border-b">
         <div className="container-custom py-5">
-          <div className="calendar-segment-bar" role="group" aria-label="Calendar views">
+          <div className="calendar-segment-bar" role="group" aria-label="Calendar views" onMouseLeave={() => setHoveredTab(null)}>
           <button type="button"
             aria-label="School Calendar"
             aria-pressed={activeTab === "school"}
-            onClick={() => setActiveTab("school")}
+            onMouseEnter={() => !selectionLocked && setHoveredTab("school")}
+            onClick={() => selectTab("school")}
             className="calendar-segment calendar-segment-school"
           >
             <span className="calendar-segment-icon" aria-hidden="true">
@@ -272,7 +287,8 @@ const SchoolCalendar = () => {
           <button type="button"
             aria-label="தமிழ் பஞ்சாங்கம் (Panchangam)"
             aria-pressed={activeTab === "panchangam"}
-            onClick={() => setActiveTab("panchangam")}
+            onMouseEnter={() => !selectionLocked && setHoveredTab("panchangam")}
+            onClick={() => selectTab("panchangam")}
             className="calendar-segment calendar-segment-panchangam"
           >
             <span className="calendar-segment-icon" aria-hidden="true">

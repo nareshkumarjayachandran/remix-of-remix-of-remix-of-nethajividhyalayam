@@ -38,11 +38,27 @@
     --segment-accent: var(--calendar-violet);
     --segment-secondary: var(--calendar-gold);
   }
-  .calendar-segment:hover { background: hsl(var(--background) / .65); }
+  .calendar-segment:hover {
+    background: linear-gradient(125deg, hsl(var(--segment-accent) / .16), hsl(var(--segment-secondary) / .22));
+    border-color: hsl(var(--segment-secondary) / .55);
+    box-shadow: 0 5px 18px -9px hsl(var(--segment-accent) / .5);
+  }
   .calendar-segment[aria-pressed="true"] {
+    background: linear-gradient(125deg, hsl(var(--segment-accent)), hsl(var(--segment-secondary)));
+    color: white;
+    border-color: hsl(var(--segment-accent) / .6);
+    box-shadow: 0 7px 20px -7px hsl(var(--segment-accent) / .5), inset 0 1px 0 hsl(0 0% 100% / .35), inset 0 -3px 0 hsl(var(--segment-accent) / .5);
+  }
+  .calendar-segment[aria-pressed="true"] .calendar-segment-icon {
+    color: white;
+    background: hsl(0 0% 100% / .17);
+    border-color: hsl(0 0% 100% / .3);
+  }
+  .calendar-segment[aria-pressed="true"] .calendar-segment-description { color: hsl(0 0% 100% / .95); }
+  .calendar-segment[aria-pressed="true"] .calendar-segment-badge {
+    color: hsl(var(--foreground));
     background: hsl(var(--card));
-    border-color: hsl(var(--segment-accent) / .23);
-    box-shadow: 0 5px 16px -7px hsl(var(--segment-accent) / .3), inset 0 -3px 0 hsl(var(--segment-accent));
+    border-color: hsl(0 0% 100% / .65);
   }
   .calendar-segment:focus-visible { outline: 3px solid hsl(var(--segment-accent) / .65); outline-offset: 3px; }
   .calendar-segment-icon {
@@ -70,7 +86,7 @@
   }
   .calendar-segment-copy { display: grid; gap: 5px; min-width: 0; }
   .calendar-segment-title { font-size: 16px; font-weight: 700; line-height: 1.5; }
-  .calendar-segment[aria-pressed="true"] .calendar-segment-title { color: hsl(var(--segment-accent)); }
+  .calendar-segment[aria-pressed="true"] .calendar-segment-title { color: white; }
   .calendar-segment-description { color: hsl(var(--muted-foreground)); font-size: 12px; line-height: 1.5; }
   .calendar-segment-badge {
     display: inline-flex;
