@@ -1,0 +1,1 @@
+ALTER TABLE public.celebration_automation_settings ALTER COLUMN language SET DEFAULT 'en';
