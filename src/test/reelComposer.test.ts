@@ -47,3 +47,11 @@ describe('photo reel rules', () => {
     expect(validateReelPhotos([{ ...photo, size: 15 * 1024 * 1024 + 1 }])).not.toBeNull();
   });
 });
+
+import { brandedVideoSize as sizeForBranding } from '@/lib/reelComposer';
+describe('brandedVideoSize', () => {
+  it('keeps source proportions and caps the longest side at 1920', () => {
+    expect(sizeForBranding(3840, 2160)).toEqual({ width: 1920, height: 1080 });
+    expect(sizeForBranding(720, 1280)).toEqual({ width: 720, height: 1280 });
+  });
+});

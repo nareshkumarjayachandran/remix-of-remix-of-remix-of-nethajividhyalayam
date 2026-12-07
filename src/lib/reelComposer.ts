@@ -139,6 +139,10 @@ export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageEl
   // Crossfade over the previous full-frame photo, never a blurred or empty backdrop.
   if (position.index > 0) drawPhoto(position.index - 1, 1, 1);
   drawPhoto(position.index, position.progress, position.index === 0 ? 1 : Math.min(1, position.progress * (settings.duration / images.length) / .35));
+  drawReelBranding(ctx, logo, settings, time, settings.duration, width, height);
+}
+/** Bake the school crest, name, animated label and contacts into one frame; shared by photo reels and branded uploaded videos. */
+export function drawReelBranding(ctx: CanvasRenderingContext2D, logo: HTMLImageElement, settings: Pick<ReelSettings, 'title' | 'date' | 'style'>, time: number, duration: number, width: number, height: number) {
   // Preserve the uploaded official circular crest, including its true colours.
   const scale = Math.min(width, height) / 1080;
   ctx.save(); ctx.scale(scale, scale);
@@ -146,16 +150,24 @@ export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageEl
   ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.font = 'bold 31px Arial';
   ctx.fillText(SCHOOL_BRAND.name, 250, 160, 735); ctx.font = '23px Arial'; ctx.fillText('NURSERY AND PRIMARY SCHOOL', 250, 200, 735);
   ctx.restore();
-  drawReelLabel(ctx, settings, time, settings.duration, width, height);
+  drawReelLabel(ctx, settings, time, duration, width, height);
   drawReelContacts(ctx, width, height);
 }
-export async function recordPhotoReel(canvas: HTMLCanvasElement, draw: (time: number) => void, duration: number, signal: AbortSignal, progress: (percent: number) => void): Promise<Blob> {
+/** Output size for a branded upload: keeps the source proportions, longest side at most 1920, even pixels. */
+export function brandedVideoSize(videoWidth: number, videoHeight: number) {
+  const scale = Math.min(1, 1920 / Math.max(videoWidth, videoHeight));
+  const even = (n: number) => Math.max(2, Math.round(n * scale / 2) * 2);
+  return { width: even(videoWidth), height: even(videoHeight) };
+}
+export async function recordPhotoReel(canvas: HTMLCanvasElement, draw: (time: number) => void, duration: number, signal: AbortSignal, progress: (percent: number) => void, audioTracks: MediaStreamTrack[] = [], clock?: () => number): Promise<Blob> {
   if (!window.MediaRecorder || !canvas.captureStream) throw new Error('Video recording is unavailable in this browser. Try current Chrome or Edge.');
-  const mime = selectRecordingType(type => MediaRecorder.isTypeSupported(type));
+  const withAudio = 'video/mp4;codecs=avc1.42E01E,mp4a.40.2';
+  const mime = audioTracks.length && MediaRecorder.isTypeSupported(withAudio) ? withAudio : selectRecordingType(type => MediaRecorder.isTypeSupported(type));
   if (!mime) throw new Error('This browser has no supported video recorder. Try current Chrome or Edge.');
   if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
   draw(0);
   const stream = canvas.captureStream(30);
+  audioTracks.forEach(track => stream.addTrack(track));
   return new Promise((resolve, reject) => {
     let recorder: MediaRecorder;
     try { recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 }); }
@@ -176,7 +188,7 @@ export async function recordPhotoReel(canvas: HTMLCanvasElement, draw: (time: nu
     recorder.start(250); const start = performance.now();
     const tick = (now: number) => {
       if (signal.aborted) return;
-      const time = Math.min(duration, (now - start) / 1000);
+      const time = Math.min(duration, clock ? clock() : (now - start) / 1000);
       try { draw(time); } catch (error) { failure = error; stop(); return; }
       progress(Math.round(time / duration * 100));
       if (time >= duration) stop(); else frame = requestAnimationFrame(tick);

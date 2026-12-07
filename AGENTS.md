@@ -39,3 +39,4 @@
 - Use `useStaffPublishingAccess` in poster and video publishing panels; wait for the current user's protected role lookup before showing denial or enabling publishing, so login transitions cannot flash false warnings or reuse another user's access.
 
 - Build video caption text and video hashtag sets in `src/lib/videoCaptions.ts`, reusing poster hashtag sets, so video and poster captions share school contacts and tags.
+- Bake uploaded-video branding through `VideoBrander` using `drawReelBranding` and `recordPhotoReel` with the source audio, accepting only real MP4 output, so social uploads carry the same crest, label and contacts as photo reels.

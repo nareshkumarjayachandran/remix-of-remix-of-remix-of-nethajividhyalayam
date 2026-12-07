@@ -162,7 +162,7 @@ export default function VideoPublishPanel({ file, duration, title, date, already
               <Button variant="outline" size="icon" title="Delete video" aria-label={`Delete ${post.title}`} disabled={busy} onClick={() => { if (window.confirm(`Delete “${post.title}” from the website? Social copies are not removed.`)) void run(async () => { await invokeVideo('celebration-video', { action: 'delete', postId: post.id }); await loadPosts(); }); }}><Trash2 className="w-4 h-4" /></Button>
             </div>
           </div>
-          {post.video_branding && <p className="text-xs text-muted-foreground">Logo and title are website-player overlays only. Social uploads need a finished branded MP4.</p>}
+          {post.video_branding && <p className="text-xs text-muted-foreground">Logo and title are website-player overlays only. For social uploads, use “Bake Logo &amp; Title into MP4” before publishing.</p>}
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" disabled={busy || !post.is_published || post.video_branding || !meta.facebook || rows.some(d => d.platform === 'facebook')} onClick={() => void sendMeta(post, 'facebook')}><Facebook className="w-4 h-4 mr-2" />Send to Facebook</Button>
             <Button variant="outline" disabled={busy || !post.is_published || post.video_branding || !meta.instagram || rows.some(d => d.platform === 'instagram')} onClick={() => void sendMeta(post, 'instagram')}><Instagram className="w-4 h-4 mr-2" />Send to Instagram</Button>

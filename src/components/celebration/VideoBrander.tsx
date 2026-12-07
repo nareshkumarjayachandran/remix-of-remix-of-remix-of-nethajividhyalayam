@@ -1,0 +1,70 @@
+import { useEffect, useRef, useState } from 'react';
+import { Loader2, Square, Stamp } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { SCHOOL_BRAND } from '@/lib/celebrationPresets';
+import { brandedVideoSize, drawReelBranding, fitMediaRect, loadReelImage, recordPhotoReel, type ReelLabelStyle } from '@/lib/reelComposer';
+import { readReelDuration, validateReelFile } from '@/lib/celebrationVideo';
+
+type Props = { source: { url: string; duration: number }; title: string; date: string; style: ReelLabelStyle; disabled: boolean; onBusyChange: (busy: boolean) => void; onBranded: (file: File, duration: number) => void };
+
+/** Burns the school crest, animated title and contacts into an uploaded video, keeping its sound and natural proportions. */
+export default function VideoBrander({ source, title, date, style, disabled, onBusyChange, onBranded }: Props) {
+  const abort = useRef<AbortController>();
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState('');
+  useEffect(() => { onBusyChange(busy); }, [busy, onBusyChange]);
+  useEffect(() => () => abort.current?.abort(), []);
+
+  const bake = async () => {
+    setBusy(true); setError(''); setProgress(0);
+    const controller = new AbortController(); abort.current = controller;
+    const video = document.createElement('video');
+    video.src = source.url; video.playsInline = true; video.crossOrigin = 'anonymous'; video.preload = 'auto';
+    let audio: AudioContext | undefined;
+    try {
+      const logo = await loadReelImage(SCHOOL_BRAND.emblemPath);
+      await new Promise<void>((resolve, reject) => { video.onloadeddata = () => resolve(); video.onerror = () => reject(new Error('This video could not be opened for branding.')); });
+      const { width, height } = brandedVideoSize(video.videoWidth, video.videoHeight);
+      const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d')!;
+      audio = new AudioContext();
+      const output = audio.createMediaStreamDestination();
+      audio.createMediaElementSource(video).connect(output); // recorded only, not played aloud
+      const duration = source.duration;
+      const settings = { title, date, style };
+      await video.play();
+      const blob = await recordPhotoReel(canvas, t => {
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, height);
+        const rect = fitMediaRect(video.videoWidth, video.videoHeight, width, height);
+        ctx.drawImage(video, rect.x, rect.y, rect.width, rect.height);
+        drawReelBranding(ctx, logo, settings, t, duration, width, height);
+      }, duration, controller.signal, setProgress, output.stream.getAudioTracks(), () => video.ended ? duration : video.currentTime);
+      const mp4 = blob.type.startsWith('video/mp4');
+      if (!mp4) throw new Error('This browser can only record WebM, which social platforms here do not accept. Use current Chrome or Edge to create a branded MP4.');
+      const file = new File([blob], 'Nethaji-Vidhyalayam-Branded-Event-Reel.mp4', { type: 'video/mp4' });
+      const invalid = validateReelFile(file);
+      if (invalid) throw new Error(`Branded video is ready but too large to publish: ${invalid}`);
+      const url = URL.createObjectURL(file);
+      const actual = await readReelDuration(url).finally(() => URL.revokeObjectURL(url));
+      onBranded(file, actual);
+    } catch (cause) {
+      setError((cause as Error).name === 'AbortError' ? 'Branding cancelled. Keep this tab visible while it records.' : (cause as Error).message);
+    } finally {
+      video.pause(); video.removeAttribute('src'); void audio?.close();
+      setBusy(false); abort.current = undefined;
+    }
+  };
+
+  return <section aria-label="Bake branding into video" className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-2">
+    <p className="text-sm font-medium">Make it ready for Facebook, Instagram and YouTube</p>
+    <p className="text-xs text-muted-foreground">Stamps the school logo, animated title and contacts into every frame, with the original sound. Takes as long as the video plays ({source.duration.toFixed(0)} s). Keep this tab visible. No AI credits used.</p>
+    <div className="flex flex-wrap gap-2">
+      <Button size="sm" disabled={disabled || busy || !title.trim()} onClick={() => void bake()}>{busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Stamp className="h-4 w-4 mr-2" />}{busy ? `Branding… ${progress}%` : 'Bake Logo & Title into MP4'}</Button>
+      {busy && <Button size="sm" variant="outline" onClick={() => abort.current?.abort()}><Square className="h-3 w-3 mr-2" />Cancel</Button>}
+    </div>
+    {!title.trim() && <p className="text-xs text-muted-foreground">Enter an Event Title above first.</p>}
+    {busy && <progress aria-label="Branding progress" max="100" value={progress} className="w-full" />}
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+  </section>;
+}

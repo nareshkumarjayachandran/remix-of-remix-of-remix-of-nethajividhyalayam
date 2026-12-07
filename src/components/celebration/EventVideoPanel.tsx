@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import BrandedVideoPlayer from './BrandedVideoPlayer';
 import VideoPublishPanel from './VideoPublishPanel';
 import PhotoReelCreator from './PhotoReelCreator';
+import VideoBrander from './VideoBrander';
 import { REEL_LABELS, type ReelLabelStyle } from '@/lib/reelComposer';
 
 type SelectedReel = { url: string; name: string; size: number; duration: number; file: File };
@@ -24,6 +25,7 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
   const [alreadyBranded, setAlreadyBranded] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [composing, setComposing] = useState(false);
+  const [branding, setBranding] = useState(false);
   const [labelStyle, setLabelStyle] = useState<ReelLabelStyle>('gold');
 
   useEffect(() => () => { if (reel) URL.revokeObjectURL(reel.url); }, [reel]);
@@ -68,7 +70,7 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-serif text-xl font-bold text-primary">Event Video Reel</h2>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => inputRef.current?.click()} disabled={checking || publishing || composing}>
+          <Button onClick={() => inputRef.current?.click()} disabled={checking || publishing || composing || branding}>
             {checking ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Upload className="w-4 h-4 mr-2" />}
             {checking ? 'Checking Video…' : reel ? 'Replace MP4 Video' : 'Upload MP4 Video'}
           </Button>
@@ -78,12 +80,12 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
       <input ref={inputRef} type="file" accept="video/mp4,.mp4" aria-label="Choose MP4 video" className="hidden" onChange={(event) => void selectVideo(event)} />
       <p className="text-sm text-muted-foreground">MP4 · Up to 90 seconds · Maximum 50 MB</p>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <fieldset disabled={publishing || composing} className="grid sm:grid-cols-2 gap-4">
+      <fieldset disabled={publishing || composing || branding} className="grid sm:grid-cols-2 gap-4">
         <div className="space-y-2"><Label htmlFor="reel-title">Event Title</Label><Input id="reel-title" maxLength={160} value={title} onChange={event => setTitle(event.target.value)} /></div>
         <div className="space-y-2"><Label htmlFor="reel-date">Event Date</Label><Input id="reel-date" type="date" value={date} onChange={event => setDate(event.target.value)} /></div>
         <Label className="flex items-center gap-2 sm:col-span-2"><Checkbox checked={alreadyBranded} onCheckedChange={value => setAlreadyBranded(value === true)} />MP4 already includes the school logo and title</Label>
       </fieldset>
-      <fieldset disabled={publishing || composing} className="space-y-2">
+      <fieldset disabled={publishing || composing || branding} className="space-y-2">
         <legend className="text-sm font-medium mb-2">Animated Occasion Label</legend>
         <div className="flex flex-wrap gap-2">{REEL_LABELS.map(style => <Button key={style.id} size="sm" variant={labelStyle === style.id ? 'default' : 'outline'} aria-pressed={labelStyle === style.id} onClick={() => setLabelStyle(style.id)}>{style.name}</Button>)}</div>
         <p className="text-xs text-muted-foreground">For uploaded MP4s, these animated styles are preview-only. Photo reels below bake your chosen style into the video.</p>
@@ -104,8 +106,12 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
           </div>
         </div>
       ) : <div className="min-h-64 flex items-center justify-center border border-dashed border-border rounded-lg bg-muted/30 text-muted-foreground"><Film className="w-12 h-12" aria-hidden="true" /></div>}
-      {!alreadyBranded && <p className="text-xs text-muted-foreground">Animated title and school logo appear in the website player, not in the original MP4 download.</p>}
-      <VideoPublishPanel file={composing ? null : reel?.file ?? null} duration={reel?.duration ?? 0} title={title} date={date} alreadyBranded={alreadyBranded} onBusyChange={setPublishing} />
+      {reel && !alreadyBranded && <VideoBrander source={reel} title={title} date={date} style={labelStyle} disabled={publishing || composing || checking} onBusyChange={setBranding} onBranded={(file, duration) => {
+        selectionVersion.current++; setError(''); setAlreadyBranded(true);
+        setReel({ url: URL.createObjectURL(file), name: file.name, size: file.size, duration, file });
+      }} />}
+      {!alreadyBranded && <p className="text-xs text-muted-foreground">Until you bake it in, the animated title and logo appear only in the website player.</p>}
+      <VideoPublishPanel file={composing || branding ? null : reel?.file ?? null} duration={reel?.duration ?? 0} title={title} date={date} alreadyBranded={alreadyBranded} onBusyChange={setPublishing} />
     </div>
   );
 }
