@@ -29,6 +29,10 @@ export function validateReelPhotos(files: Pick<File, 'type' | 'size'>[]): string
 export function selectRecordingType(supported: (mime: string) => boolean): string | null {
   return ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(supported) ?? null;
 }
+/** MP4 with sound first (AAC, then Opus), so audio tracks are never paired with a video-only format. */
+export function selectAudioRecordingType(supported: (mime: string) => boolean): string | null {
+  return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,opus', 'video/mp4;codecs=avc1,opus', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(supported) ?? null;
+}
 export function reelFramePosition(time: number, duration: number, count: number) {
   const unit = Math.max(0, Math.min(time / duration, 1)) * count;
   return { index: Math.min(count - 1, Math.floor(unit)), progress: unit >= count ? 1 : unit % 1 };
@@ -161,8 +165,8 @@ export function brandedVideoSize(videoWidth: number, videoHeight: number) {
 }
 export async function recordPhotoReel(canvas: HTMLCanvasElement, draw: (time: number) => void, duration: number, signal: AbortSignal, progress: (percent: number) => void, audioTracks: MediaStreamTrack[] = [], clock?: () => number): Promise<Blob> {
   if (!window.MediaRecorder || !canvas.captureStream) throw new Error('Video recording is unavailable in this browser. Try current Chrome or Edge.');
-  const withAudio = 'video/mp4;codecs=avc1.42E01E,mp4a.40.2';
-  const mime = audioTracks.length && MediaRecorder.isTypeSupported(withAudio) ? withAudio : selectRecordingType(type => MediaRecorder.isTypeSupported(type));
+  const supported = (type: string) => MediaRecorder.isTypeSupported(type);
+  const mime = audioTracks.length ? selectAudioRecordingType(supported) : selectRecordingType(supported);
   if (!mime) throw new Error('This browser has no supported video recorder. Try current Chrome or Edge.');
   if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
   draw(0);
@@ -188,8 +192,8 @@ export async function recordPhotoReel(canvas: HTMLCanvasElement, draw: (time: nu
     recorder.start(250); const start = performance.now();
     const tick = (now: number) => {
       if (signal.aborted) return;
-      const time = Math.min(duration, clock ? clock() : (now - start) / 1000);
-      try { draw(time); } catch (error) { failure = error; stop(); return; }
+      let time: number;
+      try { time = Math.min(duration, clock ? clock() : (now - start) / 1000); draw(time); } catch (error) { failure = error; stop(); return; }
       progress(Math.round(time / duration * 100));
       if (time >= duration) stop(); else frame = requestAnimationFrame(tick);
     };

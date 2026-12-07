@@ -55,3 +55,14 @@ describe('brandedVideoSize', () => {
     expect(sizeForBranding(720, 1280)).toEqual({ width: 720, height: 1280 });
   });
 });
+
+describe('selectAudioRecordingType', () => {
+  it('prefers MP4 with AAC sound when available', async () => {
+    const { selectAudioRecordingType } = await import('@/lib/reelComposer');
+    expect(selectAudioRecordingType(() => true)).toBe('video/mp4;codecs=avc1.42E01E,mp4a.40.2');
+  });
+  it('falls back to MP4 with Opus sound instead of a video-only format', async () => {
+    const { selectAudioRecordingType } = await import('@/lib/reelComposer');
+    expect(selectAudioRecordingType(t => t === 'video/mp4;codecs=avc1.42E01E' || t === 'video/mp4;codecs=avc1.42E01E,opus')).toBe('video/mp4;codecs=avc1.42E01E,opus');
+  });
+});
