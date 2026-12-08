@@ -163,4 +163,41 @@ export const KINDLE_SAMPLE_BOOKS: KindleDocument[] = [
       },
     ],
   },
+  {
+    id: "vatsalyam-dec-2026",
+    title: "Vatsalyam — Parenting Magazine (Dec 2026, Issue 3)",
+    fileName: "Vatsalyam-Dec-2026.txt",
+    format: "sample",
+    wordCount: 330,
+    pages: [
+      {
+        title: "About This Issue",
+        paragraphs: [
+          "Vatsalyam is a bilingual Tamil and English parenting magazine. Volume 1, Issue 3 was released on 8 December 2026, edited by K. Nalini. Read the full 20-page flipbook online at online.fliphtml5.com/hekbu/Vatsalyam-Dec-2026.",
+          "Its theme is Mahakavi Bharathiyar's call: அச்சமில்லை அச்சமில்லை அச்சம் என்பதில்லையே — no fear, no fear at all.",
+        ],
+      },
+      {
+        title: "December Heroes and Their Values",
+        paragraphs: [
+          "Dr. Rajendra Prasad teaches simplicity. Khudiram Bose teaches courage. C. Rajagopalachari teaches wisdom rooted in our epics. Mahakavi Bharathiyar teaches fearlessness and equality.",
+          "Srinivasa Ramanujan teaches that curiosity is greater than poverty. Pandit Madan Mohan Malaviya teaches that education is sacrifice. Shaheed Udham Singh teaches patience and determination.",
+        ],
+      },
+      {
+        title: "Inside the Magazine",
+        paragraphs: [
+          "Articles include: Every Child Is Unique, Understanding the Influence of Advertisements, How Yelling Affects Your Child's Personality, What Your Child Learns From How You Treat Your Spouse, and Father: The Unsung Hero.",
+          "It also carries a CBSE Parenting Calendar 2026–27 and a report on the conference Education — To Know, To Do, To Be.",
+        ],
+      },
+      {
+        title: "A Promise for December",
+        paragraphs: [
+          "One value a week. One story of a hero a week. One honest conversation a day — not about marks, but about what the child learnt and what good the child did.",
+          "Children will forget our gifts. They will never forget our values.",
+        ],
+      },
+    ],
+  },
 ];
