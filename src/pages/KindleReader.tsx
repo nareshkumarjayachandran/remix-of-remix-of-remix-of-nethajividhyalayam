@@ -102,6 +102,7 @@ const KindleReader = () => {
   const [paperTheme, setPaperTheme] = useState<PaperTheme>("sepia");
   const [fontSize, setFontSize] = useState(18);
   const [fontSerif, setFontSerif] = useState(true);
+  const [flipMode, setFlipMode] = useState(false);
   const [readScope, setReadScope] = useState<ReadScope>("page");
   const [activeSpeechSegment, setActiveSpeechSegment] = useState<KindleSpeechSegment | null>(null);
   const [spokenPageIdx, setSpokenPageIdx] = useState<number | null>(null);
@@ -147,6 +148,7 @@ const KindleReader = () => {
     activeCleanupRef.current = nextDoc.cleanup;
     setDoc(nextDoc);
     setPageIdx(0);
+    setFlipMode(Boolean(nextDoc.flipbookUrl));
     setActiveSpeechSegment(null);
     setSpokenPageIdx(null);
     setViewLang("original");
@@ -753,6 +755,28 @@ const KindleReader = () => {
               {translationError && <p role="alert" className="text-xs font-semibold text-destructive">{translationError}</p>}
             </div>
 
+            {doc.flipbookUrl && (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Reading mode">
+                <Button size="sm" variant={flipMode ? "default" : "outline"} aria-pressed={flipMode} onClick={() => setFlipMode(true)}>📖 3D Flipbook</Button>
+                <Button size="sm" variant={!flipMode ? "default" : "outline"} aria-pressed={!flipMode} onClick={() => setFlipMode(false)}>🔊 Voice Reader</Button>
+                <span className="text-xs text-muted-foreground">{flipMode ? "Original magazine pages. Switch to Voice Reader to listen." : "Text summary read aloud with highlights."}</span>
+              </div>
+            )}
+            {doc.flipbookUrl && flipMode ? (
+              <div className="overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+                <iframe
+                  title={`${doc.title} flipbook`}
+                  src={doc.flipbookUrl}
+                  className="block h-[70vh] min-h-[420px] w-full"
+                  allow="fullscreen"
+                  allowFullScreen
+                  loading="lazy"
+                />
+                <div className="flex justify-end border-t border-border p-2">
+                  <a href={doc.flipbookUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary underline">Open full screen in new tab</a>
+                </div>
+              </div>
+            ) : (
             <BookFlipViewer
               doc={doc}
               pageIdx={readScope === "book" ? spokenPageIdx ?? pageIdx : pageIdx}
@@ -777,6 +801,7 @@ const KindleReader = () => {
               onPageChange={goToPage}
               onClose={closeDocument}
             />
+            )}
           </>
         ) : (
           <div className="bg-card border border-dashed border-border rounded-2xl p-10 text-center space-y-3">
