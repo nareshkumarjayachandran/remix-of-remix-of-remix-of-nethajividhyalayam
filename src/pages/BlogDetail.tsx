@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Calendar, User } from "lucide-react";
 import posts from "@/data/blogPosts.json";
 import { formatBlogDate } from "./Blog";
@@ -15,16 +15,32 @@ const BlogDetail = () => {
   const post = posts[idx];
   const frame = useRef<HTMLIFrameElement>(null);
   const [h, setH] = useState(1200);
+  const navigate = useNavigate();
 
   useEffect(() => {
     window.scrollTo(0, 0);
     const el = frame.current;
     if (!el) return;
     const fit = () => { const d = el.contentDocument; if (d) setH(d.documentElement.scrollHeight); };
-    el.addEventListener("load", fit);
+    // Article links open from inside the frame; route them through the app so they work in any embedding.
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      const href = a?.getAttribute("href");
+      if (!a || !href || href.startsWith("#") || e.defaultPrevented || e.button !== 0) return;
+      e.preventDefault();
+      if (href.startsWith("/") && !href.startsWith("//") && !e.ctrlKey && !e.metaKey) navigate(href);
+      else window.open(a.href, "_blank", "noopener,noreferrer");
+    };
+    const onLoad = () => { fit(); el.contentDocument?.addEventListener("click", onClick); };
+    el.addEventListener("load", onLoad);
+    if (el.contentDocument?.readyState === "complete") onLoad();
     const t = setInterval(fit, 1000);
-    return () => { el.removeEventListener("load", fit); clearInterval(t); };
-  }, [slug]);
+    return () => {
+      el.removeEventListener("load", onLoad);
+      el.contentDocument?.removeEventListener("click", onClick);
+      clearInterval(t);
+    };
+  }, [slug, navigate]);
 
   const getBlogSpeechSegments = useCallback(
     (_includeAnswers: boolean, language: SpeechLanguage = "en") => {

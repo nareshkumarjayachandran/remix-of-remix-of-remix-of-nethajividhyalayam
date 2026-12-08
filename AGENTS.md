@@ -42,3 +42,4 @@
 
 - Build video caption text and video hashtag sets in `src/lib/videoCaptions.ts`, reusing poster hashtag sets, so video and poster captions share school contacts and tags.
 - Bake uploaded-video branding through `VideoBrander` using `drawReelBranding` and `recordPhotoReel` with the source audio, accepting only real MP4 output, so social uploads carry the same crest, label and contacts as photo reels.
+- Route internal links clicked inside blog article frames through the app router in `BlogDetail`, opening external links in a new tab, so buttons work even when the site is embedded and `target="_top"` is blocked.
