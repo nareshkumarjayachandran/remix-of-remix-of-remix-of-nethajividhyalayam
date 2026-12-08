@@ -138,3 +138,6 @@
 - [x] Connect date/month/year selection, provisional school schedule details and sunrise Chennai Panchangam; preserve tab locking and selected dates across reloads.
 - [x] Verify future dates, holiday ranges, leap days, Today reset and desktop/tablet/phone views across timezones; 20 focused tests pass.
 - [ ] Replace provisional recurring school schedules with the school's confirmed year-specific timetable when supplied; future official holiday notifications remain subject to confirmation.
+
+# Content-specific blog invitations
+- [x] Remove the Vatsalyam Kindle link and verify parenting/Hindi coaching callouts on desktop and phone; all four browser checks passed, including Contact navigation.
