@@ -16,8 +16,6 @@ export interface KindleDocument {
   format: KindleFormat;
   pages: KindlePage[];
   wordCount: number;
-  /** Optional official online flipbook (embedded read-only in 3D Flipbook mode). */
-  flipbookUrl?: string;
   cleanup?: () => void;
 }
 

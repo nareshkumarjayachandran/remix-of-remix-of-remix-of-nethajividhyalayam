@@ -167,7 +167,6 @@ export const KINDLE_SAMPLE_BOOKS: KindleDocument[] = [
     id: "vatsalyam-dec-2026",
     title: "Vatsalyam — Parenting Magazine (Dec 2026, Issue 3)",
     fileName: "Vatsalyam-Dec-2026.txt",
-    flipbookUrl: "https://online.fliphtml5.com/hekbu/Vatsalyam-Dec-2026/",
     format: "sample",
     wordCount: 330,
     pages: [

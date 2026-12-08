@@ -577,8 +577,9 @@
 /* Kindle Reader: 3D hard-copy book page flip & physical book textures */
 @keyframes kindleFlipNext {
   0% {
-    transform: perspective(1800px) rotateY(14deg) scale(0.985);
-    opacity: 0.72;
+    transform: perspective(1800px) rotateY(-88deg) scale(0.98);
+    opacity: 0.55;
+    box-shadow: -40px 0 60px -20px rgba(0,0,0,0.45);
   }
   100% {
     transform: perspective(1800px) rotateY(0deg) scale(1);
@@ -588,8 +589,9 @@
 
 @keyframes kindleFlipPrev {
   0% {
-    transform: perspective(1800px) rotateY(-14deg) scale(0.985);
-    opacity: 0.72;
+    transform: perspective(1800px) rotateY(88deg) scale(0.98);
+    opacity: 0.55;
+    box-shadow: 40px 0 60px -20px rgba(0,0,0,0.45);
   }
   100% {
     transform: perspective(1800px) rotateY(0deg) scale(1);
@@ -599,15 +601,21 @@
 
 .kindle-flip-next {
   transform-origin: left center;
-  animation: kindleFlipNext 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: kindleFlipNext 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .kindle-flip-prev {
   transform-origin: right center;
-  animation: kindleFlipPrev 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  backface-visibility: hidden;
+  animation: kindleFlipPrev 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .kindle-hardcover-frame {
+  perspective: 2200px;
+  border-left: 6px solid #f3ead7;
+  border-right: 6px solid #f3ead7;
+  outline: 3px double rgba(212,175,55,0.7);
+  outline-offset: -8px;
   background: linear-gradient(135deg, #4b2e1e 0%, #6d4129 48%, #3c2215 100%);
   box-shadow:
     0 24px 48px -12px rgba(25, 14, 7, 0.45),
