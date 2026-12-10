@@ -72,10 +72,15 @@ Deno.serve(async req=>{
  if(claimError||!claim)throw new Error('Could not claim today’s post');runId=claim.id;
  // One AI image and one post per India civil date; no fan-out or automatic replay.
  const draft=dailyPosterContent(date,occasions);
-const result=await generateImage({model:'openai/gpt-image-2.5-sunburst',prompt:`${draft.aiPrompt} Students wear saffron-orange collared shirts and neat warm beige/khaki shorts or skirts. Editorial magazine poster photography: frame the primary subjects cleanly in the lower 54% of the frame with warm natural lighting, and keep the upper 44% open and softly darker (twilight sky, shaded campus arches, or soft dark foliage) with no faces in the top half so large editorial typography overlays cleanly. Absolutely no text, letters, numbers, logos or watermarks.`,size:'1024x1024',quality:'medium',output_format:'jpeg',n:1});
- const first=result.data?.[0];let base64=first?.b64_json;
+// AI artwork is optional: on missing credits or any AI failure, fall back to the free Classic Graphic Banner instead of pausing.
+ let base64:string|null=null;let artworkNote='';
+ try{
+ const result=await generateImage({model:'openai/gpt-image-2.5-sunburst',prompt:`${draft.aiPrompt} Students wear saffron-orange collared shirts and neat warm beige/khaki shorts or skirts. Editorial magazine poster photography: frame the primary subjects cleanly in the lower 54% of the frame with warm natural lighting, and keep the upper 44% open and softly darker (twilight sky, shaded campus arches, or soft dark foliage) with no faces in the top half so large editorial typography overlays cleanly. Absolutely no text, letters, numbers, logos or watermarks.`,size:'1024x1024',quality:'medium',output_format:'jpeg',n:1});
+ const first=result.data?.[0];base64=first?.b64_json??null;
  if(!base64&&first?.url){const image=await fetch(first.url);if(!image.ok)throw new Error('Could not download generated artwork');const bytes=new Uint8Array(await image.arrayBuffer());let binary='';for(const b of bytes)binary+=String.fromCharCode(b);base64=btoa(binary);}
- if(!base64)throw new Error('Artwork was refused or no image returned; automation paused');
+ }catch(aiErr){artworkNote=aiErr instanceof GatewayError?` AI artwork unavailable (${aiErr.code}); used Classic Graphic Banner.`:' AI artwork failed; used Classic Graphic Banner.';base64=null;}
+ if(!base64&&!artworkNote)artworkNote=' AI returned no image; used Classic Graphic Banner.';
+ 
  const {renderDailyPoster}=await import('../_shared/dailyPoster.ts');
  const banner=await renderDailyPoster(base64,draft.title,draft.subtitle,date,occasions.slice(1).map(o=>o.title));
  const postId=crypto.randomUUID();const imagePath=`${owner}/${postId}/banner.jpg`;
@@ -90,7 +95,7 @@ const result=await generateImage({model:'openai/gpt-image-2.5-sunburst',prompt:`
  const {error:postError}=await admin.from('celebration_posts').insert({id:postId,title:draft.title,subtitle:draft.subtitle,greeting:draft.greeting,event_date:date,event_time:'9:00 AM IST',location:draft.location,preset_id:draft.presetId,theme_id:draft.themeId,caption_en:draft.captionEn,caption_ta:draft.captionTa,show_on_home:settings.website,show_on_events:settings.website,is_published:true,created_by:owner,banner_path:imagePath});
  if(postError)throw new Error('Could not publish daily celebration');
  await admin.from('celebration_daily_runs').update({post_id:postId,status:'website_published',message:settings.website?'Website published; sending selected social channels':'Poster saved; sending selected social channels'}).eq('id',runId);
- let status='published';let message=settings.website?'Website published.':'Poster saved.';
+ let status='published';let message=(settings.website?'Website published.':'Poster saved.')+artworkNote;
  const platforms=settings.platforms as ('facebook'|'instagram')[];
  if(platforms.length){
   const caption=socialCaption(draft.captionEn,draft.captionTa,settings.language);

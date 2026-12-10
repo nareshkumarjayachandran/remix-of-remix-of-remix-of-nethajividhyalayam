@@ -43,3 +43,4 @@
 - Build video caption text and video hashtag sets in `src/lib/videoCaptions.ts`, reusing poster hashtag sets, so video and poster captions share school contacts and tags.
 - Bake uploaded-video branding through `VideoBrander` using `drawReelBranding` and `recordPhotoReel` with the source audio, accepting only real MP4 output, so social uploads carry the same crest, label and contacts as photo reels.
 - `BlogDetail` routes in-article links via the app router (external: new tab); embedded frames block `target="_top"`.
+- Daily broadcast treats AI artwork as optional: any AI/credit failure renders the free Classic Graphic Banner via `renderDailyPoster(null, …)` and publishes instead of pausing, so automation never stops for lack of credits.

@@ -26,7 +26,7 @@ export function wrapPosterText(text:string,max=34):string[] {
  for(const word of text.split(/\s+/)){if((line+' '+word).trim().length>max && line){lines.push(line);line=word;}else line=(line+' '+word).trim();}
  if(line)lines.push(line);return lines;
 }
-export async function renderDailyPoster(photoBase64:string,title:string,subtitle:string,date:string,additional:string[]=[]):Promise<Uint8Array> {
+export async function renderDailyPoster(photoBase64:string|null,title:string,subtitle:string,date:string,additional:string[]=[]):Promise<Uint8Array> {
  if(!initialized) initialized=initWasm(fetch('https://cdn.jsdelivr.net/npm/@resvg/resvg-wasm@2.6.2/index_bg.wasm'));
  await initialized;
  const parts=splitEditorial(title);
@@ -51,7 +51,7 @@ export async function renderDailyPoster(photoBase64:string,title:string,subtitle
   </linearGradient>
  </defs>
  <rect width="1080" height="1080" fill="${palette.background}"/>
- <image href="data:image/jpeg;base64,${photoBase64}" width="1080" height="910" preserveAspectRatio="xMidYMid slice"/>
+ ${photoBase64?`<image href="data:image/jpeg;base64,${photoBase64}" width="1080" height="910" preserveAspectRatio="xMidYMid slice"/>`:`<defs><linearGradient id="classicBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0b1b5c"/><stop offset="55%" stop-color="#3b1a6b"/><stop offset="100%" stop-color="#b4470f"/></linearGradient></defs><rect width="1080" height="910" fill="url(#classicBg)"/><circle cx="880" cy="700" r="260" fill="#fb923c" opacity="0.18"/><circle cx="180" cy="760" r="200" fill="#fdf1a9" opacity="0.10"/><rect x="60" y="600" width="960" height="4" fill="#fdf1a9" opacity="0.5"/>`}
  <rect width="1080" height="580" fill="url(#topFade)"/>
  <circle cx="94" cy="94" r="58" fill="${palette.foreground}"/>
  <image href="data:image/png;base64,${emblemBase64}" x="40" y="40" width="108" height="108" clip-path="url(#emblem)"/>
