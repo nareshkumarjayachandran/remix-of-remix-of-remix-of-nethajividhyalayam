@@ -22,7 +22,7 @@
 - Render scheduled posters with the bundled school emblem and font using WASM, and issue public image links only by published celebration ID, so browser-free automation never exposes storage credentials or unfinished artwork.
 - Keep Celebration Studio AI photo generation in the staff-authenticated `generate-celebration-poster` edge function via `@lovable.dev/ai-gateway` with text-free artwork overlaid client-side by the official school emblem and contact strip.
 - Save Studio artwork to private banner storage for every website publication, independently of social delivery; display the saved image without theme recolouring so website posters match the Studio.
-- Keep homepage shortcuts in normal document flow with depth colours defined in global CSS; negative section offsets can obscure published announcement details.
+- Homepage shortcuts stay in normal flow (depth colours in global CSS); negative offsets hide announcements.
 - Keep event video selection, private uploads, published-ID playback links, and staff video delivery functions isolated from photo drafts and automation; website-only branding must never be represented as baked into social MP4s.
 - Track video delivery claims per post/platform and YouTube upload claims per post; use the connected YouTube gateway with bounded resumable chunks and require an explicit audience/privacy choice to prevent duplicates and accidental exposure.
 - Keep Studio festival preset dates and dated annual/broadcast entries in `_shared/festivalDates.ts`, with source-backed Chennai/Tamil Nadu Gregorian dates per year; never reuse a lunar or Tamil solar MM-DD for an unverified year, and label Eid's official holiday dates as moon-sighting dependent.
