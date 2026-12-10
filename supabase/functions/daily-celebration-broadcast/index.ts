@@ -73,13 +73,24 @@ Deno.serve(async req=>{
  // One AI image and one post per India civil date; no fan-out or automatic replay.
  const draft=dailyPosterContent(date,occasions);
 // AI artwork is optional: on missing credits or any AI failure, fall back to the free Classic Graphic Banner instead of pausing.
- let base64:string|null=null;let artworkNote='';
+ let base64:string|null=null;let artworkNote='';let queuedPhotoId:string|null=null;
+ const {data:pref}=await admin.from('celebration_artwork_preferences').select('artwork_mode').eq('user_id',owner).maybeSingle();
+ const mode=pref?.artwork_mode??'graphic';
+ if(mode==='upload'){
+  // Free campus photo queue: oldest unused photo first, one per day; empty or unreadable queue falls back to the classic banner.
+  const {data:next}=await admin.from('celebration_campus_photos').select('id,storage_path').is('used_at',null).order('created_at',{ascending:true}).limit(1).maybeSingle();
+  if(next){const {data:file}=await admin.storage.from('celebration-campus-photos').download(next.storage_path);
+   if(file){const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));base64=btoa(binary);queuedPhotoId=next.id;artworkNote=' Used queued campus photo.';}
+   else artworkNote=' Queued campus photo unreadable; used Classic Graphic Banner.';}
+  else artworkNote=' Campus photo queue empty; used Classic Graphic Banner.';
+ }else if(mode==='ai'){
  try{
  const result=await generateImage({model:'openai/gpt-image-2.5-sunburst',prompt:`${draft.aiPrompt} Students wear saffron-orange collared shirts and neat warm beige/khaki shorts or skirts. Editorial magazine poster photography: frame the primary subjects cleanly in the lower 54% of the frame with warm natural lighting, and keep the upper 44% open and softly darker (twilight sky, shaded campus arches, or soft dark foliage) with no faces in the top half so large editorial typography overlays cleanly. Absolutely no text, letters, numbers, logos or watermarks.`,size:'1024x1024',quality:'medium',output_format:'jpeg',n:1});
  const first=result.data?.[0];base64=first?.b64_json??null;
  if(!base64&&first?.url){const image=await fetch(first.url);if(!image.ok)throw new Error('Could not download generated artwork');const bytes=new Uint8Array(await image.arrayBuffer());let binary='';for(const b of bytes)binary+=String.fromCharCode(b);base64=btoa(binary);}
  }catch(aiErr){artworkNote=aiErr instanceof GatewayError?` AI artwork unavailable (${aiErr.code}); used Classic Graphic Banner.`:' AI artwork failed; used Classic Graphic Banner.';base64=null;}
  if(!base64&&!artworkNote)artworkNote=' AI returned no image; used Classic Graphic Banner.';
+ }else artworkNote=' Classic Graphic Banner.';
  
  const {renderDailyPoster}=await import('../_shared/dailyPoster.ts');
  const banner=await renderDailyPoster(base64,draft.title,draft.subtitle,date,occasions.slice(1).map(o=>o.title));
@@ -94,6 +105,7 @@ Deno.serve(async req=>{
  }
  const {error:postError}=await admin.from('celebration_posts').insert({id:postId,title:draft.title,subtitle:draft.subtitle,greeting:draft.greeting,event_date:date,event_time:'9:00 AM IST',location:draft.location,preset_id:draft.presetId,theme_id:draft.themeId,caption_en:draft.captionEn,caption_ta:draft.captionTa,show_on_home:settings.website,show_on_events:settings.website,is_published:true,created_by:owner,banner_path:imagePath});
  if(postError)throw new Error('Could not publish daily celebration');
+ if(queuedPhotoId)await admin.from('celebration_campus_photos').update({used_at:new Date().toISOString(),used_on:date}).eq('id',queuedPhotoId);
  await admin.from('celebration_daily_runs').update({post_id:postId,status:'website_published',message:settings.website?'Website published; sending selected social channels':'Poster saved; sending selected social channels'}).eq('id',runId);
  let status='published';let message=(settings.website?'Website published.':'Poster saved.')+artworkNote;
  const platforms=settings.platforms as ('facebook'|'instagram')[];

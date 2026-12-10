@@ -199,6 +199,37 @@ export type Database = {
         }
         Relationships: []
       }
+      celebration_campus_photos: {
+        Row: {
+          created_at: string
+          file_name: string
+          id: string
+          storage_path: string
+          uploaded_by: string
+          used_at: string | null
+          used_on: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name?: string
+          id?: string
+          storage_path: string
+          uploaded_by: string
+          used_at?: string | null
+          used_on?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          id?: string
+          storage_path?: string
+          uploaded_by?: string
+          used_at?: string | null
+          used_on?: string | null
+        }
+        Relationships: []
+      }
       celebration_daily_runs: {
         Row: {
           created_at: string

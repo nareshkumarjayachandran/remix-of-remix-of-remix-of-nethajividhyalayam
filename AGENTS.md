@@ -9,11 +9,11 @@
 - Format outgoing form-email timestamps through `supabase/functions/_shared/emailDates.ts` so server timezone cannot alter the school submission time.
 - Keep Hostinger deployment in a single GitHub Actions workflow that builds locked dependencies and uploads only `dist/` over FTPS using repository secrets; serialize uploads to avoid overlapping production releases.
 - Keep Kindle uploader identities and storage private; expose only safe catalog fields through the catalog function and issue short-lived downloads by published item ID so visitors cannot read unfinished uploads or staff details.
-- Keep Tamil voice setup help in the shared Voice Reader so blogs and book reading use the same device-aware fallback without external speech services.
+- Tamil voice setup help lives in the shared Voice Reader for blogs and books.
 - Keep direct worksheet publishing in `src/lib/worksheetPublishing.ts`, using the existing private library upload service after checking protected staff roles; generate real DOCX files so the existing reader can parse them reliably.
 - Map Kindle speech to explicit page/paragraph positions in `src/lib/kindleSpeech.ts` and highlight on speech start/end events, so translations, skipped lines, spreads, and full-book reading cannot drift through inferred offsets.
 - Keep small-screen speech-follow scrolling in `BookPageContent` tied to the active paragraph, so stacked translations and full-screen readers follow actual speech without moving desktop pages.
-- Keep primary navigation JSON-LD in the static `index.html` head aligned with public routes so crawlers receive it without running JavaScript.
+- Navigation JSON-LD stays static in `index.html`, aligned with public routes.
 - Keep route metadata in `src/lib/pageSeo.ts` and apply it through a single router-aware Helmet component, leaving static social tags as a fallback and no static canonical, so public pages identify themselves without duplicate canonicals.
 - Emit route-specific HTML heads from the existing static sitemap during Vite builds using the same page metadata, so Hostinger serves accurate canonical and social tags without JavaScript or a runtime server.
 - Keep Celebration & Banner Studio publishing in `public.celebration_posts` gated to protected staff/admin roles via `has_role`, while keeping banner design and PNG export client-side so staff can create graphics immediately and publish safely to the live homepage and events page.
@@ -44,3 +44,4 @@
 - Bake uploaded-video branding through `VideoBrander` using `drawReelBranding` and `recordPhotoReel` with the source audio, accepting only real MP4 output, so social uploads carry the same crest, label and contacts as photo reels.
 - `BlogDetail`: in-article links via app router; external in new tab.
 - Daily broadcast: AI artwork optional; on failure render `renderDailyPoster(null,…)` and publish, never pause.
+- Daily 9 AM art follows owner's default: upload→oldest unused queued photo (marked used), ai→AI, else classic; classic fallback.

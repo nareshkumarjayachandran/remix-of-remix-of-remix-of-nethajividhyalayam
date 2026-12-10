@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
+import CampusPhotoQueue from "./CampusPhotoQueue";
 import type { BannerFormatId, PosterLayoutId } from "@/lib/celebrationPresets";
 
 interface LocalCampusPhoto {
@@ -425,6 +426,8 @@ const PosterArtworkPanel = ({
           </div>
         </div>
       )}
+
+      {artworkMode === "upload" && signedIn && <CampusPhotoQueue />}
 
       {statusMessage && (
         <p className="text-xs text-muted-foreground" role="status">
