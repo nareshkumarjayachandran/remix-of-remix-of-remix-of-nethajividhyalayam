@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
-import { ChevronLeft, ChevronRight, FolderOpen, ImagePlus, Loader2, Palette, Sparkles, Star, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, FolderOpen, ImagePlus, Loader2, Palette, Sparkles, Star, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -88,6 +88,26 @@ const PosterArtworkPanel = ({
     setStatusMessage(`Selected photo ${wrapped + 1} of ${list.length}: ${chosen.name}`);
     const thumb = stripRef.current?.children.item(wrapped) as HTMLElement | null;
     thumb?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  };
+
+  const removePcPhoto = (index: number) => {
+    const target = pcPhotos[index];
+    if (!target) return;
+    const next = pcPhotos.filter((_, i) => i !== index);
+    setPcPhotos(next);
+    const wasShown = backgroundImageUrl === target.url;
+    if (next.length === 0) {
+      setActivePhotoIndex(0);
+      setBulkStripOpen(false);
+      if (wasShown) onImageChange(undefined);
+      setStatusMessage("All bulk photos removed.");
+    } else {
+      const newIndex = index < activePhotoIndex ? activePhotoIndex - 1 : Math.min(activePhotoIndex, next.length - 1);
+      setActivePhotoIndex(newIndex);
+      if (wasShown) onImageChange(next[newIndex]!.url);
+      setStatusMessage(`Removed ${target.name}.`);
+    }
+    setTimeout(() => URL.revokeObjectURL(target.url), 150);
   };
 
   const slideStrip = (direction: -1 | 1) => {
@@ -397,6 +417,17 @@ const PosterArtworkPanel = ({
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-6 w-6"
+                aria-label="Close bulk photos"
+                title="Close"
+                onClick={() => setBulkStripOpen(false)}
+              >
+                <X className="w-3.5 h-3.5" />
+              </Button>
             </div>
           </div>
           <div
@@ -408,8 +439,8 @@ const PosterArtworkPanel = ({
             {pcPhotos.map((photo, idx) => {
               const selected = idx === activePhotoIndex && backgroundImageUrl === photo.url;
               return (
+                <div key={photo.id} className="relative shrink-0">
                 <button
-                  key={photo.id}
                   type="button"
                   role="option"
                   aria-selected={selected}
@@ -421,6 +452,16 @@ const PosterArtworkPanel = ({
                 >
                   <img src={photo.url} alt={photo.name} className="w-full h-full object-cover" />
                 </button>
+                <button
+                  type="button"
+                  aria-label={`Remove ${photo.name}`}
+                  title="Remove photo"
+                  onClick={() => removePcPhoto(idx)}
+                  className="absolute top-0.5 right-0.5 z-10 w-4 h-4 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center shadow hover:scale-110 transition-transform"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+                </div>
               );
             })}
           </div>
