@@ -4,11 +4,11 @@ The managed `daily-celebration-9am-ist` schedule invokes `daily-celebration-broa
 
 ## Staff controls
 
-Sign in to Celebration Studio, choose categories and destinations, switch Daily 9 AM Auto-Broadcast ON, and select Save Daily Settings. Default is OFF. Run Today Now uses saved settings and explicitly confirms the public destinations and AI cost.
+Sign in to Celebration Studio, choose categories and destinations, switch Daily 9 AM Auto-Broadcast ON, and select Save 9 AM Schedule (stores the rules only; publishes nothing). Default is OFF. Publish Today Immediately posts the current day at once and confirms the public destinations before sending.
 
 The calendar covers every civil date through curated fixed-date anniversaries/observances or a rotating school-life fallback. It is not a claim that every date has an official national/international observance. Lunar festivals, traditional calendar birthdays and campus dates must be added with their confirmed date for the applicable year; no fixed Gregorian dates are guessed. References are provided in the picker; editorial review remains recommended before adding more historical dates.
 
-Multiple matching occasions share one poster and appear in its captions. Only one image and one publication attempt is permitted per India date. A 15-minute database lease prevents concurrent generation, and the unique daily claim prevents a second invocation from regenerating or republishing completed, failed or ambiguous work. Failed AI runs persist a pause reason. Restore credits or permissions before choosing Resume After Fixing; resumption does not replay the failed day.
+Multiple matching occasions share one poster and appear in its captions. Only one image and one publication attempt is permitted per India date. A 15-minute database lease prevents concurrent generation, and the unique daily claim prevents a second invocation from regenerating or republishing completed, failed or ambiguous work. If AI artwork is unavailable, the run falls back to the free Classic Graphic Banner instead of pausing. A stored pause reason still needs attention before choosing Resume After Fixing; resumption does not replay the failed day.
 
 Website publication is independent of social delivery failures. Social status is recorded; timeouts are not retried. OFF stops future scheduled generations; if switched off during generation, the scheduled publication is cancelled before it posts. Already published images/posts remain online.
 
