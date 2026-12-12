@@ -32,7 +32,9 @@ export function useStaffPublishingAccess() {
       return data?.some(row => row.role === "admin" || row.role === "staff") ?? false;
     },
   });
-  const checking = !auth.ready || Boolean(auth.user && (roles.isPending || roles.isFetching));
+  // Background rechecks must not hide an already verified user's panels.
+  // A new user's query is still pending, and errors/revoked roles fail closed below.
+  const checking = !auth.ready || Boolean(auth.user && roles.isPending);
   return {
     user: auth.user,
     checking,
