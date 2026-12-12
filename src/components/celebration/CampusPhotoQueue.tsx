@@ -83,7 +83,7 @@ const CampusPhotoQueue = () => {
     <div className="rounded-lg border border-border bg-background p-2 space-y-1.5" data-testid="campus-photo-queue">
       <div className="flex items-center justify-between gap-2 text-[11px] px-0.5">
         <span className="font-medium text-foreground flex items-center gap-1">
-          <CalendarClock className="w-3.5 h-3.5" /> Daily 9 AM Photo Queue ({photos.length})
+          <CalendarClock className="w-3.5 h-3.5" /> Daily Photo Queue ({photos.length})
         </span>
         <Button type="button" variant="outline" size="sm" className="h-6 px-2 text-[11px]" disabled={uploading} onClick={() => inputRef.current?.click()}>
           {uploading ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <CloudUpload className="w-3 h-3 mr-1" />}
@@ -93,7 +93,7 @@ const CampusPhotoQueue = () => {
       </div>
       {error ? <p className="text-[11px] text-muted-foreground">Sign in as staff to see the photo queue.</p>
         : isLoading ? <p className="text-[11px] text-muted-foreground">Loading queue…</p>
-        : photos.length === 0 ? <p className="text-[11px] text-muted-foreground">No photos queued. When empty, the 9 AM post uses the Classic Graphic Banner.</p>
+        : photos.length === 0 ? <p className="text-[11px] text-muted-foreground">No photos queued. When empty, the daily post uses the Classic Graphic Banner.</p>
         : (
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {photos.map((p, i) => (

@@ -1,10 +1,10 @@
 # Daily celebration broadcast
 
-The managed `daily-celebration-9am-ist` schedule invokes `daily-celebration-broadcast` once per day at 03:30 UTC (09:00 Asia/Kolkata). Generation begins then; publishing follows when the image is ready. No browser needs to remain open.
+The managed `daily-celebration-9am-ist` schedule invokes `daily-celebration-broadcast` hourly at minute 30 UTC (the top of each Asia/Kolkata hour). Only the saved India-time hour proceeds; other callbacks return before artwork or publishing. Generation begins then; publishing follows when the image is ready. No browser needs to remain open.
 
 ## Staff controls
 
-Sign in to Celebration Studio, choose categories and destinations, switch Daily 9 AM Auto-Broadcast ON, and select Save 9 AM Schedule (stores the rules only; publishes nothing). Default is OFF. Publish Today Immediately posts the current day at once and confirms the public destinations before sending.
+Sign in to Celebration Studio, choose a posting hour (12:00 AM midnight by default), categories and destinations, switch Daily Auto-Broadcast ON, and select Save Daily Schedule (stores the rules only; publishes nothing). Default is OFF. Publish Today Immediately posts the current day at once and confirms the public destinations before sending.
 
 The calendar covers every civil date through curated fixed-date anniversaries/observances or a rotating school-life fallback. It is not a claim that every date has an official national/international observance. Lunar festivals, traditional calendar birthdays and campus dates must be added with their confirmed date for the applicable year; no fixed Gregorian dates are guessed. References are provided in the picker; editorial review remains recommended before adding more historical dates.
 

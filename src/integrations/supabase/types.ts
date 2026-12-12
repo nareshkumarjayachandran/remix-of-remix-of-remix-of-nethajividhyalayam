@@ -130,6 +130,7 @@ export type Database = {
       }
       celebration_automation_settings: {
         Row: {
+          broadcast_hour: number
           categories: string[]
           enabled: boolean
           id: boolean
@@ -143,6 +144,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          broadcast_hour?: number
           categories?: string[]
           enabled?: boolean
           id?: boolean
@@ -155,6 +157,7 @@ export type Database = {
           website?: boolean
         }
         Update: {
+          broadcast_hour?: number
           categories?: string[]
           enabled?: boolean
           id?: boolean

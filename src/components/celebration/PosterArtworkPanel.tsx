@@ -162,7 +162,7 @@ const PosterArtworkPanel = ({
     }
   };
 
-  // One automatic attempt per AI-mode entry only when AI is the saved default and Daily 9 AM Auto-Broadcast is ON.
+  // One automatic attempt per AI-mode entry only when AI is the saved default and Daily Auto-Broadcast is ON.
   const generateRef = useRef(handleGenerateAiPhoto);
   generateRef.current = handleGenerateAiPhoto;
   useEffect(() => {
@@ -308,7 +308,7 @@ const PosterArtworkPanel = ({
         </div>}
         {preferenceError && <p role="alert" className="text-xs text-destructive">Could not load your saved default. You can still choose artwork or save it again.</p>}
         <p id="cel-artwork-default-note" className="text-[11px] leading-snug text-muted-foreground">The star marks your default artwork option, used when Studio opens or is reset. AI uses AI credits; Upload and Graphic are free. Editing never regenerates.</p>
-        <p id="cel-ai-auto-note" className="text-[11px] leading-snug text-muted-foreground">{defaultArtworkMode === "ai" && dailyAutoBroadcastEnabled ? "Automatic AI generation is active because Generate AI Photo is your default and Daily 9 AM Auto-Broadcast is ON." : "Automatic AI generation runs only when Generate AI Photo is set as your default and Daily 9 AM Auto-Broadcast is ON. You can always press Generate AI Photo manually."}</p>
+        <p id="cel-ai-auto-note" className="text-[11px] leading-snug text-muted-foreground">{defaultArtworkMode === "ai" && dailyAutoBroadcastEnabled ? "Automatic AI generation is active because Generate AI Photo is your default and Daily Auto-Broadcast is ON." : "Automatic AI generation runs only when Generate AI Photo is set as your default and Daily Auto-Broadcast is ON. You can always press Generate AI Photo manually."}</p>
         {artworkMode === "ai" && defaultArtworkMode === "ai" && defaultReady && !signedIn && <p className="text-xs text-muted-foreground">Sign in as school staff below to use automatic AI generation.</p>}
       </div>
       {artworkMode === "graphic" && <p className="text-xs text-muted-foreground">Use the colour, font, logo and text controls below. Any selected photo is kept while you switch options.</p>}

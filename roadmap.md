@@ -141,3 +141,7 @@
 
 # Content-specific blog invitations
 - [x] Remove the Vatsalyam Kindle link and verify parenting/Hindi coaching callouts on desktop and phone; all four browser checks passed, including Contact navigation.
+
+# Selectable daily broadcast time
+- [x] Add midnight default, hour dropdown, persisted staff settings and matching scheduler checks.
+- [x] Verify timing rules, saving the dropdown, and deployed status without sending social posts.

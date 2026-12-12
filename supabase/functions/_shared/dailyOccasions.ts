@@ -1,3 +1,4 @@
+import { broadcastTimeLabel } from './dailyBroadcastTime.ts';
 import { festivalsForYear } from './festivalDates.ts';
 export { FESTIVAL_DEFINITIONS, festivalDateForYear, festivalDateLabel, festivalDefinitionById } from './festivalDates.ts';
 export type DailyCategory = 'lunar' | 'global' | 'leaders' | 'festivals' | 'daily';
@@ -8,8 +9,7 @@ export const DAILY_CATEGORIES: {id: DailyCategory; label: string}[] = [
  {id:'global',label:'Student & Global Days'}, {id:'leaders',label:'Freedom Fighters & Icons'},
  {id:'festivals',label:'Campus & National Events'}, {id:'daily',label:'Daily School Life'},
 ];
-export const DAILY_SCHEDULE_UTC = '30 3 * * *';
-export const DAILY_TIME_LABEL = '9:00 AM • India time';
+export { DAILY_SCHEDULE_UTC, broadcastTimeLabel, isBroadcastHour } from './dailyBroadcastTime.ts';
 export function schoolDate(now = new Date()): string {
  const parts = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
  const value=(key:string)=>parts.find(p=>p.type===key)?.value ?? '';
@@ -397,7 +397,7 @@ export function dailyRunDecision(settings:{enabled:boolean;pause_reason:string},
  if(settings.pause_reason) return 'paused';
  return settings.enabled || manual ? 'run' : 'off';
 }
-export function dailyPosterContent(date:string, occasions:DailyOccasion[]) {
+export function dailyPosterContent(date:string, occasions:DailyOccasion[], hour = 0) {
  const primary=occasions[0];
  if(!primary) throw new Error('No occasion selected');
  const titles=occasions.map(o=>o.title);
@@ -409,5 +409,5 @@ export function dailyPosterContent(date:string, occasions:DailyOccasion[]) {
  const captionEn=`${date} • Today's leaders & occasions\n\n${occasions.map(o=>`${o.title}\n${o.description}`).join('\n\n')}\n\n${footer}\n\n${hashtags}`;
  const captionTa=`${date} • இன்றைய தலைவர்கள் மற்றும் சிறப்பு நாட்கள்\n\n${titles.join('\n')}\n\nஅறிவு, அன்பு, ஒற்றுமை மற்றும் சேவை உணர்வுடன் நம் குழந்தைகளின் எதிர்காலத்தை வளர்ப்போம்.\n\nநேதாஜி வித்யாலயம் நர்சரி மற்றும் பிரைமரி பள்ளி\n${footer}\n\n${hashtags}`;
  const scene=primary.category==='leaders'?`Dignified fine-art portrait tribute to ${primary.title.split(' — ')[0]}, accurate respectful historical likeness, with young Indian pupils respectfully learning about the leader, calm school assembly.`:primary.category==='global'?`Bright editorial Indian primary school classroom scene celebrating ${primary.title}, children engaged in age-appropriate inclusive activities, clear subjects, natural light.`:`Joyful Indian primary school children enjoying ${primary.title}, warm daylight, clean school campus and garden.`;
- return {title,subtitle,greeting,captionEn,captionTa,presetId:primary.id,themeId:'patriotic-tri',eventDate:date,eventTime:'9:00 AM IST',location:'School Campus, Kovilambakkam',aiPrompt:scene};
+ return {title,subtitle,greeting,captionEn,captionTa,presetId:primary.id,themeId:'patriotic-tri',eventDate:date,eventTime:`${broadcastTimeLabel(hour)} IST`,location:'School Campus, Kovilambakkam',aiPrompt:scene};
 }

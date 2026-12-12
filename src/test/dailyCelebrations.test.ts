@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { DAILY_CATEGORIES, DAILY_OCCASIONS, DAILY_SCHEDULE_UTC, annualOccasionsForYear, dailyRunDecision, occasionsForDate, schoolDate, dailyPosterContent } from '@/lib/dailyCelebrations';
 import officialFixedDates from './fixtures/unObservanceDates.json';
 describe('Daily celebration automation', () => {
-  it('runs daily at 9 AM India time (03:30 UTC)', () => {
-    expect(DAILY_SCHEDULE_UTC).toBe('30 3 * * *');
-    expect(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date('2026-12-03T03:30:00Z'))).toBe('09:00');
+  it('checks at the top of every India-time hour', () => {
+    expect(DAILY_SCHEDULE_UTC).toBe('30 * * * *');
+    expect(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date('2026-12-03T18:30:00Z'))).toBe('00:00');
   });
   it('OFF skips a scheduled broadcast', () => {
     expect(dailyRunDecision({enabled:false,pause_reason:''},false)).toBe('off');

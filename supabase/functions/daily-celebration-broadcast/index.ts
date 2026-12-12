@@ -4,6 +4,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3.25.76';
 import { authenticateCronRequest } from '../_shared/cron-auth.ts';
+import { broadcastTimeLabel, indiaHour, isBroadcastHour } from '../_shared/dailyBroadcastTime.ts';
 import { schoolDate, occasionsForDate, dailyPosterContent, dailyRunDecision, type DailyCategory, type DailyOccasion } from '../_shared/dailyOccasions.ts';
 import { hasCelebrationStaffRole, resolveDirectMetaConfig, socialCaption, validateSocialSelection } from '../_shared/celebrationSocial.ts';
 import { publishToFacebook, publishToInstagram } from '../_shared/metaPublish.ts';
@@ -12,7 +13,7 @@ const category=z.enum(['lunar','global','leaders','festivals','daily']);
 const schema=z.discriminatedUnion('action',[
  z.object({action:z.literal('status')}).strict(),
  z.object({action:z.literal('preview'),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional()}).strict(),
- z.object({action:z.literal('save'),enabled:z.boolean(),categories:z.array(category).min(1).max(5),platforms:z.array(z.enum(['facebook','instagram'])).max(2),website:z.boolean(),language:z.enum(['en','ta','bilingual']),resume:z.boolean().optional()}).strict(),
+ z.object({action:z.literal('save'),enabled:z.boolean(),broadcast_hour:z.number().int().min(0).max(23).optional(),categories:z.array(category).min(1).max(5),platforms:z.array(z.enum(['facebook','instagram'])).max(2),website:z.boolean(),language:z.enum(['en','ta','bilingual']),resume:z.boolean().optional()}).strict(),
  z.object({action:z.literal('run')}).strict(),z.object({action:z.literal('cron')}).strict(),
 ]);
 Deno.serve(async req=>{
@@ -41,9 +42,11 @@ Deno.serve(async req=>{
  if(settingsError||!settings)throw new Error('Could not load daily settings');
  if(body.action==='save'){
   if(!body.website&&!body.platforms.length)return respond({error:'Select the website or at least one social channel'},400);
-  const {data,error}=await admin.from('celebration_automation_settings').update({enabled:body.enabled,categories:[...new Set(body.categories)],platforms:[...new Set(body.platforms)],website:body.website,language:body.language,owner_id:userId,pause_reason:body.resume?'':settings.pause_reason,updated_at:new Date().toISOString()}).eq('id',true).select('*').single();
+  const {data,error}=await admin.from('celebration_automation_settings').update({enabled:body.enabled,broadcast_hour:body.broadcast_hour??settings.broadcast_hour??0,categories:[...new Set(body.categories)],platforms:[...new Set(body.platforms)],website:body.website,language:body.language,owner_id:userId,pause_reason:body.resume?'':settings.pause_reason,updated_at:new Date().toISOString()}).eq('id',true).select('*').single();
   if(error)throw new Error('Could not save daily settings');return respond({settings:data});
  }
+ // Skip before any calendar, lease, artwork or delivery work at other hours.
+ if(body.action==='cron'&&(!settings.enabled||settings.pause_reason||!isBroadcastHour(settings.broadcast_hour??0)))return respond({status:'skipped',message:'Outside the enabled daily broadcast time.'});
  const date=body.action==='preview'&&body.date?body.date:schoolDate();
  if(!Number.isFinite(Date.parse(date+'T00:00:00Z'))||new Date(date+'T00:00:00Z').toISOString().slice(0,10)!==date)return respond({error:'Choose a valid calendar date'},400);
  const {data:custom,error:calendarError}=await admin.from('celebration_calendar_entries').select('*').eq('occasion_date',date);
@@ -54,7 +57,7 @@ Deno.serve(async req=>{
   const {data:runs,error}=await admin.from('celebration_daily_runs').select('*').order('school_date',{ascending:false}).limit(14);
   if(error)throw new Error('Could not load daily history');return respond({settings,runs,today:occasions,date});
  }
- if(body.action==='preview')return respond({date,occasions,draft:occasions.length?dailyPosterContent(date,occasions):null});
+ if(body.action==='preview')return respond({date,occasions,draft:occasions.length?dailyPosterContent(date,occasions,settings.broadcast_hour??0):null});
  const decision=dailyRunDecision(settings,body.action==='run');
  if(decision!=='run')return respond({status:'skipped',message:decision==='off'?'Daily automation is OFF':settings.pause_reason});
  if(!occasions.length)return respond({status:'skipped',message:'No matching occasion; enable Daily School Life for everyday posters.'});
@@ -71,7 +74,7 @@ Deno.serve(async req=>{
  }
  if(claimError||!claim)throw new Error('Could not claim today’s post');runId=claim.id;
  // One AI image and one post per India civil date; no fan-out or automatic replay.
- const draft=dailyPosterContent(date,occasions);
+ const draft=dailyPosterContent(date,occasions,settings.broadcast_hour??0);
 // AI artwork is optional: on missing credits or any AI failure, fall back to the free Classic Graphic Banner instead of pausing.
  let base64:string|null=null;let artworkNote='';let queuedPhotoId:string|null=null;
  const {data:pref}=await admin.from('celebration_artwork_preferences').select('artwork_mode').eq('user_id',owner).maybeSingle();
@@ -98,12 +101,12 @@ Deno.serve(async req=>{
  const {error:uploadError}=await admin.storage.from('celebration-banners').upload(imagePath,banner,{contentType:'image/jpeg'});
  if(uploadError)throw new Error('Could not save daily poster');
  // Re-read the switch before publication, so switching OFF during generation cancels a scheduled publish.
- const {data:latest}=await admin.from('celebration_automation_settings').select('enabled,pause_reason').eq('id',true).single();
- if(!latest||latest.pause_reason||(body.action==='cron'&&!latest.enabled)){
+ const {data:latest}=await admin.from('celebration_automation_settings').select('enabled,pause_reason,broadcast_hour').eq('id',true).single();
+ if(!latest||latest.pause_reason||(body.action==='cron'&&(!latest.enabled||latest.broadcast_hour!==settings.broadcast_hour))){
   await admin.from('celebration_daily_runs').update({status:'cancelled',message:'Automation switched OFF or paused during artwork generation',updated_at:new Date().toISOString()}).eq('id',runId);
   return respond({status:'cancelled',message:'Automation stopped before publication'});
  }
- const {error:postError}=await admin.from('celebration_posts').insert({id:postId,title:draft.title,subtitle:draft.subtitle,greeting:draft.greeting,event_date:date,event_time:'9:00 AM IST',location:draft.location,preset_id:draft.presetId,theme_id:draft.themeId,caption_en:draft.captionEn,caption_ta:draft.captionTa,show_on_home:settings.website,show_on_events:settings.website,is_published:true,created_by:owner,banner_path:imagePath});
+ const {error:postError}=await admin.from('celebration_posts').insert({id:postId,title:draft.title,subtitle:draft.subtitle,greeting:draft.greeting,event_date:date,event_time:`${broadcastTimeLabel(body.action==='cron'?settings.broadcast_hour:indiaHour())} IST`,location:draft.location,preset_id:draft.presetId,theme_id:draft.themeId,caption_en:draft.captionEn,caption_ta:draft.captionTa,show_on_home:settings.website,show_on_events:settings.website,is_published:true,created_by:owner,banner_path:imagePath});
  if(postError)throw new Error('Could not publish daily celebration');
  if(queuedPhotoId)await admin.from('celebration_campus_photos').update({used_at:new Date().toISOString(),used_on:date}).eq('id',queuedPhotoId);
  await admin.from('celebration_daily_runs').update({post_id:postId,status:'website_published',message:settings.website?'Website published; sending selected social channels':'Poster saved; sending selected social channels'}).eq('id',runId);

@@ -18,7 +18,7 @@
 - Emit route-specific HTML heads from the existing static sitemap during Vite builds using the same page metadata, so Hostinger serves accurate canonical and social tags without JavaScript or a runtime server.
 - Keep Celebration & Banner Studio publishing in `public.celebration_posts` gated to protected staff/admin roles via `has_role`, while keeping banner design and PNG export client-side so staff can create graphics immediately and publish safely to the live homepage and events page.
 - Keep celebration social publishing in the authenticated `publish-celebration-webhook` edge function calling the Meta Graph API directly with private 24-hour image links and a unique delivery claim per post; never expose tokens or auto-retry ambiguous timeouts.
-- Keep daily celebration dates and the UTC-based annual weekday/range resolver in `_shared/dailyOccasions.ts`, shared by Studio browsing and the managed 9 AM IST job, with one leased, uniquely claimed run per India civil date and persisted AI pause reasons; use confirmed year-specific dates for lunar festivals to prevent duplicate or incorrectly dated posts.
+- Keep daily celebration dates and the UTC-based annual weekday/range resolver in `_shared/dailyOccasions.ts`, shared by Studio browsing and the managed daily IST job, with one leased, uniquely claimed run per India civil date; use confirmed year-specific dates for lunar festivals to prevent duplicate or incorrectly dated posts.
 - Render scheduled posters with the bundled school emblem and font using WASM, and issue public image links only by published celebration ID, so browser-free automation never exposes storage credentials or unfinished artwork.
 - Keep Celebration Studio AI photo generation in the staff-authenticated `generate-celebration-poster` edge function via `@lovable.dev/ai-gateway` with text-free artwork overlaid client-side by the official school emblem and contact strip.
 - Save Studio artwork to private banner storage for every website publication, independently of social delivery; display the saved image without theme recolouring so website posters match the Studio.
@@ -29,7 +29,7 @@
 - Resolve optional Studio decorative lines in `resolveBannerLines` without injecting defaults, so fresh and reset banners stay line-free while manual additions remain editable.
 
 - Keep occasion date parsing and default badge colours in `_shared/dateBadge.ts`, shared by canvas and scheduled SVG posters, so date labels remain consistent without guessing unresolved dates.
-- Keep artwork modes explicit; open/reset with the person's chosen default (Classic Graphic Banner fallback), retain photos in graphic mode, and auto-generate AI artwork once per AI-mode entry only when Generate AI Photo is the saved default and Daily 9 AM Auto-Broadcast is ON; manual generation stays available, and editing or failed-response rerenders never replay it.
+- Keep artwork modes explicit; open/reset with the person's chosen default (Classic Graphic Banner fallback), retain photos in graphic mode, and auto-generate AI artwork once per AI-mode entry only when Generate AI Photo is the saved default and Daily Auto-Broadcast is ON; manual generation stays available, and editing or failed-response rerenders never replay it.
 - Keep personal artwork defaults in `celebration_artwork_preferences` through `useArtworkPreference` with owner-only access; guests use a visit-only default so no browser persistence substitutes for Cloud.
 - Keep title splitting, sizing and wrapping in `src/lib/bannerTitle.ts` for both Studio canvas paths so clean dual-size titles share wrapping, scaling and one movable title box.
 
@@ -44,4 +44,4 @@
 - Bake uploaded-video branding through `VideoBrander` using `drawReelBranding` and `recordPhotoReel` with the source audio, accepting only real MP4 output, so social uploads carry the same crest, label and contacts as photo reels.
 - `BlogDetail`: in-article links via app router; external in new tab.
 - Daily broadcast: AI artwork optional; on failure render `renderDailyPoster(null,…)` and publish, never pause.
-- Daily 9 AM art follows owner's default: upload→oldest unused queued photo (marked used), ai→AI, else classic; classic fallback.
+- Daily art: owner's upload queue or AI choice, else classic. `dailyBroadcastTime.ts` gates hourly callbacks by saved IST hour; midnight default, one claim/date.

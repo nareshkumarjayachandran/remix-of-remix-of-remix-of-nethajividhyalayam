@@ -1,0 +1,1 @@
+ALTER TABLE public.celebration_automation_settings ADD COLUMN broadcast_hour integer NOT NULL DEFAULT 0 CHECK (broadcast_hour BETWEEN 0 AND 23);
