@@ -145,3 +145,7 @@
 # Selectable daily broadcast time
 - [x] Add midnight default, hour dropdown, persisted staff settings and matching scheduler checks.
 - [x] Verify timing rules, saving the dropdown, and deployed status without sending social posts.
+
+# Unattended Studio-style posters
+- [x] Match unattended poster branding, title flow, subtitle and contacts to Studio without modifying broadcasting.
+- [x] Verify four actual graphic/photo renders, Studio loading and 331 title/calendar/timing tests; deployed and checked read-only status without sending posts.

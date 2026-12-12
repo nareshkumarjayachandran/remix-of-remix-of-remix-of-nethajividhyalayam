@@ -1,70 +1,94 @@
 import { dateBadgeSvg } from './dateBadge.ts';
+import { layoutBannerTitle, wrapText, type BannerTextContext } from './bannerTitle.ts';
 import { Resvg, initWasm } from 'npm:@resvg/resvg-wasm@2.6.2';
+import opentype from 'npm:opentype.js@1.3.4';
 import jpeg from 'npm:jpeg-js@0.4.4';
 import { emblemBase64, posterFontBase64 } from './posterAssets.ts';
- const palette={background:'#050a2c',footer:'#08123b',accent:'#fdf1a9',gold:'#fb923c',foreground:'#ffffff'};
-let initialized:Promise<void>|undefined;
-const bytes=(s:string)=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c] ?? c));
-const PREFIXES=new Set(['international','world','national','happy','annual','global','indian','tamil','grand','all']);
-const SUFFIXES=new Set(['day','jayanti','anniversary','week','month','festival','meet','celebration','ceremony','utsav','diwas','eve']);
-function splitEditorial(title:string){
- const words=title.trim().split(/\s+/).filter(Boolean);
- if(words.length>=3&&PREFIXES.has(words[0]!.toLowerCase())&&SUFFIXES.has(words[words.length-1]!.toLowerCase())){
-  return {prefix:words[0]!.toUpperCase(),hero:words.slice(1,-1).join(' ').toUpperCase(),suffix:words[words.length-1]!.toUpperCase()};
- }
- if(words.length>=2&&PREFIXES.has(words[0]!.toLowerCase())){
-  return {prefix:words[0]!.toUpperCase(),hero:words.slice(1).join(' ').toUpperCase(),suffix:''};
- }
- if(words.length>=2&&SUFFIXES.has(words[words.length-1]!.toLowerCase())){
-  return {prefix:'',hero:words.slice(0,-1).join(' ').toUpperCase(),suffix:words[words.length-1]!.toUpperCase()};
- }
- return {prefix:'',hero:title.trim().toUpperCase(),suffix:''};
+
+let initialized: Promise<void> | undefined;
+const bytes = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c] ?? c));
+const fontBytes = bytes(posterFontBase64);
+const font = opentype.parse(fontBytes.buffer);
+// The Studio's title helper needs only font assignment and measured text width.
+// Use the bundled font's actual advances in the unattended renderer, not character counts.
+function measuringContext(): BannerTextContext {
+  return {
+    font: '700 72px Noto Sans',
+    measureText(text: string) {
+      const size = Number(this.font.match(/([\d.]+)px/)?.[1] ?? 72);
+      return { width: font.getAdvanceWidth(text, size) };
+    },
+  };
 }
-export function wrapPosterText(text:string,max=34):string[] {
- const lines:string[]=[];let line='';
- for(const word of text.split(/\s+/)){if((line+' '+word).trim().length>max && line){lines.push(line);line=word;}else line=(line+' '+word).trim();}
- if(line)lines.push(line);return lines;
+
+/** Studio-style square composition; no browser, AI call, storage or publishing side effects. */
+export function dailyPosterSvg(photoBase64: string | null, title: string, subtitle: string, date: string, additional: string[] = [], greeting = ''): string {
+  const ctx = measuringContext();
+  const titles = layoutBannerTitle(ctx, title || 'School Celebration', 72, '700 ', 'Noto Sans', 910, 2);
+  let cursorY = 406;
+  const fittedText = (text: string, y: number, size: number, color = '#ffffff', maxWidth = 940) => {
+    ctx.font = `700 ${size}px Noto Sans`;
+    const width = ctx.measureText(text).width;
+    const fit = width > maxWidth ? ` textLength="${maxWidth}" lengthAdjust="spacingAndGlyphs"` : '';
+    return `<text x="540" y="${y}" font-size="${size}" fill="${color}"${fit}>${escape(text)}</text>`;
+  };
+  const titleSvg = titles.map(line => {
+    const svg = fittedText(line.text, cursorY, line.fontSize);
+    cursorY += line.fontSize * 1.15;
+    return svg;
+  }).join('');
+  let subtitleSvg = '';
+  if (subtitle.trim()) {
+    ctx.font = '700 26px Noto Sans';
+    const pillW = Math.min(ctx.measureText(subtitle.trim()).width + 64, 920);
+    const pillY = cursorY - 16;
+    subtitleSvg = `<rect x="${540 - pillW / 2}" y="${pillY}" width="${pillW}" height="52" rx="26" fill="#ff943d"/>${fittedText(subtitle.trim(), pillY + 35, 26, '#172c3f', 880)}`;
+    cursorY = pillY + 106;
+  } else cursorY += 20;
+
+  // Additional occasions remain in the greeting flow, never orphaned at a fixed footer position.
+  const body = [greeting.trim(), additional.length ? `Also today: ${additional.join(' • ')}` : ''].filter(Boolean).join(' ');
+  const bodySize = 28;
+  ctx.font = `400 ${bodySize}px Noto Sans`;
+  const bodyLines = wrapText(ctx, body, 890, 4);
+  const bodySvg = bodyLines.map(line => {
+    const svg = fittedText(line, cursorY, bodySize, '#dce8ee', 920);
+    cursorY += bodySize * 1.42;
+    return svg;
+  }).join('');
+  const background = photoBase64
+    ? `<image href="data:image/jpeg;base64,${photoBase64}" width="1080" height="1080" preserveAspectRatio="xMidYMid meet"/><rect width="1080" height="1080" fill="url(#photoShade)"/>`
+    : `<rect width="1080" height="1080" fill="url(#studioBg)"/><rect width="1080" height="1080" fill="url(#glow)"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
+  <defs>
+    <linearGradient id="studioBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#163449"/><stop offset="1" stop-color="#18563c"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="44%" r="65%"><stop stop-color="#ffffff" stop-opacity="0.14"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="photoShade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#081a29" stop-opacity="0.88"/><stop offset="0.7" stop-color="#081a29" stop-opacity="0.42"/><stop offset="1" stop-color="#081a29" stop-opacity="0.88"/></linearGradient>
+    <clipPath id="emblem"><circle cx="540" cy="150" r="66"/></clipPath>
+  </defs>
+  <rect width="1080" height="1080" fill="#163449"/>${background}
+  <rect x="38" y="38" width="1004" height="1004" rx="24" fill="none" stroke="#d4ad59" stroke-width="4"/>
+  <rect x="50" y="50" width="980" height="980" rx="18" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1.5"/>
+  <circle cx="540" cy="150" r="72" fill="#ff943d"/>
+  <image href="data:image/png;base64,${emblemBase64}" x="474" y="84" width="132" height="132" clip-path="url(#emblem)"/>
+  <g font-family="Noto Sans" font-weight="700" text-anchor="middle">
+    ${fittedText('NETHAJI VIDHYALAYAM', 260, 34)}
+    ${fittedText('NURSERY AND PRIMARY SCHOOL', 291, 20, '#ff943d')}
+    ${titleSvg}${subtitleSvg}${bodySvg}
+    ${fittedText('+91 9841594945 / +91 6380967675', 952, 21)}
+    ${fittedText('nethajividhyalayam@gmail.com • www.nethajividhyalayam.org', 983, 20)}
+    ${fittedText('5/325, Rajiv Nagar, S.Kolathur Main Road, S.Kolathur,', 1008, 16, '#dce8ee')}
+    ${fittedText('Kovilambakkam Post, Chennai – 600129', 1028, 16, '#dce8ee')}
+  </g>${dateBadgeSvg(date)}
+  </svg>`;
 }
-export async function renderDailyPoster(photoBase64:string|null,title:string,subtitle:string,date:string,additional:string[]=[]):Promise<Uint8Array> {
- if(!initialized) initialized=initWasm(fetch('https://cdn.jsdelivr.net/npm/@resvg/resvg-wasm@2.6.2/index_bg.wasm'));
- await initialized;
- const parts=splitEditorial(title);
- const heroLines=wrapPosterText(parts.hero,14).slice(0,2);
- const heroSize=heroLines.length===1&&parts.hero.length<=6?132:heroLines.length===1&&parts.hero.length<=10?96:64;
- const heroStartY=parts.prefix?248:232;
- const heroSvg=heroLines.map((line,i)=>`<text x="540" y="${heroStartY+i*(heroSize+8)}" fill="${palette.accent}" font-size="${heroSize}" font-weight="800">${escape(line)}</text>`).join('');
- const heroBottomY=heroStartY+(heroLines.length-1)*(heroSize+8);
- const prefixSvg=parts.prefix?`<text x="540" y="${heroStartY-heroSize*0.82}" fill="${palette.foreground}" font-size="24" letter-spacing="8" font-weight="600">${escape(parts.prefix)}</text>`:'';
- const suffixSvg=parts.suffix?`<text x="540" y="${heroBottomY+42}" fill="${palette.foreground}" font-size="30" letter-spacing="7" font-weight="700">${escape(parts.suffix)}</text>`:'';
- const subY=parts.suffix?heroBottomY+82:heroBottomY+48;
- const extraLines=additional.flatMap(t=>wrapPosterText(t,65)).slice(0,2);
- const more=extraLines.map((line,i)=>`<text x="540" y="${848+i*24}" fill="${palette.foreground}" font-size="19">${escape(line)}</text>`).join('');
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080">
- <defs>
-  <clipPath id="emblem"><circle cx="94" cy="94" r="54"/></clipPath>
-  <linearGradient id="topFade" x1="0" y1="0" x2="0" y2="1">
-   <stop offset="0%" stop-color="#050a2c" stop-opacity="0.98"/>
-   <stop offset="45%" stop-color="#060c30" stop-opacity="0.88"/>
-   <stop offset="82%" stop-color="#080f34" stop-opacity="0.28"/>
-   <stop offset="100%" stop-color="#080f34" stop-opacity="0"/>
-  </linearGradient>
- </defs>
- <rect width="1080" height="1080" fill="${palette.background}"/>
- ${photoBase64?`<image href="data:image/jpeg;base64,${photoBase64}" width="1080" height="910" preserveAspectRatio="xMidYMid slice"/>`:`<defs><linearGradient id="classicBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0b1b5c"/><stop offset="55%" stop-color="#3b1a6b"/><stop offset="100%" stop-color="#b4470f"/></linearGradient></defs><rect width="1080" height="910" fill="url(#classicBg)"/><circle cx="880" cy="700" r="260" fill="#fb923c" opacity="0.18"/><circle cx="180" cy="760" r="200" fill="#fdf1a9" opacity="0.10"/><rect x="60" y="600" width="960" height="4" fill="#fdf1a9" opacity="0.5"/>`}
- <rect width="1080" height="580" fill="url(#topFade)"/>
- <circle cx="94" cy="94" r="58" fill="${palette.foreground}"/>
- <image href="data:image/png;base64,${emblemBase64}" x="40" y="40" width="108" height="108" clip-path="url(#emblem)"/>
- <g font-family="Noto Sans" font-weight="700" text-anchor="middle">${prefixSvg}${heroSvg}${suffixSvg}
- <text x="540" y="${subY}" fill="${palette.foreground}" font-size="20" letter-spacing="4">${escape(subtitle.toUpperCase())}</text>
- ${more}
- <rect y="910" width="1080" height="170" fill="${palette.footer}"/>
- <text x="540" y="952" fill="${palette.foreground}" font-size="32">NETHAJI VIDHYALAYAM</text>
- <text x="540" y="979" fill="${palette.foreground}" font-size="19">NURSERY AND PRIMARY SCHOOL</text>
- <text x="540" y="1010" fill="${palette.gold}" font-size="22">9841594945 / 6380967675 • nethajividhyalayam.org</text>
- <text x="540" y="1038" fill="${palette.foreground}" font-size="16">5/325, Rajiv Nagar, S.Kolathur Main Road, S.Kolathur Post,</text>
- <text x="540" y="1061" fill="${palette.foreground}" font-size="16">Kovilambakkam, Chennai - 600129</text></g>${dateBadgeSvg(date)}</svg>`;
- const renderer=new Resvg(svg,{font:{fontBuffers:[bytes(posterFontBase64)],defaultFontFamily:'Noto Sans'}});
- const rendered=renderer.render();
- try {return jpeg.encode({data:rendered.pixels,width:rendered.width,height:rendered.height},90).data;}finally{rendered.free();renderer.free();}
+
+export async function renderDailyPoster(photoBase64: string | null, title: string, subtitle: string, date: string, additional: string[] = [], greeting = ''): Promise<Uint8Array> {
+  if (!initialized) initialized = initWasm(fetch('https://cdn.jsdelivr.net/npm/@resvg/resvg-wasm@2.6.2/index_bg.wasm'));
+  await initialized;
+  const renderer = new Resvg(dailyPosterSvg(photoBase64, title, subtitle, date, additional, greeting), { font: { fontBuffers: [fontBytes], defaultFontFamily: 'Noto Sans' } });
+  const rendered = renderer.render();
+  try { return jpeg.encode({ data: rendered.pixels, width: rendered.width, height: rendered.height }, 90).data; }
+  finally { rendered.free(); renderer.free(); }
 }

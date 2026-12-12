@@ -96,7 +96,7 @@ Deno.serve(async req=>{
  }else artworkNote=' Classic Graphic Banner.';
  
  const {renderDailyPoster}=await import('../_shared/dailyPoster.ts');
- const banner=await renderDailyPoster(base64,draft.title,draft.subtitle,date,occasions.slice(1).map(o=>o.title));
+ const banner=await renderDailyPoster(base64,draft.title,draft.subtitle,date,occasions.slice(1).map(o=>o.title),draft.greeting.replace(/ Also today:.*$/, ''));
  const postId=crypto.randomUUID();const imagePath=`${owner}/${postId}/banner.jpg`;
  const {error:uploadError}=await admin.storage.from('celebration-banners').upload(imagePath,banner,{contentType:'image/jpeg'});
  if(uploadError)throw new Error('Could not save daily poster');
