@@ -137,6 +137,7 @@ export default function VideoPublishPanel({ file, duration, title, date, already
       </div>
     </fieldset>
     <Button onClick={() => void publish()} disabled={busy || !file || publishedFile === file}>{busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Globe className="w-4 h-4 mr-2" />}{publishedFile === file && file ? 'Website Video Published' : 'Publish Video to Website'}</Button>
+    {!file && <p className="text-xs text-muted-foreground">Website publishing unlocks when your finished MP4 is ready in Step 3.</p>}
     {message && <p role="status" className="text-sm text-foreground break-words">{message}</p>}
     <div className="space-y-3 border-t border-border pt-5">
       <h3 className="font-semibold flex items-center gap-2"><Youtube className="w-5 h-5" />YouTube Upload Settings</h3>

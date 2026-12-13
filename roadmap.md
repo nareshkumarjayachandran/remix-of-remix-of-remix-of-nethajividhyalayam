@@ -154,3 +154,8 @@
 - [x] Add long-source selection, start/end controls and duration presets with a 90-second finished-video limit.
 - [x] Combine the selected photo animation before the chosen event segment, preserving sound and existing staff publishing.
 - [x] Verify 26 timing/video tests and a real five-minute source cut into an eight-second combined H.264 MP4; cancellation, replacement and phone controls passed without social posting.
+
+# Connected professional event video workflow
+- [x] Add visible bulk reel photos with multiple/folder selection, navigation and individual removal.
+- [x] Connect optional opening, source, trimming, baking, finished preview and website publishing in numbered steps.
+- [x] Verify actual eight-second combined H.264 MP4, cancellation/re-edit, mobile layout and signed-in publishing handoff with intercepted uploads (no public test post).

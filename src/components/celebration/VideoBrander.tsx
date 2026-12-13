@@ -22,6 +22,8 @@ export default function VideoBrander({ source, title, date, style, disabled, act
   const [start, setStart] = useState(0);
   const [end, setEnd] = useState(Math.min(source.duration, MAX_FINISHED_SECONDS));
   const [useOpening, setUseOpening] = useState(false);
+  const hadOpening = useRef(false);
+  const previousIntro = useRef(0);
   const preview = useRef<HTMLVideoElement>(null);
   const introSeconds = useOpening && opening ? opening.duration : 0;
   const total = introSeconds + end - start;
@@ -36,7 +38,18 @@ export default function VideoBrander({ source, title, date, style, disabled, act
     document.addEventListener('visibilitychange', hidden);
     return () => document.removeEventListener('visibilitychange', hidden);
   }, [active]);
-  useEffect(() => { if (!opening) setUseOpening(false); }, [opening]);
+  useEffect(() => {
+    const available = Boolean(opening);
+    if (available && !hadOpening.current) setUseOpening(true);
+    if (!available) setUseOpening(false);
+    hadOpening.current = available;
+  }, [opening]);
+  useEffect(() => {
+    if (introSeconds !== previousIntro.current) {
+      setEnd(current => cutRange(source.duration, start, current, introSeconds).end);
+      previousIntro.current = introSeconds;
+    }
+  }, [introSeconds, source.duration, start]);
   useEffect(() => { onBusyChange(busy); }, [busy, onBusyChange]);
   useEffect(() => () => { abort.current?.abort(); onBusyChange(false); }, [onBusyChange]);
 
@@ -129,11 +142,11 @@ export default function VideoBrander({ source, title, date, style, disabled, act
   };
 
   return <section aria-label="Bake branding into video" className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-2">
-    <p className="text-sm font-medium">Make it ready for Facebook, Instagram and YouTube</p>
+    <p className="text-sm font-medium">3. Trim, Combine & Bake</p>
     <fieldset disabled={disabled || busy} className="space-y-3">
       <h3 className="text-sm font-semibold">Trim &amp; Photo Opening</h3>
       <Label className="flex items-center gap-2"><input type="checkbox" checked={useOpening} disabled={!opening} onChange={e => { const enabled = e.target.checked; setUseOpening(enabled); applyCut(start, end, enabled && opening ? opening.duration : 0); }} />Add photo animation before event video</Label>
-      {!opening && <p className="text-xs text-muted-foreground">Choose Reel Photos above to enable the animated opening.</p>}
+      {!opening && <p className="text-xs text-muted-foreground">Select Multiple in Step 1 to enable the animated opening.</p>}
       {useOpening && opening && <p className="text-xs text-muted-foreground">{opening.images.length} photos · {opening.duration} s opening · Uses the Photo-to-Video size and duration selected above.</p>}
       <div className="grid grid-cols-2 gap-3">
         <div><Label htmlFor="event-cut-start">Start time (seconds)</Label><input id="event-cut-start" type="number" min="0" max={source.duration} step="0.1" value={start} onChange={e => setStart(Number(e.target.value))} className="w-full border rounded-md bg-background p-2 text-sm" /></div>
@@ -142,7 +155,7 @@ export default function VideoBrander({ source, title, date, style, disabled, act
       <Label htmlFor="event-cut-position">Move cut start: {reelTime(start)} / {reelTime(source.duration)}</Label>
       <input id="event-cut-position" type="range" min="0" max={Math.max(0, source.duration - .1)} step="0.1" value={start} onChange={e => { const from = Number(e.target.value); applyCut(from, from + Math.max(.1, end - start)); }} className="w-full accent-primary" />
       <div className="flex flex-wrap gap-2">{CUT_PRESETS.map(seconds => <Button key={seconds} size="sm" variant="outline" onClick={() => applyCut(start, start + seconds - introSeconds)}>{seconds}s total</Button>)}</div>
-      <p role="status" className="text-sm font-medium">Photo opening: {introSeconds.toFixed(1)} s + Event cut: {(end - start).toFixed(1)} s = Total: {total.toFixed(1)} s</p>
+      <p role="status" className="text-sm font-medium rounded-lg border border-primary/20 bg-background p-3">Photo opening: {introSeconds.toFixed(1)} s + Event cut: {(end - start).toFixed(1)} s = Total: {total.toFixed(1)} s</p>
       <p className="text-xs text-muted-foreground">Presets include the opening. The finished video must be 90 seconds or shorter. Original sound starts with the event video; the photo opening is silent.</p>
       {cutError && <p role="alert" className="text-sm text-destructive">{cutError}</p>}
       <video ref={preview} src={source.url} controls playsInline aria-label="Selected cut preview" className="max-h-64 max-w-full mx-auto rounded-md" onTimeUpdate={e => { if (e.currentTarget.currentTime >= end) e.currentTarget.pause(); }} />
