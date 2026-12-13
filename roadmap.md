@@ -1,3 +1,7 @@
+# Video gallery playback and previews
+- [x] Prevent video/player controls and floating website tools from overlapping; browser verified at 1093×585, 648×585, 390×844 and 1280×1800.
+- [x] Generate and save MP4 thumbnails automatically; real staff upload, saved thumbnail, manager card and public playback verified; temporary video removed.
+
 # Public gallery upload visibility
 - [x] Connect staff uploads to both public galleries without changing their original appearance; 26 tests pass. Browser checks confirm the owner's real photo, Events filtering, zoom, phone display and existing MP4 playback; uploaded-video integration is covered by mocked tests.
 

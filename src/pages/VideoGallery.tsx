@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchSchoolGallery } from "@/lib/schoolGallery";
-import { Play, Pause, ChevronLeft, ChevronRight, X, Filter } from "lucide-react";
+import { Play, Pause, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { schoolVideos as existingVideos, type SchoolVideo } from "@/data/schoolVideos";
 
@@ -32,7 +33,16 @@ const VideoGallery = () => {
   );
   const prevVideo = () => setCurrentVideo((prev) => (prev - 1 + filteredVideos.length) % filteredVideos.length);
 
-  const isYouTube = (url: string) => url.includes("youtube.com") || url.includes("youtu.be");
+  const isYouTube = (url: string = "") => url.includes("youtube.com") || url.includes("youtu.be");
+
+  useEffect(() => {
+    if (!showPlayer) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setShowPlayer(false); };
+    window.addEventListener("keydown", escape);
+    return () => { document.body.style.overflow = overflow; window.removeEventListener("keydown", escape); };
+  }, [showPlayer]);
 
   // Auto-advance via YouTube postMessage API
   useEffect(() => {
@@ -93,7 +103,7 @@ const VideoGallery = () => {
         {uploads.isError && <p role="alert" className="text-center mb-5">Uploaded videos could not be loaded. <button className="underline text-primary" onClick={() => void uploads.refetch()}>Retry videos</button></p>}
 
         {/* Video Grid */}
-        <div className="container-custom pb-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="container-custom pb-16 pr-16 sm:pr-20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredVideos.map((video, idx) => (
             <button
               key={idx}
@@ -124,7 +134,7 @@ const VideoGallery = () => {
         </div>
 
         {/* Play All Bar */}
-        <div className="fixed bottom-0 left-0 right-0 bg-primary text-white py-3 px-4 flex items-center justify-between z-50 shadow-lg">
+        {!showPlayer && <div className="bg-primary text-white py-3 pl-4 pr-20 flex flex-wrap gap-3 items-center justify-between shadow-lg">
           <span className="text-sm font-medium">{filteredVideos.length} Videos</span>
           <Button
             onClick={() => { setCurrentVideo(0); setIsAutoPlay(true); setShowPlayer(true); }}
@@ -132,14 +142,17 @@ const VideoGallery = () => {
           >
             <Play className="h-4 w-4 mr-2 fill-current" /> Play All Continuously
           </Button>
-        </div>
+        </div>}
       </main>
 
       {/* Fullscreen Player Modal */}
-      {showPlayer && (
-        <div className="fixed inset-0 z-[100] bg-black/95 flex flex-col items-center justify-center animate-fade-up">
-          {/* Controls */}
-          <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
+      {showPlayer && createPortal(
+        <div role="dialog" aria-modal="true" aria-labelledby="gallery-player-title" className="fixed inset-0 z-[1000] bg-black flex flex-col p-3 sm:p-5 gap-3 overflow-y-auto">
+          <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <h2 id="gallery-player-title" className="min-w-0 flex-1 text-white font-serif text-lg md:text-2xl font-bold break-words">
+              {filteredVideos[currentVideo]?.title}
+            </h2>
+          <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setIsAutoPlay(!isAutoPlay)}
               className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-full backdrop-blur-sm transition-colors ${
@@ -158,17 +171,15 @@ const VideoGallery = () => {
             </button>
           </div>
 
-          <h2 className="text-white font-serif text-xl md:text-2xl font-bold mb-4">
-            {filteredVideos[currentVideo]?.title}
-          </h2>
-
-          <div className="relative w-full max-w-5xl aspect-video mx-4">
+          </div>
+          <div className="min-h-0 flex-1 flex items-center justify-center">
+          <div className="w-full max-w-5xl h-full min-h-0 mx-auto">
             {isYouTube(filteredVideos[currentVideo]?.url) ? (
               <iframe
                 key={currentVideo}
                 src={`${filteredVideos[currentVideo].url}?autoplay=1&rel=0&enablejsapi=1&origin=${window.location.origin}`}
                 title={filteredVideos[currentVideo].title}
-                className="w-full h-full rounded-xl shadow-2xl"
+                className="block w-full h-full min-h-0 object-contain bg-black rounded-xl"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />
@@ -176,33 +187,23 @@ const VideoGallery = () => {
               <video
                 key={currentVideo}
                 src={filteredVideos[currentVideo].url}
-                className="w-full h-full rounded-xl shadow-2xl"
+                className="block w-full h-full min-h-0 object-contain bg-black rounded-xl"
+                poster={filteredVideos[currentVideo].thumbnail}
+                playsInline
                 autoPlay
                 controls
                 onEnded={handleVideoEnded}
               />
             )}
 
-            <button
-              onClick={prevVideo}
-              className="absolute left-[-50px] top-1/2 -translate-y-1/2 hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-white/20 text-white hover:bg-accent transition-colors"
-            >
-              <ChevronLeft className="h-6 w-6" />
-            </button>
-            <button
-              onClick={nextVideo}
-              className="absolute right-[-50px] top-1/2 -translate-y-1/2 hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-white/20 text-white hover:bg-accent transition-colors"
-            >
-              <ChevronRight className="h-6 w-6" />
-            </button>
           </div>
-
-          <p className="text-white/70 text-sm mt-3">
+          </div>
+          <p className="text-white/70 text-sm text-center shrink-0">
             {currentVideo + 1} / {filteredVideos.length}
           </p>
 
           {/* Thumbnail strip */}
-          <div className="flex gap-2 mt-4 px-4 overflow-x-auto max-w-full pb-2">
+          <div className="flex gap-2 overflow-x-auto w-full pb-2 shrink-0">
             {filteredVideos.map((video, idx) => (
               <button
                 key={idx}
@@ -218,11 +219,11 @@ const VideoGallery = () => {
             ))}
           </div>
 
-          <div className="flex gap-4 mt-4 md:hidden">
-            <button onClick={prevVideo} className="px-4 py-2 rounded-lg bg-white/20 text-white text-sm hover:bg-accent">← Previous</button>
-            <button onClick={nextVideo} className="px-4 py-2 rounded-lg bg-white/20 text-white text-sm hover:bg-accent">Next →</button>
+          <div className="flex gap-4 justify-center shrink-0">
+            <button aria-label="Previous video" onClick={prevVideo} className="px-4 py-2 rounded-lg bg-white/20 text-white text-sm hover:bg-accent">← Previous</button>
+            <button aria-label="Next video" onClick={nextVideo} className="px-4 py-2 rounded-lg bg-white/20 text-white text-sm hover:bg-accent">Next →</button>
           </div>
-        </div>
+        </div>, document.body
       )}
     </>
   );

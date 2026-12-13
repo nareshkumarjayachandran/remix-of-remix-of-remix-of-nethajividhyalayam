@@ -8,7 +8,7 @@ import VideoGallery from '@/pages/VideoGallery';
 const mocks = vi.hoisted(() => ({fetch: vi.fn()}));
 vi.mock('@/lib/schoolGallery', () => ({fetchSchoolGallery: mocks.fetch}));
 const photo = {id: 'uploaded-photo', title: 'Uploaded School Photo', category: 'Academics', description: 'Science learning', url: '/uploaded.jpg', thumbnail: '/thumb.webp'};
-const video = {id: 'uploaded-video', title: 'Uploaded School Video', category: 'Events', url: '/uploaded.mp4', thumbnail: ''};
+const video = {id: 'uploaded-video', title: 'Uploaded School Video', category: 'Events', url: '/uploaded.mp4', thumbnail: '/video-thumbnail.webp'};
 function open(node: React.ReactNode) {
   render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><MemoryRouter>{node}</MemoryRouter></QueryClientProvider>);
 }
@@ -29,14 +29,20 @@ describe('public gallery upload integration', () => {
     open(<VideoGallery/>);
     const card = await screen.findByRole('button', {name: `${video.title} ${video.title} Events`});
     expect(card).toBeVisible();
+    expect(within(card).getByRole('img')).toHaveAttribute('src', video.thumbnail);
     expect(screen.getByRole('button', {name: 'School Campus Tour School Campus Tour Campus'})).toBeVisible();
     fireEvent.click(screen.getByRole('button', {name: 'Events'}));
     expect(screen.queryByRole('button', {name: 'School Campus Tour School Campus Tour Campus'})).not.toBeInTheDocument();
     fireEvent.click(card);
     const heading = screen.getByRole('heading', {name: video.title, level: 2});
     expect(heading).toBeVisible();
-    expect(heading.parentElement?.querySelector('video')).toHaveAttribute('src', video.url);
+    expect(screen.getByRole('dialog').querySelector('video')).toHaveAttribute('src', video.url);
+    expect(screen.getByRole('dialog').querySelector('video')).toHaveAttribute('poster', video.thumbnail);
     expect(screen.getByRole('button', {name: 'Close player'})).toBeVisible();
+    expect(screen.queryByRole('button', {name: 'Play All Continuously'})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', {name: 'Close player'}));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', {name: 'Play All Continuously'})).toBeVisible();
   });
   it.each([['photos', Gallery, 'Retry photos'], ['videos', VideoGallery, 'Retry videos']] as const)('keeps built-in %s available on upload-fetch failure', async (kind, Page, retry) => {
     mocks.fetch.mockRejectedValue(new Error('Unavailable'));

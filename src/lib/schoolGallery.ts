@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { makePhotoThumbnail, photoFileError } from '@/lib/parentsGallery';
+import { makeVideoThumbnail } from '@/lib/videoThumbnail';
 export const schoolGalleryCategories = ['All', 'Campus', 'Events', 'Sports', 'Academics'] as const;
 export type GalleryCategory = typeof schoolGalleryCategories[number];
 export type GalleryKind = 'photos' | 'videos';
@@ -28,11 +29,11 @@ export async function uploadSchoolMedia(kind: GalleryKind, file: File, details: 
   const id = crypto.randomUUID();
   const extension = kind === 'videos' ? 'mp4' : file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
   const storage_path = `${kind}/${id}/original.${extension}`;
-  const thumbnail_path = kind === 'photos' ? `${kind}/${id}/thumbnail.webp` : '';
+  const thumbnail_path = `${kind}/${id}/thumbnail.webp`;
   const uploaded: string[] = [];
   const bucket = supabase.storage.from('school-gallery');
   try {
-    const thumbnail = kind === 'photos' ? await makePhotoThumbnail(file) : null;
+    const thumbnail = kind === 'photos' ? await makePhotoThumbnail(file) : await makeVideoThumbnail(file, signal);
     for (const [path, blob] of [[storage_path,file],...(thumbnail ? [[thumbnail_path,thumbnail] as const] : [])] as readonly (readonly [string,Blob])[]) {
       check(); const {error} = await bucket.upload(path,blob,{contentType:blob.type});
       if(error) throw error; uploaded.push(path);

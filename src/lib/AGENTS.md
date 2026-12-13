@@ -5,3 +5,5 @@
 
 - Keep presentation-only action feedback and field focusing in `actionGuidance.ts`; never retry or change payment, publishing or permission operations when explaining a prerequisite.
 - Keep parent album validation in the shared `parentsGalleryRules` module and uploads in `parentsGallery.ts`; preserve originals and produce small thumbnails so large event folders do not become browser ZIPs.
+
+- Generate uncropped MP4 thumbnails in `videoThumbnail.ts` before gallery uploads, with cancellation and bounded waits; save alongside unchanged originals so playback cards show real previews.

@@ -1,10 +1,26 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-const mocks=vi.hoisted(()=>({storage:vi.fn(),from:vi.fn(),thumbnail:vi.fn()}));
+const mocks=vi.hoisted(()=>({storage:vi.fn(),from:vi.fn(),thumbnail:vi.fn(),videoThumbnail:vi.fn()}));
+vi.mock('@/lib/videoThumbnail',()=>({makeVideoThumbnail:mocks.videoThumbnail}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{storage:{from:mocks.storage},from:mocks.from}}));
 vi.mock('@/lib/parentsGallery',()=>({makePhotoThumbnail:mocks.thumbnail,photoFileError:(f:File)=>f.type==='image/jpeg'&&f.size<=50*1024*1024&&f.size>0?null:'Select a valid photo.'}));
 import { galleryCategory, galleryFileError, schoolGalleryCategories, uploadSchoolMedia } from '@/lib/schoolGallery';
-beforeEach(()=>{vi.clearAllMocks();mocks.thumbnail.mockResolvedValue(new Blob(['thumbnail'],{type:'image/webp'}));});
+beforeEach(()=>{vi.clearAllMocks();mocks.thumbnail.mockResolvedValue(new Blob(['thumbnail'],{type:'image/webp'}));mocks.videoThumbnail.mockResolvedValue(new Blob(['video thumbnail'],{type:'image/webp'}));});
 describe('shared gallery rules',()=>{
+ it('uploads a generated video thumbnail alongside the unchanged MP4 and saves its path',async()=>{
+  const upload=vi.fn().mockResolvedValue({error:null});const insert=vi.fn().mockResolvedValue({error:null});
+  mocks.storage.mockReturnValue({upload});mocks.from.mockReturnValue({insert});
+  const file=new File(['original video'],'test.mp4',{type:'video/mp4'});const signal=new AbortController().signal;
+  await uploadSchoolMedia('videos',file,{title:'Test',description:'',category:'Events'},signal);
+  expect(mocks.videoThumbnail).toHaveBeenCalledWith(file,signal);
+  expect(upload.mock.calls[0][1]).toBe(file);
+  expect(upload.mock.calls[1][0]).toMatch(/^videos\/[^/]+\/thumbnail.webp$/);
+  expect(insert).toHaveBeenCalledWith(expect.objectContaining({thumbnail_path:upload.mock.calls[1][0]}));
+ });
+ it('does not store a video when thumbnail generation fails',async()=>{
+  const upload=vi.fn();mocks.storage.mockReturnValue({upload});mocks.videoThumbnail.mockRejectedValueOnce(new Error('Unreadable MP4'));
+  await expect(uploadSchoolMedia('videos',new File(['video'],'test.mp4',{type:'video/mp4'}),{title:'Test',description:'',category:'Events'},new AbortController().signal)).rejects.toThrow('Unreadable MP4');
+  expect(upload).not.toHaveBeenCalled();expect(mocks.from).not.toHaveBeenCalled();
+ });
  it('offers only the matching requested filters',()=>expect(schoolGalleryCategories).toEqual(['All','Campus','Events','Sports','Academics']));
  it('retains existing Memories under Events',()=>expect(galleryCategory('Memories')).toBe('Events'));
  it('retains special occasions under Events',()=>expect(galleryCategory('Special Occasions')).toBe('Events'));
