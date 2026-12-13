@@ -6,8 +6,9 @@ import { SCHOOL_BRAND } from '@/lib/celebrationPresets';
 import { drawPhotoReel, getReelFormat, REEL_FORMATS, loadReelImage, recordPhotoReel, validateReelPhotos, type ReelFormatId, type ReelLabelStyle } from '@/lib/reelComposer';
 import { readReelDuration, validateReelFile } from '@/lib/celebrationVideo';
 
-type Props = { title: string; date: string; style: ReelLabelStyle; active: boolean; disabled: boolean; studioPhoto?: string; onUse: (file: File, duration: number) => void; onBusyChange: (busy: boolean) => void };
-export default function PhotoReelCreator({ title, date, style, active, disabled, studioPhoto, onUse, onBusyChange }: Props) {
+export type PhotoOpening = { images: HTMLImageElement[]; duration: number; format: ReelFormatId };
+type Props = { title: string; date: string; style: ReelLabelStyle; active: boolean; disabled: boolean; studioPhoto?: string; onUse: (file: File, duration: number) => void; onOpeningChange: (opening: PhotoOpening | undefined) => void; onBusyChange: (busy: boolean) => void };
+export default function PhotoReelCreator({ title, date, style, active, disabled, studioPhoto, onUse, onOpeningChange, onBusyChange }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const abort = useRef<AbortController>();
@@ -28,6 +29,7 @@ export default function PhotoReelCreator({ title, date, style, active, disabled,
   const [result, setResult] = useState<{ file: File; url: string; duration: number }>();
   const settings = { title, date, style, duration, motion, format };
   const locked = disabled || loading || recording;
+  useEffect(() => { onOpeningChange(images.length ? { images, duration, format } : undefined); }, [images, duration, format, onOpeningChange]);
   useEffect(() => { onBusyChange(recording); return () => onBusyChange(false); }, [recording, onBusyChange]);
   useEffect(() => {
     let mounted = true;
@@ -101,6 +103,7 @@ export default function PhotoReelCreator({ title, date, style, active, disabled,
       void loadPhotos(files.map(file => URL.createObjectURL(file)), true);
     }} />
     <p className="text-xs text-muted-foreground">Up to 12 JPG, PNG or WebP photos · 15 MB each · Plays in selection order · Silent reel</p>
+    <p className="text-xs text-muted-foreground">To use these photos as an opening, upload an event MP4 and enable “Add photo animation before event video” below. You do not need to create a separate reel first.</p>
     <p className="text-xs text-muted-foreground">Natural proportions, no stretching or cropping. Space may appear around photos with a different shape. Contacts use colourful poster icons without a filled panel.</p>
     <fieldset disabled={locked} className="grid gap-4">
       <div className="space-y-2"><Label htmlFor="reel-format">Video Size</Label><select id="reel-format" value={format} onChange={e => setFormat(e.target.value as ReelFormatId)} className="w-full rounded-md border border-input bg-background p-2 text-sm">{REEL_FORMATS.map(f => <option key={f.id} value={f.id}>{f.name} · {f.width} × {f.height}</option>)}</select></div>

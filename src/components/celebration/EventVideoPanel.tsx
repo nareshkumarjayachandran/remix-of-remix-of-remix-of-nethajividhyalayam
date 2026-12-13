@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Film, Loader2, Trash2, Upload } from 'lucide-react';
+import { Download, Film, Loader2, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { validateReelFile, validateReelDuration, readReelDuration } from '@/lib/celebrationVideo';
 import { Input } from '@/components/ui/input';
@@ -7,8 +7,9 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import BrandedVideoPlayer from './BrandedVideoPlayer';
 import VideoPublishPanel from './VideoPublishPanel';
-import PhotoReelCreator from './PhotoReelCreator';
+import PhotoReelCreator, { type PhotoOpening } from './PhotoReelCreator';
 import VideoBrander from './VideoBrander';
+import { validateSourceVideo } from '@/lib/reelEditing';
 import { REEL_LABELS, type ReelLabelStyle } from '@/lib/reelComposer';
 
 type SelectedReel = { url: string; name: string; size: number; duration: number; file: File };
@@ -27,6 +28,7 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
   const [composing, setComposing] = useState(false);
   const [branding, setBranding] = useState(false);
   const [labelStyle, setLabelStyle] = useState<ReelLabelStyle>('gold');
+  const [opening, setOpening] = useState<PhotoOpening>();
 
   useEffect(() => () => { if (reel) URL.revokeObjectURL(reel.url); }, [reel]);
   useEffect(() => () => {
@@ -43,7 +45,7 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
     pendingUrl.current = null;
     setChecking(false);
     setError('');
-    const fileError = validateReelFile(file);
+    const fileError = validateSourceVideo(file);
     if (fileError) { setError(fileError); return; }
     const url = URL.createObjectURL(file);
     pendingUrl.current = url;
@@ -51,8 +53,9 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
     try {
       const duration = await readReelDuration(url);
       if (version !== selectionVersion.current) return;
-      const durationError = validateReelDuration(duration);
-      if (durationError) throw new Error(durationError);
+      if (!Number.isFinite(duration) || duration <= 0) throw new Error('Could not read this video’s duration.');
+      setAlreadyBranded(false);
+      setBranding(false);
       setReel({ url, name: file.name, size: file.size, duration, file });
       pendingUrl.current = null;
     } catch (cause) {
@@ -78,7 +81,7 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
         </div>
       </div>
       <input ref={inputRef} type="file" accept="video/mp4,.mp4" aria-label="Choose MP4 video" className="hidden" onChange={(event) => void selectVideo(event)} />
-      <p className="text-sm text-muted-foreground">MP4 · Up to 90 seconds · Maximum 50 MB</p>
+      <p className="text-sm text-muted-foreground">Source MP4 up to 150 MB · Five-minute and longer videos supported · Select a cut below · Finished MP4 up to 90 seconds / 50 MB</p>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <fieldset disabled={publishing || composing || branding} className="grid sm:grid-cols-2 gap-4">
         <div className="space-y-2"><Label htmlFor="reel-title">Event Title</Label><Input id="reel-title" maxLength={160} value={title} onChange={event => setTitle(event.target.value)} /></div>
@@ -90,7 +93,7 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
         <div className="flex flex-wrap gap-2">{REEL_LABELS.map(style => <Button key={style.id} size="sm" variant={labelStyle === style.id ? 'default' : 'outline'} aria-pressed={labelStyle === style.id} onClick={() => setLabelStyle(style.id)}>{style.name}</Button>)}</div>
         <p className="text-xs text-muted-foreground">For uploaded MP4s, these animated styles are preview-only. Photo reels below bake your chosen style into the video.</p>
       </fieldset>
-      <PhotoReelCreator title={title} date={date} style={labelStyle} active={active} disabled={publishing || checking} onBusyChange={setComposing} studioPhoto={studioPhoto} onUse={(file, duration) => {
+      <PhotoReelCreator title={title} date={date} style={labelStyle} active={active} disabled={publishing || checking || branding} onOpeningChange={setOpening} onBusyChange={setComposing} studioPhoto={studioPhoto} onUse={(file, duration) => {
         const invalid = validateReelFile(file) || validateReelDuration(duration);
         if (invalid) { setError(invalid); return; }
         selectionVersion.current++; if (pendingUrl.current) URL.revokeObjectURL(pendingUrl.current); pendingUrl.current = null;
@@ -104,9 +107,10 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
             <span className="font-medium break-all">{reel.name}</span>
             <span className="text-muted-foreground">{reel.duration.toFixed(1)} seconds · {(reel.size / (1024 * 1024)).toFixed(1)} MB</span>
           </div>
+          {alreadyBranded && <Button variant="outline" onClick={() => { const link = document.createElement('a'); link.href = reel.url; link.download = reel.name; document.body.appendChild(link); link.click(); link.remove(); }}><Download className="h-4 w-4 mr-2" />Download Finished MP4</Button>}
         </div>
       ) : <div className="min-h-64 flex items-center justify-center border border-dashed border-border rounded-lg bg-muted/30 text-muted-foreground"><Film className="w-12 h-12" aria-hidden="true" /></div>}
-      {reel && !alreadyBranded && <VideoBrander key={reel.url} source={reel} title={title} date={date} style={labelStyle} disabled={publishing || composing || checking} onBusyChange={setBranding} onBranded={(file, duration) => {
+      {reel && (!alreadyBranded || reel.duration > 90 || reel.size > 50 * 1024 * 1024) && <VideoBrander key={reel.url} source={reel} opening={opening} active={active} title={title} date={date} style={labelStyle} disabled={publishing || composing || checking} onBusyChange={setBranding} onBranded={(file, duration) => {
         selectionVersion.current++; setError(''); setAlreadyBranded(true);
         setReel({ url: URL.createObjectURL(file), name: file.name, size: file.size, duration, file });
       }} />}

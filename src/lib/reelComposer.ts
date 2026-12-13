@@ -188,7 +188,7 @@ export function brandedVideoSize(videoWidth: number, videoHeight: number) {
   const even = (n: number) => Math.max(2, Math.round(n * scale / 2) * 2);
   return { width: even(videoWidth), height: even(videoHeight) };
 }
-export async function recordPhotoReel(canvas: HTMLCanvasElement, draw: (time: number) => void, duration: number, signal: AbortSignal, progress: (percent: number) => void, audioTracks: MediaStreamTrack[] = [], clock?: () => number): Promise<Blob> {
+export async function recordPhotoReel(canvas: HTMLCanvasElement, draw: (time: number) => void, duration: number, signal: AbortSignal, progress: (percent: number) => void, audioTracks: MediaStreamTrack[] = [], clock?: () => number, videoBitsPerSecond = 6_000_000): Promise<Blob> {
   if (!window.MediaRecorder || !canvas.captureStream) throw new Error('Video recording is unavailable in this browser. Try current Chrome or Edge.');
   const supported = (type: string) => MediaRecorder.isTypeSupported(type);
   const mime = audioTracks.length ? selectAudioRecordingType(supported) : selectRecordingType(supported);
@@ -199,7 +199,7 @@ export async function recordPhotoReel(canvas: HTMLCanvasElement, draw: (time: nu
   audioTracks.forEach(track => stream.addTrack(track));
   return new Promise((resolve, reject) => {
     let recorder: MediaRecorder;
-    try { recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 }); }
+    try { recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond }); }
     catch (error) { stream.getTracks().forEach(t => t.stop()); reject(error); return; }
     const chunks: Blob[] = []; let frame = 0; let failure: unknown;
     const cleanup = () => { cancelAnimationFrame(frame); stream.getTracks().forEach(t => t.stop()); signal.removeEventListener('abort', abort); };

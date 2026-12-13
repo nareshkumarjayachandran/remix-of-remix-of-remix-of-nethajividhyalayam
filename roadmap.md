@@ -149,3 +149,8 @@
 # Unattended Studio-style posters
 - [x] Match unattended poster branding, title flow, subtitle and contacts to Studio without modifying broadcasting.
 - [x] Verify four actual graphic/photo renders, Studio loading and 331 title/calendar/timing tests; deployed and checked read-only status without sending posts.
+
+# Photo opening and selectable video cuts
+- [x] Add long-source selection, start/end controls and duration presets with a 90-second finished-video limit.
+- [x] Combine the selected photo animation before the chosen event segment, preserving sound and existing staff publishing.
+- [x] Verify 26 timing/video tests and a real five-minute source cut into an eight-second combined H.264 MP4; cancellation, replacement and phone controls passed without social posting.

@@ -2,26 +2,49 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2, Square, Stamp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SCHOOL_BRAND } from '@/lib/celebrationPresets';
-import { brandedVideoSize, drawReelBranding, fitMediaRect, loadReelImage, recordPhotoReel, type ReelLabelStyle } from '@/lib/reelComposer';
+import { drawPhotoReel, getReelFormat, brandedVideoSize, drawReelBranding, fitMediaRect, loadReelImage, recordPhotoReel, type ReelLabelStyle } from '@/lib/reelComposer';
 import { readReelDuration, validateReelFile } from '@/lib/celebrationVideo';
 
-/** Branded social videos are capped to this length; longer uploads keep only their opening seconds. */
-export const MAX_BRANDED_SECONDS = 77;
+import { cutRange, CUT_PRESETS, MAX_FINISHED_SECONDS, reelTime, validateCut } from '@/lib/reelEditing';
+import { type PhotoOpening } from './PhotoReelCreator';
+import { Label } from '@/components/ui/label';
 
-type Props = { source: { url: string; duration: number }; title: string; date: string; style: ReelLabelStyle; disabled: boolean; onBusyChange: (busy: boolean) => void; onBranded: (file: File, duration: number) => void };
+export const MAX_BRANDED_SECONDS = MAX_FINISHED_SECONDS;
+
+type Props = { source: { url: string; duration: number }; title: string; date: string; style: ReelLabelStyle; disabled: boolean; active: boolean; opening?: PhotoOpening; onBusyChange: (busy: boolean) => void; onBranded: (file: File, duration: number) => void };
 
 /** Burns the school crest, animated title and contacts into an uploaded video, keeping its sound and natural proportions. */
-export default function VideoBrander({ source, title, date, style, disabled, onBusyChange, onBranded }: Props) {
+export default function VideoBrander({ source, title, date, style, disabled, active, opening, onBusyChange, onBranded }: Props) {
   const abort = useRef<AbortController>();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
+  const [start, setStart] = useState(0);
+  const [end, setEnd] = useState(Math.min(source.duration, MAX_FINISHED_SECONDS));
+  const [useOpening, setUseOpening] = useState(false);
+  const preview = useRef<HTMLVideoElement>(null);
+  const introSeconds = useOpening && opening ? opening.duration : 0;
+  const total = introSeconds + end - start;
+  const cutError = validateCut(source.duration, start, end, introSeconds);
+  const applyCut = (from: number, to: number, intro = introSeconds) => {
+    const range = cutRange(source.duration, from, to, intro); setStart(range.start); setEnd(range.end);
+    if (preview.current) { preview.current.pause(); preview.current.currentTime = range.start; }
+  };
+  useEffect(() => {
+    if (!active) { abort.current?.abort(); preview.current?.pause(); }
+    const hidden = () => { if (document.hidden) { abort.current?.abort(); preview.current?.pause(); } };
+    document.addEventListener('visibilitychange', hidden);
+    return () => document.removeEventListener('visibilitychange', hidden);
+  }, [active]);
+  useEffect(() => { if (!opening) setUseOpening(false); }, [opening]);
   useEffect(() => { onBusyChange(busy); }, [busy, onBusyChange]);
   useEffect(() => () => { abort.current?.abort(); onBusyChange(false); }, [onBusyChange]);
 
   const cancel = () => { abort.current?.abort(); setBusy(false); setProgress(0); setError('Branding cancelled. Nothing was saved.'); };
 
   const bake = async () => {
+    if (cutError) { setError(cutError); return; }
+    preview.current?.pause();
     setBusy(true); setError(''); setProgress(0);
     const controller = new AbortController(); abort.current = controller;
     const { signal } = controller;
@@ -39,33 +62,52 @@ export default function VideoBrander({ source, title, date, style, disabled, onB
       const ready = waitForVideo(video, signal);
       video.src = source.url;
       const [logo] = await Promise.all([abortable(loadReelImage(SCHOOL_BRAND.emblemPath), signal), ready]);
-      const { width, height } = brandedVideoSize(video.videoWidth, video.videoHeight);
+      await seekVideo(video, start, signal);
+      const { width, height } = introSeconds && opening ? getReelFormat(opening.format) : brandedVideoSize(video.videoWidth, video.videoHeight);
       const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
       const ctx = canvas.getContext('2d')!;
       audio = new AudioContext();
       if (audio.state === 'suspended') await abortable(audio.resume(), signal).catch(cause => { if (signal.aborted) throw cause; });
       const output = audio.createMediaStreamDestination();
       audio.createMediaElementSource(video).connect(output); // recorded only, not played aloud
-      const duration = Math.min(source.duration, MAX_BRANDED_SECONDS);
+      const duration = total;
       const settings = { title, date, style };
-      await abortable(video.play(), signal);
-      await waitForPlayback(video, signal);
-      // Progress follows the real video position only; a stalled video stops the recording with a clear message.
-      let lastTime = video.currentTime; let lastMove = performance.now();
+      // The source stays paused (and silent) throughout the photo opening.
+      const introStarted = performance.now();
+      let playbackStarted = false; let playbackError: unknown;
+      let lastTime = start; let lastMove = performance.now();
       const clock = () => {
-        if (video.ended || video.currentTime >= duration) { if (!video.paused) video.pause(); return duration; }
+        const elapsed = (performance.now() - introStarted) / 1000;
+        if (!playbackStarted && elapsed < introSeconds) return elapsed;
+        if (!playbackStarted) {
+          playbackStarted = true; lastMove = performance.now();
+          void abortable(video.play(), signal).catch(error => { playbackError = error; });
+        }
+        if (playbackError) throw playbackError;
+        if (video.currentTime >= end) { video.pause(); return duration; }
+        if (video.ended) {
+          if (end - video.currentTime > .25) throw new Error('The source video ended before the selected cut. Choose another end time.');
+          return duration;
+        }
         const now = performance.now();
         if (video.currentTime !== lastTime) { lastTime = video.currentTime; lastMove = now; }
-        else if (!video.paused && now - lastMove > 8000) throw new Error(`The video stopped playing at ${Math.round(video.currentTime)} s. Keep this tab visible and try again.`);
-        else if (video.paused && now - lastMove > 1500) { lastMove = now; void video.play().catch(() => undefined); }
-        return video.currentTime;
+        else if (now - lastMove > 8000) throw new Error(`The video stopped playing at ${reelTime(video.currentTime)}. Keep this tab visible and try again.`);
+        return introSeconds + Math.max(0, video.currentTime - start);
       };
       const blob = await recordPhotoReel(canvas, t => {
         ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, height);
-        const rect = fitMediaRect(video.videoWidth, video.videoHeight, width, height);
-        ctx.drawImage(video, rect.x, rect.y, rect.width, rect.height);
-        drawReelBranding(ctx, logo, settings, t, duration, width, height);
-      }, duration, signal, percent => { if (!signal.aborted) setProgress(Math.min(percent, 99)); }, output.stream.getAudioTracks(), clock);
+        if (introSeconds && opening && t < introSeconds) {
+          drawPhotoReel(ctx, opening.images, logo, { ...settings, duration: introSeconds, format: opening.format, motion: 0 }, t);
+        } else {
+          // Briefly crossfade the last photo into the source; all source edges remain visible.
+          const blend = introSeconds ? Math.min(1, Math.max(0, (t - introSeconds) / .35)) : 1;
+          if (blend < 1 && opening) drawPhotoReel(ctx, opening.images, logo, { ...settings, duration: introSeconds, format: opening.format, motion: 0 }, introSeconds);
+          const rect = fitMediaRect(video.videoWidth, video.videoHeight, width, height);
+          ctx.save(); ctx.globalAlpha = blend;
+          ctx.drawImage(video, rect.x, rect.y, rect.width, rect.height); ctx.restore();
+          drawReelBranding(ctx, logo, settings, t, duration, width, height);
+        }
+      }, duration, signal, percent => { if (!signal.aborted) setProgress(Math.min(percent, 99)); }, output.stream.getAudioTracks(), clock, 3_500_000);
       const mp4 = blob.type.startsWith('video/mp4');
       if (!mp4) throw new Error('This browser can only record WebM, which social platforms here do not accept. Use current Chrome or Edge to create a branded MP4.');
       const file = new File([blob], 'Nethaji-Vidhyalayam-Branded-Event-Reel.mp4', { type: 'video/mp4' });
@@ -75,6 +117,7 @@ export default function VideoBrander({ source, title, date, style, disabled, onB
       const actual = await readReelDuration(url).finally(() => URL.revokeObjectURL(url));
       if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
       setProgress(100);
+      if (actual > MAX_FINISHED_SECONDS + .5) throw new Error('The recording exceeded the selected length. Please try again.');
       onBranded(file, actual);
     } catch (cause) {
       if (abort.current === controller) setError((cause as Error).name === 'AbortError' ? 'Branding cancelled. Nothing was saved.' : (cause as Error).message);
@@ -87,9 +130,27 @@ export default function VideoBrander({ source, title, date, style, disabled, onB
 
   return <section aria-label="Bake branding into video" className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-2">
     <p className="text-sm font-medium">Make it ready for Facebook, Instagram and YouTube</p>
-    <p className="text-xs text-muted-foreground">Stamps the school logo, animated title and contacts into every frame, with the original sound. Takes as long as the video plays ({Math.min(source.duration, MAX_BRANDED_SECONDS).toFixed(0)} s).{source.duration > MAX_BRANDED_SECONDS ? ` Videos longer than ${MAX_BRANDED_SECONDS} s are cut to the first ${MAX_BRANDED_SECONDS} s.` : ''} Keep this tab visible. No AI credits used.</p>
+    <fieldset disabled={disabled || busy} className="space-y-3">
+      <h3 className="text-sm font-semibold">Trim &amp; Photo Opening</h3>
+      <Label className="flex items-center gap-2"><input type="checkbox" checked={useOpening} disabled={!opening} onChange={e => { const enabled = e.target.checked; setUseOpening(enabled); applyCut(start, end, enabled && opening ? opening.duration : 0); }} />Add photo animation before event video</Label>
+      {!opening && <p className="text-xs text-muted-foreground">Choose Reel Photos above to enable the animated opening.</p>}
+      {useOpening && opening && <p className="text-xs text-muted-foreground">{opening.images.length} photos · {opening.duration} s opening · Uses the Photo-to-Video size and duration selected above.</p>}
+      <div className="grid grid-cols-2 gap-3">
+        <div><Label htmlFor="event-cut-start">Start time (seconds)</Label><input id="event-cut-start" type="number" min="0" max={source.duration} step="0.1" value={start} onChange={e => setStart(Number(e.target.value))} className="w-full border rounded-md bg-background p-2 text-sm" /></div>
+        <div><Label htmlFor="event-cut-end">End time (seconds)</Label><input id="event-cut-end" type="number" min="0" max={source.duration} step="0.1" value={end} onChange={e => setEnd(Number(e.target.value))} className="w-full border rounded-md bg-background p-2 text-sm" /></div>
+      </div>
+      <Label htmlFor="event-cut-position">Move cut start: {reelTime(start)} / {reelTime(source.duration)}</Label>
+      <input id="event-cut-position" type="range" min="0" max={Math.max(0, source.duration - .1)} step="0.1" value={start} onChange={e => { const from = Number(e.target.value); applyCut(from, from + Math.max(.1, end - start)); }} className="w-full accent-primary" />
+      <div className="flex flex-wrap gap-2">{CUT_PRESETS.map(seconds => <Button key={seconds} size="sm" variant="outline" onClick={() => applyCut(start, start + seconds - introSeconds)}>{seconds}s total</Button>)}</div>
+      <p role="status" className="text-sm font-medium">Photo opening: {introSeconds.toFixed(1)} s + Event cut: {(end - start).toFixed(1)} s = Total: {total.toFixed(1)} s</p>
+      <p className="text-xs text-muted-foreground">Presets include the opening. The finished video must be 90 seconds or shorter. Original sound starts with the event video; the photo opening is silent.</p>
+      {cutError && <p role="alert" className="text-sm text-destructive">{cutError}</p>}
+      <video ref={preview} src={source.url} controls playsInline aria-label="Selected cut preview" className="max-h-64 max-w-full mx-auto rounded-md" onTimeUpdate={e => { if (e.currentTarget.currentTime >= end) e.currentTarget.pause(); }} />
+      <Button size="sm" variant="outline" disabled={Boolean(cutError)} onClick={() => { if (preview.current) { preview.current.currentTime = start; void preview.current.play().catch(() => setError('Click the video play control to preview your cut.')); } }}>Preview Selected Cut</Button>
+    </fieldset>
+    <p className="text-xs text-muted-foreground">Creates one branded MP4 from your opening and selected cut. Keep this tab visible. Takes about {Math.max(0, total).toFixed(1)} seconds. No AI credits used. The original file is unchanged.</p>
     <div className="flex flex-wrap gap-2">
-      <Button size="sm" disabled={disabled || busy || !title.trim()} onClick={() => void bake()}>{busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Stamp className="h-4 w-4 mr-2" />}{busy ? (progress ? `Branding… ${progress}%` : 'Preparing video…') : 'Bake Logo & Title into MP4'}</Button>
+      <Button size="sm" disabled={disabled || busy || !title.trim() || Boolean(cutError)} onClick={() => void bake()}>{busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Stamp className="h-4 w-4 mr-2" />}{busy ? (progress ? `Branding… ${progress}%` : 'Preparing video…') : 'Bake Logo & Title into MP4'}</Button>
       {busy && <Button size="sm" variant="outline" onClick={cancel}><Square className="h-3 w-3 mr-2" />Cancel</Button>}
     </div>
     {!title.trim() && <p className="text-xs text-muted-foreground">Enter an Event Title above first.</p>}
@@ -131,4 +192,16 @@ function waitForPlayback(video: HTMLVideoElement, signal: AbortSignal): Promise<
     const check = () => { if (video.currentTime > start) done(); };
     video.addEventListener('timeupdate', check); check();
   }), signal);
+}
+
+/** Seek before recording so excluded footage and sound are never captured. */
+function seekVideo(video: HTMLVideoElement, time: number, signal: AbortSignal): Promise<void> {
+  if (Math.abs(video.currentTime - time) < .01) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => done(new Error('Could not seek to the selected start time.')), 15000);
+    const done = (error?: Error) => { window.clearTimeout(timer); video.removeEventListener('seeked', ok); signal.removeEventListener('abort', stop); error ? reject(error) : resolve(); };
+    const ok = () => done(); const stop = () => done(cancelled());
+    video.addEventListener('seeked', ok, { once: true }); signal.addEventListener('abort', stop, { once: true });
+    if (signal.aborted) stop(); else video.currentTime = time;
+  });
 }
