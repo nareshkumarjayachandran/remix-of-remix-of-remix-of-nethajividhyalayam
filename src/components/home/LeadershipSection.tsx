@@ -61,8 +61,8 @@ const LeadershipSection = () => {
 
         {/* Carousel */}
         <div
-          className={`relative mx-auto w-full max-w-4xl transition-all duration-500 lg:mx-0 lg:max-w-none lg:w-screen lg:left-1/2 lg:-translate-x-1/2 ${
-            zoomed ? "lg:px-0" : "lg:px-[10vw]"
+          className={`relative mx-auto w-full max-w-4xl transition-all duration-500 lg:w-[calc(100%-5rem)] ${
+            zoomed ? "lg:max-w-6xl" : "lg:max-w-4xl"
           }`}
         >
           <div
