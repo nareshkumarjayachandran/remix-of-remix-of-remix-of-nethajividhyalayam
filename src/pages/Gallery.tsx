@@ -1,4 +1,3 @@
-import ShareButtons from '@/components/common/ShareButtons';
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchSchoolGallery } from "@/lib/schoolGallery";
@@ -202,7 +201,6 @@ const Gallery = () => {
               <span className="bg-accent/90 text-accent-foreground px-4 py-2 rounded-full text-sm font-medium">
                 {filtered[currentImage]?.category} — {filtered[currentImage]?.alt}
               </span>
-              <ShareButtons path="/gallery" text={filtered[currentImage]?.alt || 'School moment'} className="justify-center pt-3" />
               {filtered[currentImage]?.description && (
                 <p className="text-white/70 text-sm max-w-xl mx-auto mt-3">
                   {filtered[currentImage]?.description}

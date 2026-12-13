@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
-import ShareButtons from '@/components/common/ShareButtons';
 import { galleryVideoLink } from '@/lib/galleryVideoLink';
 import { fetchSchoolGallery } from "@/lib/schoolGallery";
 import { Play, Pause, ChevronLeft, ChevronRight, X } from "lucide-react";
@@ -217,7 +216,6 @@ const VideoGallery = () => {
           <p className="text-white/70 text-sm text-center shrink-0">
             {currentVideo + 1} / {filteredVideos.length}
           </p>
-          <ShareButtons path="/video-gallery" text={filteredVideos[currentVideo]?.title || 'School video'} className="justify-center shrink-0" />
 
           {/* Thumbnail strip */}
           <div className="flex gap-2 overflow-x-auto w-full pb-2 shrink-0">
