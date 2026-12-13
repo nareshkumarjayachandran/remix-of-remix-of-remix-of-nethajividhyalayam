@@ -20,6 +20,7 @@ const pages: Record<string, [string, string]> = {
   "/events": ["School Events", "Browse school celebrations, exhibitions, sports and community events at Nethaji Vidhyalayam."],
   "/calendar": ["School Calendar", "View the school calendar and Chennai Tamil panchangam at Nethaji Vidhyalayam."],
   "/gallery": ["School Photo Gallery", "Browse photographs of learning, celebrations and school life at Nethaji Vidhyalayam."],
+  "/parents-gallery": ["Parents Photo Gallery", "Access school event albums with your event passcode, view photographs and download originals from Nethaji Vidhyalayam."],
   "/video-gallery": ["School Video Gallery", "Watch school videos, activities and celebrations from Nethaji Vidhyalayam."],
   "/blog": ["School Blog & News", "Read school news, parenting articles and stories about children's learning and well-being from Nethaji Vidhyalayam."],
   "/contact": ["Contact Our School", "Find the address, phone numbers and contact details for Nethaji Vidhyalayam in Kovilambakkam, Chennai."],

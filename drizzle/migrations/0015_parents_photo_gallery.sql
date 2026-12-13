@@ -1,0 +1,37 @@
+CREATE TABLE public.parents_albums (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), title text NOT NULL, event_date date NOT NULL, description text NOT NULL DEFAULT '', external_url text NOT NULL DEFAULT '', external_label text NOT NULL DEFAULT '', is_published boolean NOT NULL DEFAULT false, created_by uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX parents_albums_date_idx ON public.parents_albums(event_date DESC);
+CREATE INDEX parents_albums_creator_idx ON public.parents_albums(created_by);
+CREATE TABLE public.parents_album_secrets (album_id uuid PRIMARY KEY REFERENCES public.parents_albums(id) ON DELETE CASCADE, passcode_hash text NOT NULL);
+CREATE TABLE public.parents_photos (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), album_id uuid NOT NULL REFERENCES public.parents_albums(id) ON DELETE CASCADE, original_path text NOT NULL UNIQUE, thumbnail_path text NOT NULL UNIQUE, file_name text NOT NULL, file_size bigint NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX parents_photos_album_idx ON public.parents_photos(album_id, created_at, id);
+CREATE TABLE public.parents_album_sessions (token_hash text PRIMARY KEY, album_id uuid NOT NULL REFERENCES public.parents_albums(id) ON DELETE CASCADE, expires_at timestamptz NOT NULL);
+CREATE INDEX parents_sessions_album_idx ON public.parents_album_sessions(album_id);
+CREATE INDEX parents_sessions_expiry_idx ON public.parents_album_sessions(expires_at);
+CREATE TABLE public.parents_unlock_attempts (attempt_key text PRIMARY KEY, attempts integer NOT NULL DEFAULT 0, window_start timestamptz NOT NULL DEFAULT now());
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.parents_albums, public.parents_photos TO authenticated;
+GRANT ALL ON public.parents_albums, public.parents_photos, public.parents_album_secrets, public.parents_album_sessions, public.parents_unlock_attempts TO service_role;
+ALTER TABLE public.parents_albums ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.parents_photos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.parents_album_secrets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.parents_album_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.parents_unlock_attempts ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "School staff manage parent albums" ON public.parents_albums FOR ALL TO authenticated USING ((select public.has_role((select auth.uid()), 'admin')) OR (select public.has_role((select auth.uid()), 'staff'))) WITH CHECK ((select public.has_role((select auth.uid()), 'admin')) OR (select public.has_role((select auth.uid()), 'staff')));
+CREATE POLICY "School staff manage parent photos" ON public.parents_photos FOR ALL TO authenticated USING ((select public.has_role((select auth.uid()), 'admin')) OR (select public.has_role((select auth.uid()), 'staff'))) WITH CHECK ((select public.has_role((select auth.uid()), 'admin')) OR (select public.has_role((select auth.uid()), 'staff')));
+CREATE POLICY "School staff read parent storage" ON storage.objects FOR SELECT TO authenticated USING (bucket_id='parents-photos' AND ((select public.has_role((select auth.uid()), 'admin')) OR (select public.has_role((select auth.uid()), 'staff'))));
+CREATE POLICY "School staff upload parent storage" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id='parents-photos' AND ((select public.has_role((select auth.uid()), 'admin')) OR (select public.has_role((select auth.uid()), 'staff'))));
+CREATE POLICY "School staff remove parent storage" ON storage.objects FOR DELETE TO authenticated USING (bucket_id='parents-photos' AND ((select public.has_role((select auth.uid()), 'admin')) OR (select public.has_role((select auth.uid()), 'staff'))));
+CREATE FUNCTION public.set_parents_album_passcode(p_album_id uuid, p_passcode text) RETURNS void LANGUAGE plpgsql SET search_path = public, extensions AS $$ BEGIN
+IF char_length(p_passcode)<6 OR char_length(p_passcode)>64 THEN RAISE EXCEPTION 'Use a passcode of 6 to 64 characters'; END IF;
+INSERT INTO public.parents_album_secrets(album_id, passcode_hash) VALUES(p_album_id, extensions.crypt(p_passcode, extensions.gen_salt('bf', 10))) ON CONFLICT(album_id) DO UPDATE SET passcode_hash=EXCLUDED.passcode_hash;
+DELETE FROM public.parents_album_sessions WHERE album_id=p_album_id;
+END $$;
+REVOKE ALL ON FUNCTION public.set_parents_album_passcode(uuid,text) FROM public,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.set_parents_album_passcode(uuid,text) TO service_role;
+CREATE FUNCTION public.verify_parents_album_passcode(p_album_id uuid, p_passcode text, p_attempt_key text) RETURNS boolean LANGUAGE plpgsql SET search_path = public, extensions AS $$ DECLARE n integer; h text; BEGIN
+INSERT INTO public.parents_unlock_attempts(attempt_key,attempts) VALUES(p_attempt_key,1) ON CONFLICT(attempt_key) DO UPDATE SET attempts=CASE WHEN parents_unlock_attempts.window_start < now()-interval '15 minutes' THEN 1 ELSE parents_unlock_attempts.attempts+1 END, window_start=CASE WHEN parents_unlock_attempts.window_start < now()-interval '15 minutes' THEN now() ELSE parents_unlock_attempts.window_start END RETURNING attempts INTO n;
+IF n>8 THEN RAISE EXCEPTION 'Too many attempts. Please try again in 15 minutes.'; END IF;
+SELECT s.passcode_hash INTO h FROM public.parents_album_secrets s JOIN public.parents_albums a ON a.id=s.album_id WHERE a.id=p_album_id AND a.is_published;
+RETURN h IS NOT NULL AND h=extensions.crypt(p_passcode,h);
+END $$;
+REVOKE ALL ON FUNCTION public.verify_parents_album_passcode(uuid,text,text) FROM public,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_parents_album_passcode(uuid,text,text) TO service_role;

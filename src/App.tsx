@@ -18,6 +18,7 @@ const About = lazy(() => import("./pages/About"));
 const AboutTopicPage = lazy(() => import("./components/about/AboutTopicPage"));
 const Admissions = lazy(() => import("./pages/Admissions"));
 const Gallery = lazy(() => import("./pages/Gallery"));
+const ParentsGallery = lazy(() => import("./pages/ParentsGallery"));
 const Events = lazy(() => import("./pages/Events"));
 const SchoolCalendar = lazy(() => import("./pages/SchoolCalendar"));
 const Facilities = lazy(() => import("./pages/Facilities"));
@@ -70,6 +71,7 @@ const App = () => {
               <Route path="/about/chairman" element={<AboutTopicPage topic="chairman" />} />
               <Route path="/admissions" element={<Admissions />} />
               <Route path="/gallery" element={<Gallery />} />
+              <Route path="/parents-gallery" element={<ParentsGallery />} />
               <Route path="/events" element={<Events />} />
               <Route path="/blog" element={<Blog />} />
               <Route path="/blog/:slug" element={<BlogDetail />} />

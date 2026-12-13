@@ -4,3 +4,4 @@
 - Resolve selected calendar dates through `calendarDates.ts` and sunrise Panchangam through `panchangam.ts`; keep recurring school schedules provisional and year-specific festival confidence visible, so future dates never imply confirmed school closures.
 
 - Keep presentation-only action feedback and field focusing in `actionGuidance.ts`; never retry or change payment, publishing or permission operations when explaining a prerequisite.
+- Keep parent album validation in the shared `parentsGalleryRules` module and uploads in `parentsGallery.ts`; preserve originals and produce small thumbnails so large event folders do not become browser ZIPs.

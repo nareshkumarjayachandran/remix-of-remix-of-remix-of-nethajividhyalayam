@@ -46,6 +46,7 @@ const navItems = [
       { label: "Spoken English", path: "/spoken-english" },
       { label: "Kindle Reader", path: "/kindle-reader" },
       { label: "Celebration Studio", path: "/celebration-studio" },
+      { label: "Parents Photo Gallery", path: "/parents-gallery" },
     ],
   },
   {
@@ -53,6 +54,7 @@ const navItems = [
     path: "/gallery",
     children: [
       { label: "Photo Gallery", path: "/gallery" },
+      { label: "Parents Photo Gallery", path: "/parents-gallery" },
       { label: "Video Gallery", path: "/video-gallery" },
       { label: "Events", path: "/events" },
       { label: "Blog", path: "/blog" },

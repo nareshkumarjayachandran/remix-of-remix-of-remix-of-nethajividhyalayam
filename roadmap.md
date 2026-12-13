@@ -180,3 +180,8 @@
 # Website-wide action guidance
 - [x] Audit prerequisite actions and add shared form feedback and field focus without changing protected operations.
 - [x] Verify public forms, learning tools, reader boundaries, and Studio compatibility on desktop and phone; 30 focused tests pass. Browser checks cover Contact, Career, admissions, worksheet/question-paper requirements, staff sign-in requirements, Kindle boundary, Studio undo, chat and phone guidance. No records, emails, payments or publications sent; signed-in FeeDesk editing and real library uploads were not exercised.
+
+# Protected parents photo gallery
+- [x] Add private event albums, server-verified passcodes and protected original/thumbnail downloads.
+- [x] Add staff folder uploads and external full-album links with a clear parent viewer.
+- [x] Verify access denial, real folder uploads, zoom, byte-identical original download, deletion, passcode revocation and desktop/phone behaviour; temporary test albums removed. External provider downloads and 5 GB+ batch transfer were not exercised.

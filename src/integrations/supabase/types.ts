@@ -636,6 +636,152 @@ export type Database = {
         }
         Relationships: []
       }
+      parents_album_secrets: {
+        Row: {
+          album_id: string
+          passcode_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          album_id: string
+          passcode_hash: string
+        }
+        Update: {
+          album_id?: string
+          passcode_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parents_album_secrets_album_id_fkey"
+            columns: ["album_id"]
+            isOneToOne: true
+            referencedRelation: "parents_albums"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parents_album_sessions: {
+        Row: {
+          album_id: string
+          expires_at: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          album_id: string
+          expires_at: string
+          token_hash: string
+        }
+        Update: {
+          album_id?: string
+          expires_at?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parents_album_sessions_album_id_fkey"
+            columns: ["album_id"]
+            isOneToOne: false
+            referencedRelation: "parents_albums"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parents_albums: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          event_date: string
+          external_label: string
+          external_url: string
+          id: string
+          is_published: boolean
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string
+          event_date: string
+          external_label?: string
+          external_url?: string
+          id?: string
+          is_published?: boolean
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          event_date?: string
+          external_label?: string
+          external_url?: string
+          id?: string
+          is_published?: boolean
+          title?: string
+        }
+        Relationships: []
+      }
+      parents_photos: {
+        Row: {
+          album_id: string
+          created_at: string
+          file_name: string
+          file_size: number
+          id: string
+          original_path: string
+          thumbnail_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          album_id: string
+          created_at?: string
+          file_name: string
+          file_size: number
+          id?: string
+          original_path: string
+          thumbnail_path: string
+        }
+        Update: {
+          album_id?: string
+          created_at?: string
+          file_name?: string
+          file_size?: number
+          id?: string
+          original_path?: string
+          thumbnail_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parents_photos_album_id_fkey"
+            columns: ["album_id"]
+            isOneToOne: false
+            referencedRelation: "parents_albums"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parents_unlock_attempts: {
+        Row: {
+          attempt_key: string
+          attempts: number
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_key: string
+          attempts?: number
+          window_start?: string
+        }
+        Update: {
+          attempt_key?: string
+          attempts?: number
+          window_start?: string
+        }
+        Relationships: []
+      }
       pending_fee_payments: {
         Row: {
           amount: string | null
@@ -859,6 +1005,14 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      set_parents_album_passcode: {
+        Args: { p_album_id: string; p_passcode: string }
+        Returns: undefined
+      }
+      verify_parents_album_passcode: {
+        Args: { p_album_id: string; p_attempt_key: string; p_passcode: string }
         Returns: boolean
       }
     }
