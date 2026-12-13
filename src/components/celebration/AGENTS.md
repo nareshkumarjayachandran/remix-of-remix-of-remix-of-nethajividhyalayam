@@ -5,3 +5,4 @@
 - Keep preview canvases smaller than export canvases and cache static branding in `reelComposer`; update preview position less frequently than drawing so React does not interrupt recording frames.
 - Share audio settings in `EventVideoPanel` and mix through `src/lib/reelAudio.ts` for both photo-only and combined exports; abort/close audio on cancellation and invalidate finished output when settings change, so published MP4s match the chosen mix.
 - Keep online instrumental assets and source/licence metadata in `reelMusicLibrary.ts`; fetch through the recorder's cancellation signal, so curated tracks remain traceable and never silently become synthetic loops.
+- Use `GuidanceButton` for unmet Studio prerequisites, giving inline click feedback and focusing the relevant field; retain native disabled locks during work and preserve staff access and duplicate-delivery guards.

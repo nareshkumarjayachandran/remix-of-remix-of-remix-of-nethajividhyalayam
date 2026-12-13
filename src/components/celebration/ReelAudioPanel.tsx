@@ -1,3 +1,4 @@
+import { GuidanceButton } from './GuidanceButton';
 import { useEffect, useRef, useState } from 'react';
 import { Music, Play, Square, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -56,7 +57,7 @@ export default function ReelAudioPanel({ settings, onChange, disabled, active, s
       <Label htmlFor="reel-original-level">Original Video Sound: {settings.original}%</Label>
       <input id="reel-original-level" type="range" min="0" max="100" step="1" value={settings.original} onChange={e => onChange({ ...settings, original: Number(e.target.value) })} className="w-full accent-primary" />
       <Label className="flex items-center gap-2"><input type="checkbox" checked={settings.original === 0} onChange={e => onChange({ ...settings, original: e.target.checked ? 0 : 100 })} />Mute Original Video Sound</Label>
-      <Button size="sm" variant="outline" disabled={!source && (settings.track === 'none' || (settings.track === 'custom' && !settings.file))} onClick={() => void preview()}><Play className="h-4 w-4 mr-2" />{previewing ? 'Restart Audio Preview' : 'Preview Audio Mix'}</Button>
+      <GuidanceButton size="sm" variant="outline" blockedReason={settings.track === "custom" && !settings.file ? "Upload your music file first, or choose another Music Selection." : !source && settings.track === "none" ? "Upload an event MP4 to preview original sound, or choose background music." : null} focusSelector="#reel-music" onClick={() => void preview()}><Play className="h-4 w-4 mr-2" />{previewing ? 'Restart Audio Preview' : 'Preview Audio Mix'}</GuidanceButton>
     </fieldset>
     {previewing && <Button size="sm" variant="outline" onClick={stop}><Square className="h-4 w-4 mr-2" />Stop Audio Preview</Button>}
     <p className="text-xs text-muted-foreground">Applies to photo-only reels and the entire baked MP4, including its opening. Short music loops repeat. Preview here plays from the source beginning; preview the finished MP4 for your trimmed mix.</p>

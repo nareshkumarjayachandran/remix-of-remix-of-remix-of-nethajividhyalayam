@@ -1,3 +1,4 @@
+import { GuidanceButton } from './GuidanceButton';
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Square, Stamp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -159,11 +160,11 @@ export default function VideoBrander({ audioSettings = DEFAULT_REEL_AUDIO, quali
       <p className="text-xs text-muted-foreground">Presets include the opening. The finished video must be 90 seconds or shorter. Original sound starts with the event video. Selected background music plays through the opening and event cut.</p>
       {cutError && <p role="alert" className="text-sm text-destructive">{cutError}</p>}
       <video ref={preview} src={source.url} controls playsInline aria-label="Selected cut preview" className="max-h-64 max-w-full mx-auto rounded-md" onTimeUpdate={e => { if (e.currentTarget.currentTime >= end) e.currentTarget.pause(); }} />
-      <Button size="sm" variant="outline" disabled={Boolean(cutError)} onClick={() => { if (preview.current) { preview.current.currentTime = start; void preview.current.play().catch(() => setError('Click the video play control to preview your cut.')); } }}>Preview Selected Cut</Button>
+      <GuidanceButton size="sm" variant="outline" blockedReason={cutError} focusSelector="#event-cut-end" onClick={() => { if (preview.current) { preview.current.currentTime = start; void preview.current.play().catch(() => setError('Click the video play control to preview your cut.')); } }}>Preview Selected Cut</GuidanceButton>
     </fieldset>
     <p className="text-xs text-muted-foreground">Creates one branded MP4 from your opening and selected cut. Keep this tab visible. Takes about {Math.max(0, total).toFixed(1)} seconds. No AI credits used. The original file is unchanged.</p>
     <div className="flex flex-wrap gap-2">
-      <Button size="sm" disabled={disabled || busy || !title.trim() || Boolean(cutError)} onClick={() => void bake()}>{busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Stamp className="h-4 w-4 mr-2" />}{busy ? (progress ? `Branding… ${progress}%` : 'Preparing video…') : 'Bake Logo & Title into MP4'}</Button>
+      <GuidanceButton size="sm" disabled={disabled || busy} blockedReason={!title.trim() ? "Please enter an Event Title above before baking your MP4." : cutError} focusSelector={!title.trim() ? "#reel-title" : "#event-cut-end"} onClick={() => void bake()}>{busy ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Stamp className="h-4 w-4 mr-2" />}{busy ? (progress ? `Branding… ${progress}%` : 'Preparing video…') : 'Bake Logo & Title into MP4'}</GuidanceButton>
       {busy && <Button size="sm" variant="outline" onClick={cancel}><Square className="h-3 w-3 mr-2" />Cancel</Button>}
     </div>
     {!title.trim() && <p className="text-xs text-muted-foreground">Enter an Event Title above first.</p>}

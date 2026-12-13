@@ -1,3 +1,4 @@
+import { GuidanceButton } from './GuidanceButton';
 import { useMemo, useState } from 'react';
 import { CalendarDays, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -45,7 +46,7 @@ export default function DailyOccasionPicker({onPick,onYearChange,selectedYear}:{
  const selected=useMemo(()=>occasionsForDate(date,category==='all'?undefined:[category]),[date,category]);
  const catalog=useMemo(()=>annualOccasionsForYear(Number(year)).filter(o=>(category==='all'||category===o.category)&&(`${o.title} ${o.monthDay} ${occasionDateLabel(o)}`).toLowerCase().includes(search.toLowerCase())),[category,search,year]);
  return <div data-testid="daily-occasion-picker" className="space-y-4 border-y border-border py-5">
-  <div className="flex flex-wrap items-end gap-3 justify-between"><h2 className="font-serif text-xl text-primary font-bold flex items-center gap-2"><CalendarDays className="w-5 h-5"/>Daily Events & Leaders</h2><div className="flex flex-wrap items-end gap-2"><div><Label htmlFor="daily-pick-date">Calendar Date • India</Label><Input id="daily-pick-date" type="date" value={date} onChange={e=>chooseDate(e.target.value||schoolDate())}/></div><Button variant="outline" onClick={()=>chooseDate(schoolDate())}>Today</Button><Button disabled={!selected.length} onClick={()=>onPick(dailyPosterContent(date,selected))}><Sparkles className="w-4 h-4 mr-2"/>Use Today’s Picks</Button></div></div>
+  <div className="flex flex-wrap items-end gap-3 justify-between"><h2 className="font-serif text-xl text-primary font-bold flex items-center gap-2"><CalendarDays className="w-5 h-5"/>Daily Events & Leaders</h2><div className="flex flex-wrap items-end gap-2"><div><Label htmlFor="daily-pick-date">Calendar Date • India</Label><Input id="daily-pick-date" type="date" value={date} onChange={e=>chooseDate(e.target.value||schoolDate())}/></div><Button variant="outline" onClick={()=>chooseDate(schoolDate())}>Today</Button><GuidanceButton blockedReason={!selected.length ? "No occasions match this date and category. Choose another date or All Occasions." : null} focusSelector="#daily-pick-date" onClick={()=>onPick(dailyPosterContent(date,selected))}><Sparkles className="w-4 h-4 mr-2"/>Use Today’s Picks</GuidanceButton></div></div>
   <div className="flex flex-wrap gap-2"><Button size="sm" variant={category==='all'?'default':'outline'} onClick={()=>setCategory('all')}>All Occasions</Button>{DAILY_CATEGORIES.map(c=><Button key={c.id} size="sm" variant={category===c.id?'default':'outline'} onClick={()=>setCategory(c.id)}>{c.label}</Button>)}</div>
   <div className="divide-y divide-border">
     {selected.length ? selected.map(o => {

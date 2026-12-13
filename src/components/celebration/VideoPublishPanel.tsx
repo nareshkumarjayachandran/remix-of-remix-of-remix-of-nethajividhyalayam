@@ -1,3 +1,4 @@
+import { GuidanceButton } from './GuidanceButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, Eye, EyeOff, Facebook, Globe, Instagram, Loader2, Lock, RefreshCw, Trash2, Youtube } from 'lucide-react';
 import { useStaffPublishingAccess } from '@/hooks/useStaffPublishingAccess';
@@ -136,7 +137,7 @@ export default function VideoPublishPanel({ file, duration, title, date, already
         <Label className="flex items-center gap-2"><Checkbox checked={events} onCheckedChange={v => setEvents(v === true)} />Events Page</Label>
       </div>
     </fieldset>
-    <Button onClick={() => void publish()} disabled={busy || !file || publishedFile === file}>{busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Globe className="w-4 h-4 mr-2" />}{publishedFile === file && file ? 'Website Video Published' : 'Publish Video to Website'}</Button>
+    <GuidanceButton onClick={() => void publish()} disabled={busy} blockedReason={!file ? "Finish Bake Logo & Title into MP4 in Step 3, or create a photo-only reel and select Use Photo-Only Reel for Publishing." : publishedFile === file ? "This video is already published. Use the saved video controls below." : validateVideoPublication({ title, duration, home, events })} focusSelector={!title.trim() ? "#reel-title" : undefined}>{busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Globe className="w-4 h-4 mr-2" />}{publishedFile === file && file ? 'Website Video Published' : 'Publish Video to Website'}</GuidanceButton>
     {!file && <p className="text-xs text-muted-foreground">Website publishing unlocks when your finished MP4 is ready in Step 3.</p>}
     {message && <p role="status" className="text-sm text-foreground break-words">{message}</p>}
     <div className="space-y-3 border-t border-border pt-5">
@@ -165,9 +166,9 @@ export default function VideoPublishPanel({ file, duration, title, date, already
           </div>
           {post.video_branding && <p className="text-xs text-muted-foreground">Logo and title are website-player overlays only. For social uploads, use “Bake Logo &amp; Title into MP4” before publishing.</p>}
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={busy || !post.is_published || post.video_branding || !meta.facebook || rows.some(d => d.platform === 'facebook')} onClick={() => void sendMeta(post, 'facebook')}><Facebook className="w-4 h-4 mr-2" />Send to Facebook</Button>
-            <Button variant="outline" disabled={busy || !post.is_published || post.video_branding || !meta.instagram || rows.some(d => d.platform === 'instagram')} onClick={() => void sendMeta(post, 'instagram')}><Instagram className="w-4 h-4 mr-2" />Send to Instagram</Button>
-            <Button variant="outline" disabled={busy || !post.is_published || post.video_branding || !youtube.ready || Boolean(yt) || !audience} onClick={() => void sendYoutube(post)}><Youtube className="w-4 h-4 mr-2" />Upload to YouTube</Button>
+            <GuidanceButton variant="outline" disabled={busy} blockedReason={!post.is_published ? "Show this video on the website first using Show video." : post.video_branding ? "This video has player overlays only. Bake Logo & Title into MP4 and publish the finished file before social delivery." : !meta.facebook ? "Facebook is not ready for video delivery. Check its connection before sending." : rows.some(d => d.platform === 'facebook') ? "A Facebook delivery already exists. Check its status or use Refresh Status; do not send a duplicate." : null} onClick={() => void sendMeta(post, 'facebook')}><Facebook className="w-4 h-4 mr-2" />Send to Facebook</GuidanceButton>
+            <GuidanceButton variant="outline" disabled={busy} blockedReason={!post.is_published ? "Show this video on the website first using Show video." : post.video_branding ? "This video has player overlays only. Bake Logo & Title into MP4 and publish the finished file before social delivery." : !meta.instagram ? "Instagram is not ready for video delivery. Check its connection before sending." : rows.some(d => d.platform === 'instagram') ? "A Instagram delivery already exists. Check its status or use Refresh Status; do not send a duplicate." : null} onClick={() => void sendMeta(post, 'instagram')}><Instagram className="w-4 h-4 mr-2" />Send to Instagram</GuidanceButton>
+            <GuidanceButton variant="outline" disabled={busy} blockedReason={!post.is_published ? "Show this video on the website first using Show video." : !youtube.ready ? "YouTube is not ready. Check YouTube Upload Settings and use Recheck YouTube." : yt ? "A YouTube upload already exists. Check its status or use Refresh Status; do not upload a duplicate." : !audience ? "Please choose YouTube Audience before uploading." : null} focusSelector={!audience ? '[aria-label="YouTube audience"]' : undefined} onClick={() => void sendYoutube(post)}><Youtube className="w-4 h-4 mr-2" />Upload to YouTube</GuidanceButton>
             {(rows.length > 0 || yt) && <Button variant="outline" disabled={busy} onClick={() => void refresh(post)}><RefreshCw className="w-4 h-4 mr-2" />Refresh Status</Button>}
           </div>
           {rows.map(d => <p key={d.id} className="text-sm break-words">{d.platform === 'facebook' ? 'Facebook' : 'Instagram'}: {d.status} · {d.message}</p>)}

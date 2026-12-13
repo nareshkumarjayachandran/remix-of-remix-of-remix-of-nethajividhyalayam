@@ -172,3 +172,7 @@
 # Free online instrumental selection
 - [x] Preserve five CC0/public-domain FreePD instrumental recordings as hosted assets; add source/licence details to Music Selection without changing original-audio defaults.
 - [x] Verify all five actual track previews, stopping, selection changes, photo/combined MP4 audio exports, download failure recovery and phone fit; nothing published. Unit coverage includes cancellation and decoding.
+
+# Clickable Studio prerequisite guidance
+- [x] Replace silent prerequisite locks with messages and relevant-field focus in reel creation, trimming, audio preview, publishing and daily controls.
+- [x] Verify click messages, field focus, corrected recording start and cancellation in desktop/phone Studio; 41 focused tests pass, including daily controls and duplicate-delivery guards. No publication sent.

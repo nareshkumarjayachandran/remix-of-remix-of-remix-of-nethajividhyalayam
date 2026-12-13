@@ -1,3 +1,4 @@
+import { GuidanceButton } from './GuidanceButton';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Film, FolderOpen, Loader2, Play, Square, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -127,7 +128,7 @@ export default function PhotoReelCreator({ audioSettings = DEFAULT_REEL_AUDIO, q
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" disabled={locked} onClick={() => input.current?.click()}><Upload className="h-4 w-4 mr-2" />Select Multiple</Button>
         <Button variant="outline" size="sm" disabled={locked} onClick={() => folderInput.current?.click()}><FolderOpen className="h-4 w-4 mr-2" />Select Folder</Button>
-        <Button variant="outline" size="sm" disabled={locked || !studioPhoto} onClick={() => studioPhoto && void loadPhotos([studioPhoto], false)}>Use Studio Photo</Button>
+        <GuidanceButton variant="outline" size="sm" disabled={locked} blockedReason={!studioPhoto ? "Add a photo in Photo Poster first, or use Select Multiple here." : null} onClick={() => studioPhoto && void loadPhotos([studioPhoto], false)}>Use Studio Photo</GuidanceButton>
       </div>
     </div>
     <input ref={input} className="hidden" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Choose reel photos" onChange={e => { selectPhotos(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
@@ -164,7 +165,7 @@ export default function PhotoReelCreator({ audioSettings = DEFAULT_REEL_AUDIO, q
         <div className="flex gap-2 flex-wrap"><Button variant="outline" size="sm" disabled={locked || !logo} onClick={() => setPlaying(!playing)}><Play className="h-4 w-4 mr-2" />{playing ? 'Pause Animation' : 'Play Animation'}</Button><Button variant="outline" size="sm" disabled={locked} onClick={() => { version.current++; setImages([]); setError(''); setPlaying(false); urls.current.forEach(url => URL.revokeObjectURL(url)); urls.current = []; }}>Clear Reel Photos</Button></div>
         <Label htmlFor="reel-preview-time">Preview Position: {time.toFixed(1)} seconds</Label><input id="reel-preview-time" type="range" min="0" max={duration} step="0.1" value={time} disabled={locked} onChange={e => { setPlaying(false); setTime(Number(e.target.value)); }} className="w-full accent-primary" />
         <p className="text-xs text-muted-foreground">Photo-only video? Create it here. Combining with an event MP4? Continue to Step 2 below instead.</p>
-        <Button disabled={locked || !logo || !title.trim()} onClick={() => void create()}>{recording ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Film className="h-4 w-4 mr-2" />}{recording ? `Creating Reel… ${progress}%` : 'Create Branded Reel'}</Button>
+        <GuidanceButton disabled={locked} blockedReason={!title.trim() ? "Please enter an Event Title above before creating your reel." : !logo ? "The school logo is still loading. Please try again shortly." : null} focusSelector={!title.trim() ? "#reel-title" : undefined} onClick={() => void create()}>{recording ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Film className="h-4 w-4 mr-2" />}{recording ? `Creating Reel… ${progress}%` : 'Create Branded Reel'}</GuidanceButton>
         {!title.trim() && <p className="text-xs text-muted-foreground">Enter an Event Title above before creating.</p>}
         {recording && <><progress aria-label="Reel recording progress" max="100" value={progress} className="w-full" /><Button variant="outline" size="sm" onClick={() => abort.current?.abort()}><Square className="h-3 w-3 mr-2" />Cancel Recording</Button></>}
         <p className="text-xs text-muted-foreground">Keep this tab visible. Recording takes the chosen duration. MP4 when supported; otherwise WebM for download only.</p>
@@ -175,7 +176,7 @@ export default function PhotoReelCreator({ audioSettings = DEFAULT_REEL_AUDIO, q
       <p role="status" className="font-medium text-sm">Branded {result.file.type === 'video/mp4' ? 'MP4' : 'WebM'} ready · {(result.file.size / 1024 / 1024).toFixed(1)} MB</p>
       <video src={result.url} controls playsInline aria-label="Generated branded reel" className="max-h-96 rounded-lg mx-auto" />
       <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => { const a = document.createElement('a'); a.href = result.url; a.download = result.file.name; document.body.appendChild(a); a.click(); a.remove(); }}><Download className="h-4 w-4 mr-2" />Download {result.file.type === 'video/mp4' ? 'MP4' : 'WebM'}</Button>
-        <Button disabled={disabled || Boolean(validateReelFile(result.file))} onClick={() => onUse(result.file, result.duration)}>Use Photo-Only Reel for Publishing</Button></div>
+        <GuidanceButton disabled={disabled} blockedReason={validateReelFile(result.file)} onClick={() => onUse(result.file, result.duration)}>Use Photo-Only Reel for Publishing</GuidanceButton></div>
       {result.file.type !== 'video/mp4' && <p className="text-xs text-muted-foreground">This browser recorded WebM. Convert it to H.264 MP4 in a video editor before uploading; publishing accepts MP4 only.</p>}
       {result.file.size > 50 * 1024 * 1024 && <p className="text-xs text-destructive">This recording exceeds the 50 MB upload limit. Download and compress it before uploading.</p>}
       <p className="text-xs text-muted-foreground">Nothing is published automatically. Use the existing staff publishing controls and choose your destinations.</p>
