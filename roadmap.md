@@ -208,3 +208,7 @@
 # Compact storage usage card
 - [x] Collapse the Cloud Storage Usage panel into one hard-drive row: icon, total stored, thin gallery bar, one small detail line.
 - [x] Measure the card at 98 px desktop / 152 px phone and confirm neat alignment with 35 gallery tests passing.
+
+# External gallery photo links
+- [x] Add staff photo-link mode, image preview and public-gallery integration without changing uploads or gallery appearance.
+- [x] Check validation, real staff saving/removal, public zoom and phone layout; 53 tests pass. External school-hosted photo verified; Drive conversion is tested but real Drive provider display is not verified.

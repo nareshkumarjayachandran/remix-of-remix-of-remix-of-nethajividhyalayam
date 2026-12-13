@@ -63,3 +63,9 @@ export async function addSchoolVideoLink(details: {title:string;description:stri
   if (error || data?.error) throw new Error(data?.error || 'Video link could not be saved. Check the link and staff access.');
   return data;
 }
+
+export async function addSchoolPhotoLink(details: {title:string;description:string;category:string;url:string}) {
+  const { data, error } = await supabase.functions.invoke('school-gallery', { body: { action: 'add-photo-link', ...details } });
+  if (error || data?.error) throw new Error(data?.error || 'Photo link could not be saved. Check the link and staff access.');
+  return data;
+}

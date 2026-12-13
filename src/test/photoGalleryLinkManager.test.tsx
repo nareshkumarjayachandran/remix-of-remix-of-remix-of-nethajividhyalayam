@@ -1,0 +1,25 @@
+import {it,expect,vi,beforeEach} from 'vitest';
+import {render,screen,fireEvent,waitFor} from '@testing-library/react';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import SchoolGalleryManager from '@/components/gallery/SchoolGalleryManager';
+const mocks=vi.hoisted(()=>({save:vi.fn()}));
+vi.mock('@/hooks/useStaffPublishingAccess',()=>({useStaffPublishingAccess:()=>({isStaff:true,user:{id:'staff'},checking:false})}));
+vi.mock('@/lib/schoolGallery',()=>({schoolGalleryCategories:['All','Campus','Events','Sports','Academics'],fetchSchoolGallery:async()=>[],fetchGalleryStorageUsage:async()=>({totalBytes:100,galleryBytes:50,photoFiles:1,videoFiles:0,quotaBytes:null}),addSchoolPhotoLink:mocks.save,addSchoolVideoLink:vi.fn(),galleryFileError:vi.fn(),removeSchoolMedia:vi.fn(),uploadSchoolMedia:vi.fn()}));
+beforeEach(()=>{mocks.save.mockReset().mockResolvedValue({saved:true});});
+it('requires a title and successfully loaded preview before saving a photo link',async()=>{
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><SchoolGalleryManager kind="photos"/></QueryClientProvider>);
+ fireEvent.click(screen.getByRole('button',{name:'Add Photo Link / Image URL'}));
+ fireEvent.click(screen.getByRole('button',{name:'Save Photo Link'}));
+ expect(screen.getByLabelText('Gallery Title')).toHaveFocus();
+ fireEvent.change(screen.getByLabelText('Gallery Title'),{target:{value:'School photo'}});
+ fireEvent.change(screen.getByLabelText('Photo / Image URL'),{target:{value:'https://example.com/photo.jpg'}});
+ fireEvent.click(screen.getByRole('button',{name:'Save Photo Link'}));
+ expect(mocks.save).not.toHaveBeenCalled();
+ fireEvent.error(screen.getByAltText('Photo link preview'));
+ fireEvent.click(screen.getByRole('button',{name:'Save Photo Link'}));
+ expect(mocks.save).not.toHaveBeenCalled();
+ fireEvent.load(screen.getByAltText('Photo link preview'));
+ fireEvent.click(screen.getByRole('button',{name:'Save Photo Link'}));
+ await waitFor(()=>expect(mocks.save).toHaveBeenCalledWith({title:'School photo',description:'',category:'Events',url:'https://example.com/photo.jpg'}));
+ expect(await screen.findByText(/Photo link saved/)).toBeVisible();
+});

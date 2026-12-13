@@ -873,6 +873,7 @@ export type Database = {
           category: string
           created_at: string
           description: string
+          external_url: string | null
           id: string
           storage_path: string
           thumbnail_path: string
@@ -883,15 +884,17 @@ export type Database = {
           category?: string
           created_at?: string
           description?: string
+          external_url?: string | null
           id?: string
-          storage_path: string
-          thumbnail_path: string
+          storage_path?: string
+          thumbnail_path?: string
           title: string
         }
         Update: {
           category?: string
           created_at?: string
           description?: string
+          external_url?: string | null
           id?: string
           storage_path?: string
           thumbnail_path?: string

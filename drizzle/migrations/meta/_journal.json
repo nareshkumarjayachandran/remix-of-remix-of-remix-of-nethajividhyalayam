@@ -127,6 +127,13 @@
       "when": 1797164633612,
       "tag": "0017_staff_gallery_storage_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797167730185,
+      "tag": "0018_gallery_external_photo_links",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,7 @@ const mocks=vi.hoisted(()=>({storage:vi.fn(),from:vi.fn(),thumbnail:vi.fn(),vide
 vi.mock('@/lib/videoThumbnail',()=>({makeVideoThumbnail:mocks.videoThumbnail}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{functions:{invoke:mocks.invoke},storage:{from:mocks.storage},from:mocks.from}}));
 vi.mock('@/lib/parentsGallery',()=>({makePhotoThumbnail:mocks.thumbnail,photoFileError:(f:File)=>f.type==='image/jpeg'&&f.size<=50*1024*1024&&f.size>0?null:'Select a valid photo.'}));
-import { galleryCategory, galleryFileError, schoolGalleryCategories, uploadSchoolMedia, addSchoolVideoLink, fetchGalleryStorageUsage } from '@/lib/schoolGallery';
+import { galleryCategory, galleryFileError, schoolGalleryCategories, uploadSchoolMedia, addSchoolPhotoLink, addSchoolVideoLink, fetchGalleryStorageUsage } from '@/lib/schoolGallery';
 beforeEach(()=>{vi.clearAllMocks();mocks.thumbnail.mockResolvedValue(new Blob(['thumbnail'],{type:'image/webp'}));mocks.videoThumbnail.mockResolvedValue(new Blob(['video thumbnail'],{type:'image/webp'}));});
 describe('shared gallery rules',()=>{
  it('saves linked videos without uploading media files',async()=>{
@@ -11,6 +11,13 @@ describe('shared gallery rules',()=>{
   const details={title:'School event',description:'',category:'Events',url:'https://youtu.be/abcdefghijk'};
   await addSchoolVideoLink(details);
   expect(mocks.invoke).toHaveBeenCalledWith('school-gallery',{body:{action:'add-link',...details}});
+  expect(mocks.storage).not.toHaveBeenCalled();
+ });
+ it('saves linked photos without uploading media files',async()=>{
+  mocks.invoke.mockResolvedValue({data:{saved:true,id:'new-photo-link'},error:null});
+  const details={title:'Campus photo',description:'',category:'Campus',url:'https://example.com/photo.jpg'};
+  await addSchoolPhotoLink(details);
+  expect(mocks.invoke).toHaveBeenCalledWith('school-gallery',{body:{action:'add-photo-link',...details}});
   expect(mocks.storage).not.toHaveBeenCalled();
  });
  it('reports actual storage bytes and preserves unknown allowance',async()=>{
