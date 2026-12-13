@@ -185,3 +185,8 @@
 - [x] Add private event albums, server-verified passcodes and protected original/thumbnail downloads.
 - [x] Add staff folder uploads and external full-album links with a clear parent viewer.
 - [x] Verify access denial, real folder uploads, zoom, byte-identical original download, deletion, passcode revocation and desktop/phone behaviour; temporary test albums removed. External provider downloads and 5 GB+ batch transfer were not exercised.
+
+# Gallery management improvements
+- [ ] Add passcode visibility, early folder selection and combined save/upload for parent albums.
+- [ ] Add vibrant view selectors and staff-managed public photo/video galleries with categories.
+- [ ] Verify staff restrictions, uploads, parent privacy and desktop/phone controls.
