@@ -62,7 +62,7 @@ const LeadershipSection = () => {
         {/* Carousel */}
         <div className="relative max-w-4xl mx-auto">
           <div
-            className={`overflow-hidden rounded-2xl bg-background transition-all duration-500 ${zoomed ? "scale-[1.03] -translate-y-2 shadow-2xl ring-4 ring-accent/60 relative z-10" : "shadow-xl"}`}
+            className={`overflow-hidden rounded-2xl bg-background transition-all duration-500 ${zoomed ? "scale-x-[1.06] scale-y-[1.03] -translate-y-3 shadow-2xl ring-4 ring-accent/60 relative z-10" : "shadow-xl"}`}
             onMouseEnter={() => setZoomed(true)}
             onMouseLeave={() => setZoomed(false)}
             data-testid="leader-frame"
@@ -78,18 +78,18 @@ const LeadershipSection = () => {
                     data-testid="leader-card"
                   >
                     {/* Image */}
-                    <div className={`relative transition-all duration-500 ${zoomed ? "h-[70vh] md:h-[80vh] bg-primary/95" : "h-64 md:h-96"}`}>
-                      <img src={member.image} alt={member.name} className={`w-full h-full transition-all duration-500 ${zoomed ? "object-contain" : "object-cover"}`} />
+                    <div className={`relative transition-all duration-500 h-64 md:h-96`}>
+                      <img src={member.image} alt={member.name} className={`w-full h-full transition-all duration-500 object-cover`} />
                     </div>
 
                     {/* Content */}
                     <div className="p-8 md:p-12 flex flex-col justify-center">
                       <div className="mb-6">
                         <p className="text-accent font-medium uppercase tracking-wider text-sm mb-2">{member.role}</p>
-                        <h3 className={`${zoomed ? "text-3xl md:text-4xl" : "text-2xl md:text-3xl"} transition-all duration-500 font-serif font-bold text-primary`}>{member.name}</h3>
+                        <h3 className={`text-2xl md:text-3xl transition-all duration-500 font-serif font-bold text-primary`}>{member.name}</h3>
                       </div>
 
-                      <blockquote className={`text-muted-foreground leading-relaxed italic border-l-4 border-accent pl-4 transition-all duration-500 ${zoomed ? "text-xl md:text-2xl" : "text-lg"}`}>
+                      <blockquote className={`text-muted-foreground leading-relaxed italic border-l-4 border-accent pl-4 transition-all duration-500 text-lg`}>
                         "{member.message}"
                       </blockquote>
                     </div>
