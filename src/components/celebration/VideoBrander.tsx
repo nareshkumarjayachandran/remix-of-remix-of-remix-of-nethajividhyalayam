@@ -9,12 +9,14 @@ import { cutRange, CUT_PRESETS, MAX_FINISHED_SECONDS, reelTime, validateCut } fr
 import { type PhotoOpening } from './PhotoReelCreator';
 import { Label } from '@/components/ui/label';
 
+import { createReelAudioMix, DEFAULT_REEL_AUDIO, type ReelAudioMix, type ReelAudioSettings } from '@/lib/reelAudio';
+
 export const MAX_BRANDED_SECONDS = MAX_FINISHED_SECONDS;
 
-type Props = { quality?: ReelQuality; titleDuration?: number; source: { url: string; duration: number }; title: string; date: string; style: ReelLabelStyle; disabled: boolean; active: boolean; opening?: PhotoOpening; onBusyChange: (busy: boolean) => void; onBranded: (file: File, duration: number) => void };
+type Props = { audioSettings?: ReelAudioSettings; quality?: ReelQuality; titleDuration?: number; source: { url: string; duration: number }; title: string; date: string; style: ReelLabelStyle; disabled: boolean; active: boolean; opening?: PhotoOpening; onBusyChange: (busy: boolean) => void; onBranded: (file: File, duration: number) => void };
 
 /** Burns the school crest, animated title and contacts into an uploaded video, keeping its sound and natural proportions. */
-export default function VideoBrander({ quality = 'smooth', titleDuration, source, title, date, style, disabled, active, opening, onBusyChange, onBranded }: Props) {
+export default function VideoBrander({ audioSettings = DEFAULT_REEL_AUDIO, quality = 'smooth', titleDuration, source, title, date, style, disabled, active, opening, onBusyChange, onBranded }: Props) {
   const abort = useRef<AbortController>();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -67,7 +69,7 @@ export default function VideoBrander({ quality = 'smooth', titleDuration, source
     // Keep the element in the page (off-screen) so the browser keeps decoding frames.
     Object.assign(video.style, { position: 'fixed', left: '-10000px', top: '0', width: '160px', height: '90px', pointerEvents: 'none' });
     document.body.appendChild(video);
-    let audio: AudioContext | undefined;
+    let mix: ReelAudioMix | undefined;
     const stopMedia = () => { video.pause(); };
     signal.addEventListener('abort', stopMedia, { once: true });
     try {
@@ -79,10 +81,7 @@ export default function VideoBrander({ quality = 'smooth', titleDuration, source
       const { width, height } = introSeconds && opening ? getReelExportSize(opening.format, quality) : brandedVideoSize(video.videoWidth, video.videoHeight, quality === 'smooth' ? 1280 : 1920);
       const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
       const ctx = canvas.getContext('2d')!;
-      audio = new AudioContext();
-      if (audio.state === 'suspended') await abortable(audio.resume(), signal).catch(cause => { if (signal.aborted) throw cause; });
-      const output = audio.createMediaStreamDestination();
-      audio.createMediaElementSource(video).connect(output); // recorded only, not played aloud
+      mix = await createReelAudioMix(audioSettings, signal, video);
       const duration = total;
       const settings = { quality, titleDuration, title, date, style };
       // The source stays paused (and silent) throughout the photo opening.
@@ -108,6 +107,7 @@ export default function VideoBrander({ quality = 'smooth', titleDuration, source
         return introSeconds + Math.max(0, video.currentTime - start);
       };
       const blob = await recordPhotoReel(canvas, t => {
+        mix?.start();
         ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, height);
         if (introSeconds && opening && t < introSeconds) {
           drawPhotoReel(ctx, opening.images, logo, { ...settings, duration: introSeconds, format: opening.format, motion: 0 }, t, width, height, duration);
@@ -120,7 +120,7 @@ export default function VideoBrander({ quality = 'smooth', titleDuration, source
           ctx.drawImage(video, rect.x, rect.y, rect.width, rect.height); ctx.restore();
           drawReelBranding(ctx, logo, settings, t, duration, width, height);
         }
-      }, duration, signal, percent => { if (!signal.aborted) setProgress(Math.min(percent, 99)); }, output.stream.getAudioTracks(), clock, 3_500_000, quality === 'smooth' ? 24 : 30);
+      }, duration, signal, percent => { if (!signal.aborted) setProgress(Math.min(percent, 99)); }, mix.tracks, clock, 3_500_000, quality === 'smooth' ? 24 : 30);
       const mp4 = blob.type.startsWith('video/mp4');
       if (!mp4) throw new Error('This browser can only record WebM, which social platforms here do not accept. Use current Chrome or Edge to create a branded MP4.');
       const file = new File([blob], 'Nethaji-Vidhyalayam-Branded-Event-Reel.mp4', { type: 'video/mp4' });
@@ -136,7 +136,7 @@ export default function VideoBrander({ quality = 'smooth', titleDuration, source
       if (abort.current === controller) setError((cause as Error).name === 'AbortError' ? 'Branding cancelled. Nothing was saved.' : (cause as Error).message);
     } finally {
       signal.removeEventListener('abort', stopMedia);
-      video.pause(); video.removeAttribute('src'); video.load(); video.remove(); void audio?.close().catch(() => undefined);
+      video.pause(); video.removeAttribute('src'); video.load(); video.remove(); await mix?.dispose();
       if (abort.current === controller) { setBusy(false); abort.current = undefined; }
     }
   };
@@ -156,7 +156,7 @@ export default function VideoBrander({ quality = 'smooth', titleDuration, source
       <input id="event-cut-position" type="range" min="0" max={Math.max(0, source.duration - .1)} step="0.1" value={start} onChange={e => { const from = Number(e.target.value); applyCut(from, from + Math.max(.1, end - start)); }} className="w-full accent-primary" />
       <div className="flex flex-wrap gap-2">{CUT_PRESETS.map(seconds => <Button key={seconds} size="sm" variant="outline" onClick={() => applyCut(start, start + seconds - introSeconds)}>{seconds}s total</Button>)}</div>
       <p role="status" className="text-sm font-medium rounded-lg border border-primary/20 bg-background p-3">Photo opening: {introSeconds.toFixed(1)} s + Event cut: {(end - start).toFixed(1)} s = Total: {total.toFixed(1)} s</p>
-      <p className="text-xs text-muted-foreground">Presets include the opening. The finished video must be 90 seconds or shorter. Original sound starts with the event video; the photo opening is silent.</p>
+      <p className="text-xs text-muted-foreground">Presets include the opening. The finished video must be 90 seconds or shorter. Original sound starts with the event video. Selected background music plays through the opening and event cut.</p>
       {cutError && <p role="alert" className="text-sm text-destructive">{cutError}</p>}
       <video ref={preview} src={source.url} controls playsInline aria-label="Selected cut preview" className="max-h-64 max-w-full mx-auto rounded-md" onTimeUpdate={e => { if (e.currentTarget.currentTime >= end) e.currentTarget.pause(); }} />
       <Button size="sm" variant="outline" disabled={Boolean(cutError)} onClick={() => { if (preview.current) { preview.current.currentTime = start; void preview.current.play().catch(() => setError('Click the video play control to preview your cut.')); } }}>Preview Selected Cut</Button>

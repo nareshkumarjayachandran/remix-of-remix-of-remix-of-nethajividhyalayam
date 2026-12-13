@@ -164,3 +164,7 @@
 - [x] Reduce repeated rendering during preview and MP4 recording; offer recommended Smooth HD and retain Full HD.
 - [x] Set photo animation to five seconds by default with a one-second minimum, and link event-title duration across preview and baking.
 - [x] Exercise generated and combined MP4 playback, timing controls, cancellation, re-edit and phone layout; 22 focused tests pass. Browser measurement improved frame gaps from 0.46s to about 0.10s; combined playback dropped no frames, photo playback intermittently dropped one. Zero-drop performance is not guaranteed.
+
+# Optional reel background music
+- [x] Add three original instrumental loops, custom audio upload, preview/stop and 0–100% blend controls, preserving original audio by default.
+- [x] Connect audio to photo-only and combined MP4 baking; 32 focused tests pass. Real H.264 MP4 sound measurements confirm voice-only at 0%, both at 25%, music-only at 100% and music during the photo opening; preview/stop, cancellation, replacement, re-edit and phone fit pass. Nothing published.

@@ -12,6 +12,9 @@ import VideoBrander from './VideoBrander';
 import { validateSourceVideo } from '@/lib/reelEditing';
 import { DEFAULT_TITLE_SECONDS, REEL_LABELS, type ReelQuality, type ReelLabelStyle } from '@/lib/reelComposer';
 
+import { DEFAULT_REEL_AUDIO } from '@/lib/reelAudio';
+import ReelAudioPanel from './ReelAudioPanel';
+
 type SelectedReel = { url: string; name: string; size: number; duration: number; file: File };
 
 export default function EventVideoPanel({ active, studioPhoto }: { active: boolean; studioPhoto?: string }) {
@@ -32,9 +35,10 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
   const [titleDuration, setTitleDuration] = useState(DEFAULT_TITLE_SECONDS);
   const [labelStyle, setLabelStyle] = useState<ReelLabelStyle>('gold');
   const [opening, setOpening] = useState<PhotoOpening>();
+  const [audioSettings, setAudioSettings] = useState(DEFAULT_REEL_AUDIO);
 
   useEffect(() => () => { if (finished) URL.revokeObjectURL(finished.url); }, [finished]);
-  useEffect(() => { setFinished(null); }, [reel, title, date, labelStyle, titleDuration, opening, quality]);
+  useEffect(() => { setFinished(null); }, [reel, title, date, labelStyle, titleDuration, opening, quality, audioSettings]);
   const output = finished ?? reel;
   const ready = Boolean(output && (finished || alreadyBranded) && !validateReelFile(output.file) && !validateReelDuration(output.duration));
 
@@ -113,7 +117,8 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
         <input id="event-title-duration" type="range" min="1" max="90" step="1" value={titleDuration} onChange={e => setTitleDuration(Number(e.target.value))} className="w-full accent-primary" />
         <p className="text-xs text-muted-foreground">Fades out at the selected time, or when the video ends. Applies to all four label styles, photo reels and baked MP4s.</p>
       </fieldset>
-      <PhotoReelCreator quality={quality} titleDuration={titleDuration} title={title} date={date} style={labelStyle} active={active} disabled={publishing || checking || branding} onOpeningChange={setOpening} onBusyChange={setComposing} studioPhoto={studioPhoto} onUse={(file, duration) => {
+      <ReelAudioPanel settings={audioSettings} active={active} disabled={publishing || composing || branding || checking} source={reel?.url} onChange={settings => { setAudioSettings(settings); setAlreadyBranded(false); }} />
+      <PhotoReelCreator audioSettings={audioSettings} quality={quality} titleDuration={titleDuration} title={title} date={date} style={labelStyle} active={active} disabled={publishing || checking || branding} onOpeningChange={setOpening} onBusyChange={setComposing} studioPhoto={studioPhoto} onUse={(file, duration) => {
         const invalid = validateReelFile(file) || validateReelDuration(duration);
         if (invalid) { setError(invalid); return; }
         selectionVersion.current++; if (pendingUrl.current) URL.revokeObjectURL(pendingUrl.current); pendingUrl.current = null;
@@ -137,7 +142,7 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
       </section>
       {!ready && videoPreview}
       {reel && <div hidden={Boolean(finished)}>
-        <VideoBrander quality={quality} titleDuration={titleDuration} key={reel.url} source={reel} opening={opening} active={active && !finished} title={title} date={date} style={labelStyle} disabled={publishing || composing || checking} onBusyChange={setBranding} onBranded={(file, duration) => {
+        <VideoBrander audioSettings={audioSettings} quality={quality} titleDuration={titleDuration} key={reel.url} source={reel} opening={opening} active={active && !finished} title={title} date={date} style={labelStyle} disabled={publishing || composing || checking} onBusyChange={setBranding} onBranded={(file, duration) => {
           setError(''); setFinished({ url: URL.createObjectURL(file), name: file.name, size: file.size, duration, file });
         }} />
       </div>}

@@ -6,9 +6,11 @@ import { SCHOOL_BRAND } from '@/lib/celebrationPresets';
 import { DEFAULT_PHOTO_SECONDS, MIN_PHOTO_SECONDS, drawPhotoReel, getReelExportSize, REEL_FORMATS, loadReelImage, recordPhotoReel, validateReelPhotos, type ReelQuality, type ReelFormatId, type ReelLabelStyle } from '@/lib/reelComposer';
 import { readReelDuration, validateReelFile } from '@/lib/celebrationVideo';
 
+import { createReelAudioMix, DEFAULT_REEL_AUDIO, type ReelAudioMix, type ReelAudioSettings } from '@/lib/reelAudio';
+
 export type PhotoOpening = { images: HTMLImageElement[]; duration: number; format: ReelFormatId; quality?: ReelQuality };
-type Props = { quality?: ReelQuality; titleDuration?: number; title: string; date: string; style: ReelLabelStyle; active: boolean; disabled: boolean; studioPhoto?: string; onUse: (file: File, duration: number) => void; onOpeningChange: (opening: PhotoOpening | undefined) => void; onBusyChange: (busy: boolean) => void };
-export default function PhotoReelCreator({ quality = 'smooth', titleDuration, title, date, style, active, disabled, studioPhoto, onUse, onOpeningChange, onBusyChange }: Props) {
+type Props = { audioSettings?: ReelAudioSettings; quality?: ReelQuality; titleDuration?: number; title: string; date: string; style: ReelLabelStyle; active: boolean; disabled: boolean; studioPhoto?: string; onUse: (file: File, duration: number) => void; onOpeningChange: (opening: PhotoOpening | undefined) => void; onBusyChange: (busy: boolean) => void };
+export default function PhotoReelCreator({ audioSettings = DEFAULT_REEL_AUDIO, quality = 'smooth', titleDuration, title, date, style, active, disabled, studioPhoto, onUse, onOpeningChange, onBusyChange }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const strip = useRef<HTMLDivElement>(null);
@@ -41,7 +43,7 @@ export default function PhotoReelCreator({ quality = 'smooth', titleDuration, ti
     return () => { mounted = false; version.current++; abort.current?.abort(); urls.current.forEach(url => URL.revokeObjectURL(url)); };
   }, []);
   useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);
-  useEffect(() => { setResult(undefined); }, [images, title, date, style, titleDuration, duration, motion, format, quality]);
+  useEffect(() => { setResult(undefined); }, [images, title, date, style, titleDuration, duration, motion, format, quality, audioSettings]);
   useEffect(() => {
     if (!active) { setPlaying(false); abort.current?.abort(); }
   }, [active]);
@@ -104,8 +106,10 @@ export default function PhotoReelCreator({ quality = 'smooth', titleDuration, ti
     const controller = new AbortController(); abort.current = controller;
     const output = document.createElement('canvas'); output.width = dimensions.width; output.height = dimensions.height;
     const ctx = output.getContext('2d')!;
+    let mix: ReelAudioMix | undefined;
     try {
-      const blob = await recordPhotoReel(output, t => drawPhotoReel(ctx, images, logo, settings, t), duration, controller.signal, setProgress, [], undefined, quality === 'smooth' ? 3_500_000 : 6_000_000, quality === 'smooth' ? 24 : 30);
+      mix = await createReelAudioMix(audioSettings, controller.signal);
+      const blob = await recordPhotoReel(output, t => { mix?.start(); drawPhotoReel(ctx, images, logo, settings, t); }, duration, controller.signal, setProgress, mix.tracks, undefined, quality === 'smooth' ? 3_500_000 : 6_000_000, quality === 'smooth' ? 24 : 30);
       const mp4 = blob.type.startsWith('video/mp4');
       const file = new File([blob], `Nethaji-Vidhyalayam-Reel-${format}.${mp4 ? 'mp4' : 'webm'}`, { type: mp4 ? 'video/mp4' : 'video/webm' });
       const url = URL.createObjectURL(file);
@@ -115,7 +119,7 @@ export default function PhotoReelCreator({ quality = 'smooth', titleDuration, ti
         setResult({ file, url, duration: actualDuration });
       } catch (cause) { URL.revokeObjectURL(url); throw cause; }
     } catch (cause) { setError((cause as Error).name === 'AbortError' ? 'Recording cancelled. Keep this tab visible during recording.' : (cause as Error).message); }
-    finally { setRecording(false); abort.current = undefined; }
+    finally { await mix?.dispose(); setRecording(false); abort.current = undefined; }
   };
   return <section aria-label="Photo-to-video reel creator" className="rounded-xl border border-border bg-muted/20 p-4 space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -145,7 +149,7 @@ export default function PhotoReelCreator({ quality = 'smooth', titleDuration, ti
         </div>)}
       </div>}
     </div>}
-    <p className="text-xs text-muted-foreground">Up to 12 JPG, PNG or WebP photos · 15 MB each · Plays in selection order · Silent reel</p>
+    <p className="text-xs text-muted-foreground">Up to 12 JPG, PNG or WebP photos · 15 MB each · Plays in selection order · Uses Audio & Background Music above</p>
     <p className="text-xs text-muted-foreground">Optional opening: selected photos are automatically linked before your event MP4. Turn the opening off in Step 3 if you want video only. No separate reel creation is needed.</p>
     <p className="text-xs text-muted-foreground">Natural proportions, no stretching or cropping. Space may appear around photos with a different shape. Contacts use colourful poster icons without a filled panel.</p>
     <fieldset disabled={locked} className="grid gap-4">
