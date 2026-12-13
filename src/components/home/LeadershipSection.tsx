@@ -32,14 +32,14 @@ const LeadershipSection = () => {
   const [zoomed, setZoomed] = useState(false);
 
   useEffect(() => {
-    if (!isAutoPlaying || zoomed) return;
+    if (!isAutoPlaying) return;
 
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % teamMembers.length);
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [isAutoPlaying, zoomed]);
+  }, [isAutoPlaying]);
 
   const handlePrev = () => {
     setCurrentIndex((prev) => (prev - 1 + teamMembers.length) % teamMembers.length);
@@ -61,7 +61,12 @@ const LeadershipSection = () => {
 
         {/* Carousel */}
         <div className="relative max-w-4xl mx-auto">
-          <div className="overflow-hidden rounded-2xl bg-background shadow-xl">
+          <div
+            className={`overflow-hidden rounded-2xl bg-background transition-all duration-500 ${zoomed ? "scale-[1.03] -translate-y-2 shadow-2xl ring-4 ring-accent/60 relative z-10" : "shadow-xl"}`}
+            onMouseEnter={() => setZoomed(true)}
+            onMouseLeave={() => setZoomed(false)}
+            data-testid="leader-frame"
+          >
             <div
               className="flex transition-transform duration-500 ease-in-out"
               style={{ transform: `translateX(-${currentIndex * 100}%)` }}
@@ -69,10 +74,7 @@ const LeadershipSection = () => {
               {teamMembers.map((member, index) => (
                 <div key={member.name} className="w-full flex-shrink-0">
                   <div
-                    className="grid md:grid-cols-2 cursor-zoom-in"
-                    onMouseEnter={() => setZoomed(true)}
-                    onMouseLeave={() => setZoomed(false)}
-                    onClick={() => setZoomed((z) => !z)}
+                    className="grid md:grid-cols-2"
                     data-testid="leader-card"
                   >
                     {/* Image */}
