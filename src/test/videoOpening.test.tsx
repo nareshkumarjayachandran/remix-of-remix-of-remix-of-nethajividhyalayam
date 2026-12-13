@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import VideoBrander from '@/components/celebration/VideoBrander';
 
 vi.mock('@/lib/reelComposer', () => ({
-  getReelFormat: vi.fn(), brandedVideoSize: vi.fn(), drawPhotoReel: vi.fn(), drawReelBranding: vi.fn(), fitMediaRect: vi.fn(), loadReelImage: vi.fn(), recordPhotoReel: vi.fn(),
+  getReelExportSize: vi.fn(), brandedVideoSize: vi.fn(), drawPhotoReel: vi.fn(), drawReelBranding: vi.fn(), fitMediaRect: vi.fn(), loadReelImage: vi.fn(), recordPhotoReel: vi.fn(),
 }));
 vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
 const props = { source: { url: '', duration: 300 }, title: 'School Event', date: '', style: 'gold' as const, disabled: false, active: true, onBusyChange: vi.fn(), onBranded: vi.fn() };

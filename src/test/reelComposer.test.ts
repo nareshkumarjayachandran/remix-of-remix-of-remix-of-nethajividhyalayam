@@ -66,3 +66,29 @@ describe('selectAudioRecordingType', () => {
     expect(selectAudioRecordingType(t => t === 'video/mp4;codecs=avc1.42E01E' || t === 'video/mp4;codecs=avc1.42E01E,opus')).toBe('video/mp4;codecs=avc1.42E01E,opus');
   });
 });
+
+import { getReelExportSize, DEFAULT_PHOTO_SECONDS, MIN_PHOTO_SECONDS, DEFAULT_TITLE_SECONDS, titleDisplaySeconds } from '@/lib/reelComposer';
+describe('adjustable reel timing', () => {
+  it('starts photo animation at five seconds and permits one second', () => {
+    expect(DEFAULT_PHOTO_SECONDS).toBe(5);
+    expect(MIN_PHOTO_SECONDS).toBe(1);
+  });
+  it('starts the event title at five seconds and fades at a chosen duration', () => {
+    expect(DEFAULT_TITLE_SECONDS).toBe(5);
+    expect(titleDisplaySeconds()).toBe(5);
+    for (const seconds of [1, 2, 8, 90]) {
+      expect(titleDisplaySeconds(seconds)).toBe(seconds);
+      expect(labelEnvelope(seconds, titleDisplaySeconds(seconds))).toBe(0);
+      expect(labelEnvelope(seconds / 2, titleDisplaySeconds(seconds))).toBeGreaterThan(0);
+    }
+    expect(titleDisplaySeconds(0)).toBe(1);
+    expect(titleDisplaySeconds(100)).toBe(90);
+  });
+});
+
+it('offers lower-load HD without changing format proportions or Full HD choice', () => {
+ expect(getReelExportSize('vertical')).toEqual({ width: 720, height: 1280 });
+ expect(getReelExportSize('landscape')).toEqual({ width: 1280, height: 720 });
+ expect(getReelExportSize('square')).toEqual({ width: 720, height: 720 });
+ expect(getReelExportSize('vertical', 'full')).toEqual({ width: 1080, height: 1920 });
+});

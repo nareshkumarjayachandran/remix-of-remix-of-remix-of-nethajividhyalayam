@@ -159,3 +159,8 @@
 - [x] Add visible bulk reel photos with multiple/folder selection, navigation and individual removal.
 - [x] Connect optional opening, source, trimming, baking, finished preview and website publishing in numbered steps.
 - [x] Verify actual eight-second combined H.264 MP4, cancellation/re-edit, mobile layout and signed-in publishing handoff with intercepted uploads (no public test post).
+
+# Smooth reels and adjustable timings
+- [x] Reduce repeated rendering during preview and MP4 recording; offer recommended Smooth HD and retain Full HD.
+- [x] Set photo animation to five seconds by default with a one-second minimum, and link event-title duration across preview and baking.
+- [x] Exercise generated and combined MP4 playback, timing controls, cancellation, re-edit and phone layout; 22 focused tests pass. Browser measurement improved frame gaps from 0.46s to about 0.10s; combined playback dropped no frames, photo playback intermittently dropped one. Zero-drop performance is not guaranteed.

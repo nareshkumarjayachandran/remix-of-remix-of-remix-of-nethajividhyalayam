@@ -13,12 +13,22 @@ export const REEL_FORMATS = [
   { id: 'landscape', name: 'YouTube / Facebook Landscape', width: 1920, height: 1080 },
   { id: 'square', name: 'Instagram / Facebook Square', width: 1080, height: 1080 },
 ] as const;
+export type ReelQuality = 'smooth' | 'full';
+export function getReelExportSize(format?: ReelFormatId, quality: ReelQuality = 'smooth') {
+  const source = getReelFormat(format);
+  const ratio = quality === 'smooth' ? 2 / 3 : 1;
+  return { width: Math.round(source.width * ratio), height: Math.round(source.height * ratio) };
+}
 export type ReelFormatId = typeof REEL_FORMATS[number]['id'];
 export const getReelFormat = (id?: ReelFormatId) => REEL_FORMATS.find(f => f.id === id) ?? REEL_FORMATS[0];
-export type ReelSettings = { title: string; date: string; style: ReelLabelStyle; duration: number; motion: number; format?: ReelFormatId };
+export type ReelSettings = { title: string; date: string; style: ReelLabelStyle; duration: number; motion: number; format?: ReelFormatId; titleDuration?: number; quality?: ReelQuality };
 export const REEL_WIDTH = 1080;
 export const REEL_HEIGHT = 1920;
 export const MAX_REEL_PHOTOS = 12;
+export const DEFAULT_PHOTO_SECONDS = 5;
+export const MIN_PHOTO_SECONDS = 1;
+export const DEFAULT_TITLE_SECONDS = 5;
+export const titleDisplaySeconds = (seconds = DEFAULT_TITLE_SECONDS) => Math.max(1, Math.min(90, Number.isFinite(seconds) ? seconds : DEFAULT_TITLE_SECONDS));
 export function validateReelPhotos(files: Pick<File, 'type' | 'size'>[]): string | null {
   if (!files.length) return 'Choose at least one photo.';
   if (files.length > MAX_REEL_PHOTOS) return 'Choose up to 12 photos per reel.';
@@ -41,9 +51,18 @@ export function labelEnvelope(time: number, duration: number) {
   const clamp = (n: number) => Math.max(0, Math.min(1, n));
   return Math.min(clamp(time / .65), clamp((duration - time) / .65));
 }
-export async function loadReelImage(url: string): Promise<HTMLImageElement> {
+export async function loadReelImage(url: string, maxEdge?: number): Promise<HTMLImageElement> {
   const img = new Image(); img.crossOrigin = 'anonymous'; img.src = url;
-  await img.decode(); return img;
+  await img.decode();
+  // Decode large camera photos once at export resolution rather than resampling them every frame.
+  if (maxEdge && Math.max(img.naturalWidth, img.naturalHeight) > maxEdge) {
+    const scale = maxEdge / Math.max(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale); canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const resized = new Image(); resized.src = canvas.toDataURL('image/png'); await resized.decode(); return resized;
+  }
+  return img;
 }
 function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
   const lines: string[] = []; let line = '';
@@ -61,13 +80,24 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): strin
   return lines;
 }
 /** Shared animated label drawing for preview and baked photo reels. Coordinates use a 1080×1920 safe area. */
+const labelLayers = new WeakMap<CanvasRenderingContext2D, { key: string; layer: HTMLCanvasElement }>();
 export function drawReelLabel(ctx: CanvasRenderingContext2D, settings: Pick<ReelSettings, 'title' | 'date' | 'style'>, time: number, duration: number, width = REEL_WIDTH, height = REEL_HEIGHT) {
+  const alpha = labelEnvelope(time, duration);
+  if (alpha <= 0 || !settings.title.trim()) return;
+  const key = JSON.stringify([settings.title, settings.date, settings.style, width, height]);
+  let cached = labelLayers.get(ctx);
+  if (!cached || cached.key !== key) {
+    const layer = document.createElement('canvas'); layer.width = width; layer.height = height;
+    const artwork = layer.getContext('2d')!;
+    const scale = Math.min(width / REEL_WIDTH, height / 1080);
+    artwork.translate((width - REEL_WIDTH * scale) / 2, height - REEL_HEIGHT * scale);
+    artwork.scale(scale, scale);
+    drawLabelArtwork(artwork, settings, 1.2, 10);
+    cached = { key, layer }; labelLayers.set(ctx, cached);
+  }
   const scale = Math.min(width / REEL_WIDTH, height / 1080);
-  ctx.save();
-  ctx.translate((width - REEL_WIDTH * scale) / 2, height - REEL_HEIGHT * scale);
-  ctx.scale(scale, scale);
-  drawLabelArtwork(ctx, settings, time, duration);
-  ctx.restore();
+  ctx.save(); ctx.globalAlpha *= alpha;
+  ctx.drawImage(cached.layer, 0, (1 - alpha) * 70 * scale); ctx.restore();
 }
 function drawLabelArtwork(ctx: CanvasRenderingContext2D, settings: Pick<ReelSettings, 'title' | 'date' | 'style'>, time: number, duration: number) {
   if (!settings.title.trim()) return;
@@ -155,8 +185,9 @@ export function drawReelContacts(ctx: CanvasRenderingContext2D, width: number, h
   draw3DContactStrip(ctx, width / 2, height * .93, width * .86, Math.min(width, height) * .03, '#E4E9EE');
   ctx.restore();
 }
-export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageElement[], logo: HTMLImageElement, settings: ReelSettings, time: number) {
-  const { width, height } = getReelFormat(settings.format);
+export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageElement[], logo: HTMLImageElement, settings: ReelSettings, time: number, frameWidth?: number, frameHeight?: number, brandingDuration = settings.duration) {
+  const dimensions = getReelExportSize(settings.format, settings.quality);
+  const width = frameWidth ?? dimensions.width, height = frameHeight ?? dimensions.height;
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = '#111a2b'; ctx.fillRect(0, 0, width, height);
   const position = reelFramePosition(time, settings.duration, images.length);
@@ -167,41 +198,53 @@ export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageEl
     ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height); ctx.restore();
   };
   // Crossfade over the previous full-frame photo, never a blurred or empty backdrop.
-  if (position.index > 0) drawPhoto(position.index - 1, 1, 1);
-  drawPhoto(position.index, position.progress, position.index === 0 ? 1 : Math.min(1, position.progress * (settings.duration / images.length) / .35));
-  drawReelBranding(ctx, logo, settings, time, settings.duration, width, height);
+  const fade = position.index === 0 ? 1 : Math.min(1, position.progress * (settings.duration / images.length) / .35);
+  if (position.index > 0 && fade < 1) drawPhoto(position.index - 1, 1, 1);
+  drawPhoto(position.index, position.progress, fade);
+  drawReelBranding(ctx, logo, settings, time, brandingDuration, width, height);
 }
+const brandingLayers = new WeakMap<CanvasRenderingContext2D, { layer: HTMLCanvasElement; width: number; height: number; logo: HTMLImageElement; name: HTMLCanvasElement }>();
 /** Bake the school crest, name, animated label and contacts into one frame; shared by photo reels and branded uploaded videos. */
-export function drawReelBranding(ctx: CanvasRenderingContext2D, logo: HTMLImageElement, settings: Pick<ReelSettings, 'title' | 'date' | 'style'>, time: number, duration: number, width: number, height: number) {
-  // Preserve the uploaded official circular crest, including its true colours.
-  const scale = Math.min(width, height) / 1080;
-  ctx.save(); ctx.scale(scale, scale);
-  ctx.save(); ctx.beginPath(); ctx.arc(150, 170, 76, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(logo, 74, 94, 152, 152); ctx.restore();
-  ctx.restore();
-  drawReelSchoolName(ctx, time, width, height, 246 * scale, 94 * scale, 152 * scale);
-  if (time < OCCASION_LABEL_SECONDS) drawReelLabel(ctx, settings, time, Math.min(duration, OCCASION_LABEL_SECONDS), width, height);
-  drawReelContacts(ctx, width, height);
+export function drawReelBranding(ctx: CanvasRenderingContext2D, logo: HTMLImageElement, settings: Pick<ReelSettings, 'title' | 'date' | 'style' | 'titleDuration'>, time: number, duration: number, width: number, height: number) {
+  // Cache unchanging crest and contact artwork: text shadows need not be recomputed 30 times a second.
+  let cached = brandingLayers.get(ctx);
+  if (!cached || cached.width !== width || cached.height !== height || cached.logo !== logo) {
+    const layer = document.createElement('canvas'); layer.width = width; layer.height = height;
+    const layerCtx = layer.getContext('2d')!;
+    const scale = Math.min(width, height) / 1080;
+    layerCtx.save(); layerCtx.scale(scale, scale);
+    layerCtx.beginPath(); layerCtx.arc(150, 170, 76, 0, Math.PI * 2); layerCtx.clip(); layerCtx.drawImage(logo, 74, 94, 152, 152); layerCtx.restore();
+    drawReelContacts(layerCtx, width, height);
+    const name = document.createElement('canvas'); name.width = width; name.height = height;
+    drawReelSchoolName(name.getContext('2d')!, 0, width, height, 246 * scale, 94 * scale, 152 * scale);
+    cached = { layer, width, height, logo, name }; brandingLayers.set(ctx, cached);
+  }
+  ctx.drawImage(cached.layer, 0, 0);
+  const nameAlpha = Math.min(1, Math.max(0, (SCHOOL_NAME_SECONDS - time) / .6));
+  if (nameAlpha > 0) { ctx.save(); ctx.globalAlpha *= nameAlpha; ctx.drawImage(cached.name, 0, 0); ctx.restore(); }
+  const labelSeconds = Math.min(duration, titleDisplaySeconds(settings.titleDuration));
+  if (time < labelSeconds) drawReelLabel(ctx, settings, time, labelSeconds, width, height);
 }
 /** Output size for a branded upload: keeps the source proportions, longest side at most 1920, even pixels. */
-export function brandedVideoSize(videoWidth: number, videoHeight: number) {
-  const scale = Math.min(1, 1920 / Math.max(videoWidth, videoHeight));
+export function brandedVideoSize(videoWidth: number, videoHeight: number, maxEdge = 1920) {
+  const scale = Math.min(1, maxEdge / Math.max(videoWidth, videoHeight));
   const even = (n: number) => Math.max(2, Math.round(n * scale / 2) * 2);
   return { width: even(videoWidth), height: even(videoHeight) };
 }
-export async function recordPhotoReel(canvas: HTMLCanvasElement, draw: (time: number) => void, duration: number, signal: AbortSignal, progress: (percent: number) => void, audioTracks: MediaStreamTrack[] = [], clock?: () => number, videoBitsPerSecond = 6_000_000): Promise<Blob> {
+export async function recordPhotoReel(canvas: HTMLCanvasElement, draw: (time: number) => void, duration: number, signal: AbortSignal, progress: (percent: number) => void, audioTracks: MediaStreamTrack[] = [], clock?: () => number, videoBitsPerSecond = 6_000_000, framesPerSecond = 30): Promise<Blob> {
   if (!window.MediaRecorder || !canvas.captureStream) throw new Error('Video recording is unavailable in this browser. Try current Chrome or Edge.');
   const supported = (type: string) => MediaRecorder.isTypeSupported(type);
   const mime = audioTracks.length ? selectAudioRecordingType(supported) : selectRecordingType(supported);
   if (!mime) throw new Error('This browser has no supported video recorder. Try current Chrome or Edge.');
   if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
   draw(0);
-  const stream = canvas.captureStream(30);
+  const stream = canvas.captureStream(framesPerSecond);
   audioTracks.forEach(track => stream.addTrack(track));
   return new Promise((resolve, reject) => {
     let recorder: MediaRecorder;
     try { recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond }); }
     catch (error) { stream.getTracks().forEach(t => t.stop()); reject(error); return; }
-    const chunks: Blob[] = []; let frame = 0; let failure: unknown;
+    const chunks: Blob[] = []; let frame = 0; let failure: unknown; let nextPaint = 0; let lastProgress = -1;
     const cleanup = () => { cancelAnimationFrame(frame); stream.getTracks().forEach(t => t.stop()); signal.removeEventListener('abort', abort); };
     const stop = () => { if (recorder.state !== 'inactive') recorder.stop(); };
     const abort = () => { failure = new DOMException('Cancelled', 'AbortError'); stop(); };
@@ -218,8 +261,10 @@ export async function recordPhotoReel(canvas: HTMLCanvasElement, draw: (time: nu
     const tick = (now: number) => {
       if (signal.aborted) return;
       let time: number;
-      try { time = Math.min(duration, clock ? clock() : (now - start) / 1000); draw(time); } catch (error) { failure = error; stop(); return; }
-      progress(Math.round(time / duration * 100));
+      try { time = Math.min(duration, clock ? clock() : (now - start) / 1000); if (now >= nextPaint || time >= duration) { draw(time); nextPaint = now + 1000 / framesPerSecond - ((now - nextPaint) % (1000 / framesPerSecond)); }
+      } catch (error) { failure = error; stop(); return; }
+      const percent = Math.round(time / duration * 100);
+      if (percent !== lastProgress) { progress(percent); lastProgress = percent; }
       if (time >= duration) stop(); else frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);

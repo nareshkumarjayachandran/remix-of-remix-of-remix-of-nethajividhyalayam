@@ -5,7 +5,7 @@ import { SCHOOL_BRAND } from '@/lib/celebrationPresets';
 import AnimatedReelLabel from './AnimatedReelLabel';
 import { fitMediaRect, type ReelLabelStyle } from '@/lib/reelComposer';
 
-export default function BrandedVideoPlayer({ src, title, date = '', branding = true, active = true, onError, labelStyle }: { src: string; title: string; date?: string; branding?: boolean; active?: boolean; onError?: () => void; labelStyle?: ReelLabelStyle }) {
+export default function BrandedVideoPlayer({ src, title, date = '', branding = true, active = true, onError, labelStyle, titleDuration }: { src: string; title: string; date?: string; branding?: boolean; active?: boolean; onError?: () => void; labelStyle?: ReelLabelStyle; titleDuration?: number }) {
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [ratio, setRatio] = useState(9 / 16);
@@ -32,7 +32,7 @@ export default function BrandedVideoPlayer({ src, title, date = '', branding = t
       <video ref={video} src={src} controls controlsList="nofullscreen" playsInline preload="metadata" aria-label="Event video preview" className="block w-full h-full object-contain" onLoadedMetadata={event => { const v = event.currentTarget; if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight); }} onError={onError} />
       {branding && <>
         <img src={SCHOOL_BRAND.emblemPath} alt={`${SCHOOL_BRAND.name} emblem`} style={{ width: Math.min(content.width, content.height) * .14, height: Math.min(content.width, content.height) * .14, left: '5%', top: '5%' }} className="pointer-events-none absolute rounded-full object-contain" />
-        <AnimatedReelLabel video={video} title={title} date={date} style={labelStyle} active={active} ratio={ratio} displayHeight={content.height} />
+        <AnimatedReelLabel titleDuration={titleDuration} video={video} title={title} date={date} style={labelStyle} active={active} ratio={ratio} displayHeight={content.height} />
       </>}
       </div>
       <Button type="button" size="icon" variant="secondary" className="absolute top-3 right-3" aria-label={fullscreen ? 'Exit full-screen video' : 'Full-screen video'} title={fullscreen ? 'Exit full-screen video' : 'Full-screen video'} onClick={() => { void (fullscreen ? document.exitFullscreen() : frame.current?.requestFullscreen())?.catch(() => undefined); }}>{fullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}</Button>

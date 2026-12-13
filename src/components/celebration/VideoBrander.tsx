@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2, Square, Stamp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SCHOOL_BRAND } from '@/lib/celebrationPresets';
-import { drawPhotoReel, getReelFormat, brandedVideoSize, drawReelBranding, fitMediaRect, loadReelImage, recordPhotoReel, type ReelLabelStyle } from '@/lib/reelComposer';
+import { drawPhotoReel, getReelExportSize, brandedVideoSize, drawReelBranding, fitMediaRect, loadReelImage, recordPhotoReel, type ReelQuality, type ReelLabelStyle } from '@/lib/reelComposer';
 import { readReelDuration, validateReelFile } from '@/lib/celebrationVideo';
 
 import { cutRange, CUT_PRESETS, MAX_FINISHED_SECONDS, reelTime, validateCut } from '@/lib/reelEditing';
@@ -11,10 +11,10 @@ import { Label } from '@/components/ui/label';
 
 export const MAX_BRANDED_SECONDS = MAX_FINISHED_SECONDS;
 
-type Props = { source: { url: string; duration: number }; title: string; date: string; style: ReelLabelStyle; disabled: boolean; active: boolean; opening?: PhotoOpening; onBusyChange: (busy: boolean) => void; onBranded: (file: File, duration: number) => void };
+type Props = { quality?: ReelQuality; titleDuration?: number; source: { url: string; duration: number }; title: string; date: string; style: ReelLabelStyle; disabled: boolean; active: boolean; opening?: PhotoOpening; onBusyChange: (busy: boolean) => void; onBranded: (file: File, duration: number) => void };
 
 /** Burns the school crest, animated title and contacts into an uploaded video, keeping its sound and natural proportions. */
-export default function VideoBrander({ source, title, date, style, disabled, active, opening, onBusyChange, onBranded }: Props) {
+export default function VideoBrander({ quality = 'smooth', titleDuration, source, title, date, style, disabled, active, opening, onBusyChange, onBranded }: Props) {
   const abort = useRef<AbortController>();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -76,7 +76,7 @@ export default function VideoBrander({ source, title, date, style, disabled, act
       video.src = source.url;
       const [logo] = await Promise.all([abortable(loadReelImage(SCHOOL_BRAND.emblemPath), signal), ready]);
       await seekVideo(video, start, signal);
-      const { width, height } = introSeconds && opening ? getReelFormat(opening.format) : brandedVideoSize(video.videoWidth, video.videoHeight);
+      const { width, height } = introSeconds && opening ? getReelExportSize(opening.format, quality) : brandedVideoSize(video.videoWidth, video.videoHeight, quality === 'smooth' ? 1280 : 1920);
       const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
       const ctx = canvas.getContext('2d')!;
       audio = new AudioContext();
@@ -84,7 +84,7 @@ export default function VideoBrander({ source, title, date, style, disabled, act
       const output = audio.createMediaStreamDestination();
       audio.createMediaElementSource(video).connect(output); // recorded only, not played aloud
       const duration = total;
-      const settings = { title, date, style };
+      const settings = { quality, titleDuration, title, date, style };
       // The source stays paused (and silent) throughout the photo opening.
       const introStarted = performance.now();
       let playbackStarted = false; let playbackError: unknown;
@@ -110,17 +110,17 @@ export default function VideoBrander({ source, title, date, style, disabled, act
       const blob = await recordPhotoReel(canvas, t => {
         ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, height);
         if (introSeconds && opening && t < introSeconds) {
-          drawPhotoReel(ctx, opening.images, logo, { ...settings, duration: introSeconds, format: opening.format, motion: 0 }, t);
+          drawPhotoReel(ctx, opening.images, logo, { ...settings, duration: introSeconds, format: opening.format, motion: 0 }, t, width, height, duration);
         } else {
           // Briefly crossfade the last photo into the source; all source edges remain visible.
           const blend = introSeconds ? Math.min(1, Math.max(0, (t - introSeconds) / .35)) : 1;
-          if (blend < 1 && opening) drawPhotoReel(ctx, opening.images, logo, { ...settings, duration: introSeconds, format: opening.format, motion: 0 }, introSeconds);
+          if (blend < 1 && opening) drawPhotoReel(ctx, opening.images, logo, { ...settings, duration: introSeconds, format: opening.format, motion: 0 }, t, width, height, duration);
           const rect = fitMediaRect(video.videoWidth, video.videoHeight, width, height);
           ctx.save(); ctx.globalAlpha = blend;
           ctx.drawImage(video, rect.x, rect.y, rect.width, rect.height); ctx.restore();
           drawReelBranding(ctx, logo, settings, t, duration, width, height);
         }
-      }, duration, signal, percent => { if (!signal.aborted) setProgress(Math.min(percent, 99)); }, output.stream.getAudioTracks(), clock, 3_500_000);
+      }, duration, signal, percent => { if (!signal.aborted) setProgress(Math.min(percent, 99)); }, output.stream.getAudioTracks(), clock, 3_500_000, quality === 'smooth' ? 24 : 30);
       const mp4 = blob.type.startsWith('video/mp4');
       if (!mp4) throw new Error('This browser can only record WebM, which social platforms here do not accept. Use current Chrome or Edge to create a branded MP4.');
       const file = new File([blob], 'Nethaji-Vidhyalayam-Branded-Event-Reel.mp4', { type: 'video/mp4' });

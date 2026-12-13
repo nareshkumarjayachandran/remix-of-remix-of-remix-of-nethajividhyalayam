@@ -3,12 +3,12 @@ import { ChevronLeft, ChevronRight, Download, Film, FolderOpen, Loader2, Play, S
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { SCHOOL_BRAND } from '@/lib/celebrationPresets';
-import { drawPhotoReel, getReelFormat, REEL_FORMATS, loadReelImage, recordPhotoReel, validateReelPhotos, type ReelFormatId, type ReelLabelStyle } from '@/lib/reelComposer';
+import { DEFAULT_PHOTO_SECONDS, MIN_PHOTO_SECONDS, drawPhotoReel, getReelExportSize, REEL_FORMATS, loadReelImage, recordPhotoReel, validateReelPhotos, type ReelQuality, type ReelFormatId, type ReelLabelStyle } from '@/lib/reelComposer';
 import { readReelDuration, validateReelFile } from '@/lib/celebrationVideo';
 
-export type PhotoOpening = { images: HTMLImageElement[]; duration: number; format: ReelFormatId };
-type Props = { title: string; date: string; style: ReelLabelStyle; active: boolean; disabled: boolean; studioPhoto?: string; onUse: (file: File, duration: number) => void; onOpeningChange: (opening: PhotoOpening | undefined) => void; onBusyChange: (busy: boolean) => void };
-export default function PhotoReelCreator({ title, date, style, active, disabled, studioPhoto, onUse, onOpeningChange, onBusyChange }: Props) {
+export type PhotoOpening = { images: HTMLImageElement[]; duration: number; format: ReelFormatId; quality?: ReelQuality };
+type Props = { quality?: ReelQuality; titleDuration?: number; title: string; date: string; style: ReelLabelStyle; active: boolean; disabled: boolean; studioPhoto?: string; onUse: (file: File, duration: number) => void; onOpeningChange: (opening: PhotoOpening | undefined) => void; onBusyChange: (busy: boolean) => void };
+export default function PhotoReelCreator({ quality = 'smooth', titleDuration, title, date, style, active, disabled, studioPhoto, onUse, onOpeningChange, onBusyChange }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const strip = useRef<HTMLDivElement>(null);
@@ -20,10 +20,10 @@ export default function PhotoReelCreator({ title, date, style, active, disabled,
   const urls = useRef<string[]>([]);
   const [images, setImages] = useState<HTMLImageElement[]>([]);
   const [logo, setLogo] = useState<HTMLImageElement>();
-  const [duration, setDuration] = useState(10);
+  const [duration, setDuration] = useState(DEFAULT_PHOTO_SECONDS);
   const motion = 0; // No zoom: preserve all source edges.
   const [format, setFormat] = useState<ReelFormatId>('vertical');
-  const dimensions = getReelFormat(format);
+  const dimensions = getReelExportSize(format, quality);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -31,9 +31,9 @@ export default function PhotoReelCreator({ title, date, style, active, disabled,
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ file: File; url: string; duration: number }>();
-  const settings = { title, date, style, duration, motion, format };
+  const settings = { quality, titleDuration, title, date, style, duration, motion, format };
   const locked = disabled || loading || recording;
-  useEffect(() => { onOpeningChange(images.length ? { images, duration, format } : undefined); }, [images, duration, format, onOpeningChange]);
+  useEffect(() => { onOpeningChange(images.length ? { images, duration, format, quality } : undefined); }, [images, duration, format, quality, onOpeningChange]);
   useEffect(() => { onBusyChange(recording); return () => onBusyChange(false); }, [recording, onBusyChange]);
   useEffect(() => {
     let mounted = true;
@@ -41,7 +41,7 @@ export default function PhotoReelCreator({ title, date, style, active, disabled,
     return () => { mounted = false; version.current++; abort.current?.abort(); urls.current.forEach(url => URL.revokeObjectURL(url)); };
   }, []);
   useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);
-  useEffect(() => { setResult(undefined); }, [images, title, date, style, duration, motion, format]);
+  useEffect(() => { setResult(undefined); }, [images, title, date, style, titleDuration, duration, motion, format, quality]);
   useEffect(() => {
     if (!active) { setPlaying(false); abort.current?.abort(); }
   }, [active]);
@@ -51,21 +51,29 @@ export default function PhotoReelCreator({ title, date, style, active, disabled,
     return () => document.removeEventListener('visibilitychange', hidden);
   }, []);
   useEffect(() => {
-    if (!canvas.current || !images.length || !logo) return;
+    if (playing || !canvas.current || !images.length || !logo) return;
     const ctx = canvas.current.getContext('2d');
-    if (ctx) drawPhotoReel(ctx, images, logo, settings, time);
-  }, [images, logo, title, date, style, duration, motion, time, format]);
+    if (ctx) drawPhotoReel(ctx, images, logo, settings, time, canvas.current.width, canvas.current.height);
+  }, [images, logo, title, date, style, titleDuration, duration, motion, time, format, playing, quality]);
   useEffect(() => {
     if (!playing || !active) return;
-    let frame = 0; const start = performance.now() - time * 1000;
-    const tick = (now: number) => { setTime(((now - start) / 1000) % duration); frame = requestAnimationFrame(tick); };
+    const surface = canvas.current; const ctx = surface?.getContext('2d');
+    if (!surface || !ctx || !logo || !images.length) return;
+    let frame = 0; let nextPaint = 0; let lastUi = -Infinity;
+    const start = performance.now() - time * 1000;
+    const tick = (now: number) => {
+      const position = ((now - start) / 1000) % duration;
+      if (now >= nextPaint) { drawPhotoReel(ctx, images, logo, settings, position, surface.width, surface.height); nextPaint = now + 1000 / 30 - ((now - nextPaint) % (1000 / 30)); }
+      if (now - lastUi >= 100) { setTime(position); lastUi = now; }
+      frame = requestAnimationFrame(tick);
+    };
     frame = requestAnimationFrame(tick); return () => cancelAnimationFrame(frame);
     // Preview time is updated by this animation, not a reason to restart it.
-  }, [playing, active, duration]);
+  }, [playing, active, images, logo, title, date, style, titleDuration, duration, format, quality]);
   const loadPhotos = async (sources: string[], temporary: boolean) => {
     const current = ++version.current; setLoading(true); setError(''); setPlaying(false);
     try {
-      const decoded = await Promise.all(sources.map(loadReelImage));
+      const decoded = await Promise.all(sources.map(url => loadReelImage(url, 1920)));
       if (current !== version.current) { if (temporary) sources.forEach(url => URL.revokeObjectURL(url)); return; }
       urls.current.forEach(url => URL.revokeObjectURL(url)); urls.current = temporary ? sources : [];
       setImages(decoded); setSelectedPhoto(0); setStripOpen(true); setTime(0);
@@ -97,7 +105,7 @@ export default function PhotoReelCreator({ title, date, style, active, disabled,
     const output = document.createElement('canvas'); output.width = dimensions.width; output.height = dimensions.height;
     const ctx = output.getContext('2d')!;
     try {
-      const blob = await recordPhotoReel(output, t => drawPhotoReel(ctx, images, logo, settings, t), duration, controller.signal, setProgress);
+      const blob = await recordPhotoReel(output, t => drawPhotoReel(ctx, images, logo, settings, t), duration, controller.signal, setProgress, [], undefined, quality === 'smooth' ? 3_500_000 : 6_000_000, quality === 'smooth' ? 24 : 30);
       const mp4 = blob.type.startsWith('video/mp4');
       const file = new File([blob], `Nethaji-Vidhyalayam-Reel-${format}.${mp4 ? 'mp4' : 'webm'}`, { type: mp4 ? 'video/mp4' : 'video/webm' });
       const url = URL.createObjectURL(file);
@@ -141,12 +149,12 @@ export default function PhotoReelCreator({ title, date, style, active, disabled,
     <p className="text-xs text-muted-foreground">Optional opening: selected photos are automatically linked before your event MP4. Turn the opening off in Step 3 if you want video only. No separate reel creation is needed.</p>
     <p className="text-xs text-muted-foreground">Natural proportions, no stretching or cropping. Space may appear around photos with a different shape. Contacts use colourful poster icons without a filled panel.</p>
     <fieldset disabled={locked} className="grid gap-4">
-      <div className="space-y-2"><Label htmlFor="reel-format">Video Size</Label><select id="reel-format" value={format} onChange={e => setFormat(e.target.value as ReelFormatId)} className="w-full rounded-md border border-input bg-background p-2 text-sm">{REEL_FORMATS.map(f => <option key={f.id} value={f.id}>{f.name} · {f.width} × {f.height}</option>)}</select></div>
-      <div className="space-y-2"><Label htmlFor="photo-reel-duration">Photo Animation Duration: {duration} seconds</Label><input id="photo-reel-duration" type="range" min="5" max="15" step="1" value={duration} onChange={e => { setDuration(Number(e.target.value)); setTime(1); }} className="w-full accent-primary" /></div>
+      <div className="space-y-2"><Label htmlFor="reel-format">Video Size</Label><select id="reel-format" value={format} onChange={e => setFormat(e.target.value as ReelFormatId)} className="w-full rounded-md border border-input bg-background p-2 text-sm">{REEL_FORMATS.map(f => <option key={f.id} value={f.id}>{f.name} · {getReelExportSize(f.id, quality).width} × {getReelExportSize(f.id, quality).height}</option>)}</select></div>
+      <div className="space-y-2"><Label htmlFor="photo-reel-duration">Photo Animation Duration: {duration} seconds</Label><input id="photo-reel-duration" type="range" min={MIN_PHOTO_SECONDS} max="15" step="1" value={duration} onChange={e => { setDuration(Number(e.target.value)); setTime(0); }} className="w-full accent-primary" /></div>
     </fieldset>
     {loading && <p role="status" className="text-sm">Opening photos…</p>}
     {images.length > 0 && <div className="grid md:grid-cols-[240px_1fr] gap-4 items-start">
-      <canvas ref={canvas} width={dimensions.width} height={dimensions.height} style={{ aspectRatio: dimensions.width / dimensions.height }} aria-label="Animated photo reel preview" className="w-full max-w-[240px] mx-auto rounded-lg bg-muted" />
+      <canvas ref={canvas} width={Math.round(dimensions.width * Math.min(1, 480 / dimensions.width))} height={Math.round(dimensions.height * Math.min(1, 480 / dimensions.width))} style={{ aspectRatio: dimensions.width / dimensions.height }} aria-label="Animated photo reel preview" className="w-full max-w-[240px] mx-auto rounded-lg bg-muted" />
       <div className="space-y-4">
         <p className="text-sm font-medium">{images.length} {images.length === 1 ? 'photo' : 'photos'} selected · {(duration / images.length).toFixed(1)} seconds per photo</p>
         <div className="flex gap-2 flex-wrap"><Button variant="outline" size="sm" disabled={locked || !logo} onClick={() => setPlaying(!playing)}><Play className="h-4 w-4 mr-2" />{playing ? 'Pause Animation' : 'Play Animation'}</Button><Button variant="outline" size="sm" disabled={locked} onClick={() => { version.current++; setImages([]); setError(''); setPlaying(false); urls.current.forEach(url => URL.revokeObjectURL(url)); urls.current = []; }}>Clear Reel Photos</Button></div>
