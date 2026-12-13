@@ -113,6 +113,13 @@
       "when": 1797148647762,
       "tag": "0015_parents_photo_gallery",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797155456389,
+      "tag": "0016_school_gallery_managers",
+      "breakpoints": true
     }
   ]
 }

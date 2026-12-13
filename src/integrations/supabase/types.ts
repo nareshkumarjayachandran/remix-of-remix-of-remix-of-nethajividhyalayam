@@ -868,6 +868,71 @@ export type Database = {
         }
         Relationships: []
       }
+      school_gallery_photos: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          id: string
+          storage_path: string
+          thumbnail_path: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          storage_path: string
+          thumbnail_path: string
+          title: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          storage_path?: string
+          thumbnail_path?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      school_gallery_videos: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          id: string
+          storage_path: string
+          thumbnail_path: string
+          title: string
+          youtube_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          storage_path?: string
+          thumbnail_path?: string
+          title: string
+          youtube_url?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          storage_path?: string
+          thumbnail_path?: string
+          title?: string
+          youtube_url?: string
+        }
+        Relationships: []
+      }
       staff_profiles: {
         Row: {
           created_at: string
