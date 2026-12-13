@@ -45,3 +45,5 @@
 - `BlogDetail`: in-article links via app router; external in new tab.
 - Daily broadcast: AI artwork optional; on failure render `renderDailyPoster(null,…)` and publish, never pause.
 - Daily art: owner's upload queue or AI choice, else classic. `dailyBroadcastTime.ts` gates hourly callbacks by saved IST hour; midnight default, one claim/date.
+
+- Gate all Celebration Studio tab content behind `useStaffPublishingAccess` via `StudioStaffGate`, keeping only the tab bar public, so visitors never see or use Studio tools.

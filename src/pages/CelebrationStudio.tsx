@@ -16,6 +16,8 @@ import { useArtworkPreference } from "@/hooks/useArtworkPreference";
 import CelebrationBannerPreview from "@/components/celebration/CelebrationBannerPreview";
 import PosterArtworkPanel from "@/components/celebration/PosterArtworkPanel";
 import StaffPublishPanel from "@/components/celebration/StaffPublishPanel";
+import StudioStaffGate from "@/components/celebration/StudioStaffGate";
+import { useStaffPublishingAccess } from "@/hooks/useStaffPublishingAccess";
 import DailyOccasionPicker from "@/components/celebration/DailyOccasionPicker";
 import { BannerStyleControls } from "@/components/celebration/BannerAdjustControls";
 import { dailyPosterContent, festivalDateForYear, festivalDefinitionById, occasionsForDate, schoolDate } from "@/lib/dailyCelebrations";
@@ -55,6 +57,7 @@ import {
 } from "@/lib/celebrationPresets";
 
 const CelebrationStudio = () => {
+  const studioAccess = useStaffPublishingAccess();
   const artworkPreference = useArtworkPreference();
   const dailyBroadcastQuery = useQuery({
     queryKey: ["daily-broadcast-enabled", artworkPreference.signedIn],
@@ -480,6 +483,7 @@ const CelebrationStudio = () => {
                 Event Video Reel
               </TabsTrigger>
             </TabsList>
+            {!studioAccess.isStaff ? <StudioStaffGate checking={studioAccess.checking} signedIn={!!studioAccess.user} error={studioAccess.error} /> : <>
             <TabsContent value="video" forceMount className="data-[state=inactive]:hidden">
               <EventVideoPanel active={mediaTab === 'video'} studioPhoto={draft.backgroundImageUrl} />
             </TabsContent>
@@ -1091,6 +1095,7 @@ const CelebrationStudio = () => {
           {/* Step 4: Staff Publishing to Website */}
           <StaffPublishPanel draft={draft} />
             </TabsContent>
+            </>}
           </Tabs>
         </div>
       </section>
