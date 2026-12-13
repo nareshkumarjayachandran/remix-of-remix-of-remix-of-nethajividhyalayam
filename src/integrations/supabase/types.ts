@@ -1072,6 +1072,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      school_gallery_storage_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       set_parents_album_passcode: {
         Args: { p_album_id: string; p_passcode: string }
         Returns: undefined

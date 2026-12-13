@@ -44,6 +44,14 @@ describe('public gallery upload integration', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', {name: 'Play All Continuously'})).toBeVisible();
   });
+  it('plays linked YouTube videos using an embed without duplicate query delimiters', async()=>{
+    mocks.fetch.mockResolvedValue([{...video,url:'https://www.youtube.com/embed/abcdefghijk'}]);
+    open(<VideoGallery/>);
+    fireEvent.click(await screen.findByRole('button',{name:`${video.title} ${video.title} Events`}));
+    const iframe=screen.getByRole('dialog').querySelector('iframe')!;
+    expect(iframe.src).toContain('/embed/abcdefghijk?autoplay=1&rel=0&enablejsapi=1&origin=');
+    expect(screen.queryByRole('button',{name:'Play All Continuously'})).not.toBeInTheDocument();
+  });
   it.each([['photos', Gallery, 'Retry photos'], ['videos', VideoGallery, 'Retry videos']] as const)('keeps built-in %s available on upload-fetch failure', async (kind, Page, retry) => {
     mocks.fetch.mockRejectedValue(new Error('Unavailable'));
     open(<Page/>);

@@ -51,3 +51,15 @@ export async function removeSchoolMedia(kind: GalleryKind,item: GalleryItem) {
   const paths = [item.storage_path,item.thumbnail_path].filter(Boolean);
   if(paths.length) { const {error} = await supabase.storage.from('school-gallery').remove(paths); if(error) throw new Error('Gallery item removed, but its stored file needs cleanup.'); }
 }
+
+export type GalleryStorageUsage = { totalBytes: number; galleryBytes: number; photoFiles: number; videoFiles: number; quotaBytes: number | null };
+export async function fetchGalleryStorageUsage(): Promise<GalleryStorageUsage> {
+  const { data, error } = await supabase.functions.invoke('school-gallery', { body: { action: 'storage-usage' } });
+  if (error || data?.error) throw new Error('Storage usage could not be loaded. Please retry.');
+  return data;
+}
+export async function addSchoolVideoLink(details: {title:string;description:string;category:string;url:string}) {
+  const { data, error } = await supabase.functions.invoke('school-gallery', { body: { action: 'add-link', ...details } });
+  if (error || data?.error) throw new Error(data?.error || 'Video link could not be saved. Check the link and staff access.');
+  return data;
+}

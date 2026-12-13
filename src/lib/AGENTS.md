@@ -7,3 +7,5 @@
 - Keep parent album validation in the shared `parentsGalleryRules` module and uploads in `parentsGallery.ts`; preserve originals and produce small thumbnails so large event folders do not become browser ZIPs.
 
 - Generate uncropped MP4 thumbnails in `videoThumbnail.ts` before gallery uploads, with cancellation and bounded waits; save alongside unchanged originals so playback cards show real previews.
+- Validate gallery video links through the shared `galleryVideoLink` parser; normalise YouTube embeds and allow only HTTPS direct MP4 URLs so no media files are stored for links.
+- Fetch staff storage totals through the protected Cloud usage function; never substitute a per-file cap or guessed allowance for total remaining space.

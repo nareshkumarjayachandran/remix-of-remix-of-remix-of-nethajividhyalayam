@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
+import { galleryVideoLink } from '@/lib/galleryVideoLink';
 import { fetchSchoolGallery } from "@/lib/schoolGallery";
 import { Play, Pause, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,8 @@ const VideoGallery = () => {
   );
   const prevVideo = () => setCurrentVideo((prev) => (prev - 1 + filteredVideos.length) % filteredVideos.length);
 
-  const isYouTube = (url: string = "") => url.includes("youtube.com") || url.includes("youtu.be");
+  const isYouTube = (url: string = "") => { try { return galleryVideoLink(url).type === 'youtube'; } catch { return false; } };
+  const youtubePlayerUrl = (value: string) => { const url = new URL(galleryVideoLink(value).url); url.searchParams.set('autoplay','1');url.searchParams.set('rel','0');url.searchParams.set('enablejsapi','1');url.searchParams.set('origin',window.location.origin);return url.href; };
 
   useEffect(() => {
     if (!showPlayer) return;
@@ -48,6 +50,7 @@ const VideoGallery = () => {
   useEffect(() => {
     if (!isAutoPlay || !showPlayer) return;
     const handleMessage = (event: MessageEvent) => {
+      if (!['https://www.youtube.com','https://www.youtube-nocookie.com'].includes(event.origin) || event.source !== document.querySelector<HTMLIFrameElement>('[role="dialog"] iframe')?.contentWindow) return;
       try {
         const data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
         if (data.event === "onStateChange" && data.info === 0) nextVideo();
@@ -177,7 +180,7 @@ const VideoGallery = () => {
             {isYouTube(filteredVideos[currentVideo]?.url) ? (
               <iframe
                 key={currentVideo}
-                src={`${filteredVideos[currentVideo].url}?autoplay=1&rel=0&enablejsapi=1&origin=${window.location.origin}`}
+                src={youtubePlayerUrl(filteredVideos[currentVideo].url)}
                 title={filteredVideos[currentVideo].title}
                 className="block w-full h-full min-h-0 object-contain bg-black rounded-xl"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

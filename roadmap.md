@@ -199,3 +199,8 @@
 - [x] Verify staff restrictions, real photo/video uploads and removals, parent privacy and desktop/phone controls; 33 tests pass.
 
 - [ ] Owner removal: one temporary video labelled “Temporary gallery verification videos” remains from an interrupted playback check. The upload ID was not persisted, so automated cleanup was not attempted; remove only this test video through Video Gallery Manager. Later test uploads were removed by their captured IDs.
+
+# Linked gallery videos and storage usage
+- [x] Add staff-only YouTube/direct MP4 links without storing media files.
+- [x] Show verified Cloud and gallery storage usage; total allowance is not exposed, so remaining space is labelled unavailable.
+- [x] Verify real staff link saving, public embed display, temporary entry removal, anonymous usage denial and preserved MP4 upload tests. YouTube provider playback itself is not verified.
