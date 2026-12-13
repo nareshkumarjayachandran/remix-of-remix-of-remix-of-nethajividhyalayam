@@ -82,8 +82,8 @@ const LeadershipSection = () => {
                     data-testid="leader-card"
                   >
                     {/* Image */}
-                    <div className={`relative transition-all duration-500 h-64 md:h-96 ${zoomed ? "lg:h-[32rem]" : ""}`}>
-                      <img src={member.image} alt={member.name} className={`w-full h-full transition-all duration-500 object-cover`} />
+                    <div className="relative h-64 md:h-96">
+                      <img src={member.image} alt={member.name} className="w-full h-full object-cover" />
                     </div>
 
                     {/* Content */}
