@@ -204,3 +204,7 @@
 - [x] Add staff-only YouTube/direct MP4 links without storing media files.
 - [x] Show verified Cloud and gallery storage usage; total allowance is not exposed, so remaining space is labelled unavailable.
 - [x] Verify real staff link saving, public embed display, temporary entry removal, anonymous usage denial and preserved MP4 upload tests. YouTube provider playback itself is not verified.
+
+# Compact storage usage card
+- [x] Collapse the Cloud Storage Usage panel into one hard-drive row: icon, total stored, thin gallery bar, one small detail line.
+- [x] Measure the card at 98 px desktop / 152 px phone and confirm neat alignment with 35 gallery tests passing.
