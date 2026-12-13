@@ -168,3 +168,7 @@
 # Optional reel background music
 - [x] Add three original instrumental loops, custom audio upload, preview/stop and 0–100% blend controls, preserving original audio by default.
 - [x] Connect audio to photo-only and combined MP4 baking; 32 focused tests pass. Real H.264 MP4 sound measurements confirm voice-only at 0%, both at 25%, music-only at 100% and music during the photo opening; preview/stop, cancellation, replacement, re-edit and phone fit pass. Nothing published.
+
+# Free online instrumental selection
+- [x] Preserve five CC0/public-domain FreePD instrumental recordings as hosted assets; add source/licence details to Music Selection without changing original-audio defaults.
+- [x] Verify all five actual track previews, stopping, selection changes, photo/combined MP4 audio exports, download failure recovery and phone fit; nothing published. Unit coverage includes cancellation and decoding.

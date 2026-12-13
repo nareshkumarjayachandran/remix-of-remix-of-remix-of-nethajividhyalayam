@@ -3,6 +3,7 @@ import { Music, Play, Square, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { createReelAudioMix, MUSIC_PRESETS, validateReelAudio, type ReelAudioSettings } from '@/lib/reelAudio';
+import { ONLINE_REEL_MUSIC } from '@/lib/reelMusicLibrary';
 
 type Props = { settings: ReelAudioSettings; onChange: (settings: ReelAudioSettings) => void; disabled: boolean; active: boolean; source?: string };
 export default function ReelAudioPanel({ settings, onChange, disabled, active, source }: Props) {
@@ -10,8 +11,9 @@ export default function ReelAudioPanel({ settings, onChange, disabled, active, s
   const controller = useRef<AbortController>();
   const [previewing, setPreviewing] = useState(false);
   const [error, setError] = useState('');
+  const selectedMusic = ONLINE_REEL_MUSIC.find(track => track.id === settings.track);
   const stop = () => { controller.current?.abort(); controller.current = undefined; setPreviewing(false); };
-  useEffect(() => { stop(); }, [settings, source, active, disabled]);
+  useEffect(() => { stop(); setError(''); }, [settings, source, active, disabled]);
   useEffect(() => { const hidden = () => { if (document.hidden) stop(); }; document.addEventListener('visibilitychange', hidden); return () => { controller.current?.abort(); document.removeEventListener('visibilitychange', hidden); }; }, []);
   const preview = async () => {
     stop(); setError(''); const current = new AbortController(); controller.current = current; setPreviewing(true);
@@ -31,9 +33,18 @@ export default function ReelAudioPanel({ settings, onChange, disabled, active, s
       <Label htmlFor="reel-music">Music Selection</Label>
       <select id="reel-music" value={settings.track} onChange={e => onChange({ ...settings, track: e.target.value })} className="w-full rounded-md border border-input bg-background p-2 text-sm">
         <option value="none">Original Video Sound · Default</option>
-        {MUSIC_PRESETS.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
+        <optgroup label="Free Online Instrumentals · CC0">
+          {ONLINE_REEL_MUSIC.map(track => <option key={track.id} value={track.id}>{track.name}</option>)}
+        </optgroup>
+        <optgroup label="Original Instrumental Loops">
+          {MUSIC_PRESETS.map(preset => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
+        </optgroup>
         <option value="custom">Uploaded Music</option>
       </select>
+      {selectedMusic && <div className="text-xs text-muted-foreground space-y-1">
+        <p>Music: {selectedMusic.title} — {selectedMusic.artist}. {selectedMusic.license}; free to use, no attribution required.</p>
+        <p><a className="underline" href={selectedMusic.source} target="_blank" rel="noopener noreferrer">Track source &amp; permission</a>{' · '}<a className="underline" href={selectedMusic.licenseUrl} target="_blank" rel="noopener noreferrer">CC0 licence</a></p>
+      </div>}
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={() => input.current?.click()}><Upload className="h-4 w-4 mr-2" />Upload Audio</Button>
         {settings.file && <><span className="text-xs break-all">{settings.file.name}</span><Button size="icon" variant="outline" className="h-7 w-7" aria-label="Remove uploaded music" onClick={() => onChange({ ...settings, file: undefined, track: 'none' })}><X className="h-4 w-4" /></Button></>}
@@ -49,7 +60,7 @@ export default function ReelAudioPanel({ settings, onChange, disabled, active, s
     </fieldset>
     {previewing && <Button size="sm" variant="outline" onClick={stop}><Square className="h-4 w-4 mr-2" />Stop Audio Preview</Button>}
     <p className="text-xs text-muted-foreground">Applies to photo-only reels and the entire baked MP4, including its opening. Short music loops repeat. Preview here plays from the source beginning; preview the finished MP4 for your trimmed mix.</p>
-    <p className="text-xs text-muted-foreground">Built-in loops are original instrumental compositions, not online songs. No AI credits used. Upload MP3, M4A or WAV up to 25 MB only with permission for every destination; Instagram/WhatsApp music licences do not automatically cover other sites.</p>
+    <p className="text-xs text-muted-foreground">Free Online Instrumentals are public-domain/CC0 tracks from the preserved FreePD collection. Original loops remain available. No AI credits used. Automated social platforms can still make mistaken copyright claims; keep the track source and licence. Upload MP3, M4A or WAV up to 25 MB only with permission for every destination; Instagram/WhatsApp music licences do not automatically cover other sites.</p>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </section>;
 }

@@ -1,3 +1,5 @@
+import { loadOnlineReelMusic, ONLINE_REEL_MUSIC } from './reelMusicLibrary';
+
 export type ReelAudioSettings = { track: string; file?: File; blend: number; original: number };
 export const DEFAULT_REEL_AUDIO: ReelAudioSettings = { track: 'none', blend: 25, original: 100 };
 export const MUSIC_PRESETS = [
@@ -65,7 +67,10 @@ export async function createReelAudioMix(settings: ReelAudioSettings, signal: Ab
         if (!settings.file) throw new Error('Upload your music file before recording.');
         const invalid = validateReelAudio(settings.file); if (invalid) throw new Error(invalid);
         buffer = await context.decodeAudioData(await settings.file.arrayBuffer()); aborted();
+      } else if (ONLINE_REEL_MUSIC.some(track => track.id === settings.track)) {
+        buffer = await context.decodeAudioData(await loadOnlineReelMusic(settings.track, signal)); aborted();
       } else {
+        if (!MUSIC_PRESETS.some(track => track.id === settings.track)) throw new Error('Choose an available music track.');
         const samples = instrumentalSamples(settings.track, context.sampleRate);
         buffer = context.createBuffer(1, samples.length, context.sampleRate);
         buffer.getChannelData(0).set(samples);
@@ -76,5 +81,5 @@ export async function createReelAudioMix(settings: ReelAudioSettings, signal: Ab
       music.connect(gain).connect(limiter);
     }
     return { tracks: output.stream.getAudioTracks(), start: () => { aborted(); if (!started) { started = true; music?.start(); } }, dispose };
-  } catch (cause) { await dispose(); throw signal.aborted ? new DOMException('Cancelled', 'AbortError') : new Error('Could not open audio. Try another MP3, M4A or WAV file.'); }
+  } catch (cause) { await dispose(); throw signal.aborted ? new DOMException('Cancelled', 'AbortError') : new Error('Could not load the selected music. Check your connection or choose another track or audio file.'); }
 }
