@@ -46,3 +46,4 @@
 - Daily broadcast: AI artwork optional; on failure render `renderDailyPoster(null,…)` and publish, never pause.
 - Daily art: owner's upload queue or AI choice, else classic. `dailyBroadcastTime.ts` gates hourly callbacks by saved IST hour; midnight default, one claim/date.
 
+- Share links go through `ShareButtons`/`shareLinks.ts` using the official `.org` page URL so shares never expose preview hosts; social post embeds extend `galleryVideoLink` with official platform iframes only, no copied media.

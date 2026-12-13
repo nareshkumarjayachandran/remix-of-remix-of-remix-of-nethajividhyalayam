@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
+import ShareButtons from '@/components/common/ShareButtons';
 import { galleryVideoLink } from '@/lib/galleryVideoLink';
 import { fetchSchoolGallery } from "@/lib/schoolGallery";
 import { Play, Pause, ChevronLeft, ChevronRight, X } from "lucide-react";
@@ -34,6 +35,7 @@ const VideoGallery = () => {
   );
   const prevVideo = () => setCurrentVideo((prev) => (prev - 1 + filteredVideos.length) % filteredVideos.length);
 
+  const socialType = (url: string = "") => { try { const t = galleryVideoLink(url).type; return t === 'instagram' || t === 'facebook' || t === 'x' ? t : null; } catch { return null; } };
   const isYouTube = (url: string = "") => { try { return galleryVideoLink(url).type === 'youtube'; } catch { return false; } };
   const youtubePlayerUrl = (value: string) => { const url = new URL(galleryVideoLink(value).url); url.searchParams.set('autoplay','1');url.searchParams.set('rel','0');url.searchParams.set('enablejsapi','1');url.searchParams.set('origin',window.location.origin);return url.href; };
 
@@ -72,6 +74,8 @@ const VideoGallery = () => {
 
   const getThumbnail = (video: SchoolVideo) => {
     if (video.thumbnail) return video.thumbnail;
+    const social = socialType(video.url);
+    if (social) return `/social-${social}.svg`;
     const match = video.url.match(/embed\/([^?]+)/);
     return match ? `https://img.youtube.com/vi/${match[1]}/mqdefault.jpg` : "/placeholder.svg";
   };
@@ -177,7 +181,16 @@ const VideoGallery = () => {
           </div>
           <div className="min-h-0 flex-1 flex items-center justify-center">
           <div className="w-full max-w-5xl h-full min-h-0 mx-auto">
-            {isYouTube(filteredVideos[currentVideo]?.url) ? (
+            {socialType(filteredVideos[currentVideo]?.url) ? (
+              <iframe
+                key={currentVideo}
+                src={galleryVideoLink(filteredVideos[currentVideo].url).url}
+                title={filteredVideos[currentVideo].title}
+                className="block w-full max-w-[540px] h-full min-h-[480px] mx-auto bg-white rounded-xl"
+                allow="autoplay; clipboard-write; encrypted-media; picture-in-picture"
+                allowFullScreen
+              />
+            ) : isYouTube(filteredVideos[currentVideo]?.url) ? (
               <iframe
                 key={currentVideo}
                 src={youtubePlayerUrl(filteredVideos[currentVideo].url)}
@@ -204,6 +217,7 @@ const VideoGallery = () => {
           <p className="text-white/70 text-sm text-center shrink-0">
             {currentVideo + 1} / {filteredVideos.length}
           </p>
+          <ShareButtons path="/video-gallery" text={filteredVideos[currentVideo]?.title || 'School video'} className="justify-center shrink-0" />
 
           {/* Thumbnail strip */}
           <div className="flex gap-2 overflow-x-auto w-full pb-2 shrink-0">

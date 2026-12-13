@@ -1,3 +1,4 @@
+import ShareButtons from '@/components/common/ShareButtons';
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Calendar, Clock, MapPin, Sparkles } from "lucide-react";
@@ -52,6 +53,7 @@ const HomeCelebrationBanner = () => {
                 </span>
               )}
             </div>
+            <ShareButtons path="/events" text={post.title} className="pt-2" />
           </div>
           </article>
           ))}

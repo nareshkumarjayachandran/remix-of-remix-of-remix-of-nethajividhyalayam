@@ -1,3 +1,4 @@
+import ShareButtons from '@/components/common/ShareButtons';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Calendar, User } from "lucide-react";
@@ -88,8 +89,10 @@ const BlogDetail = () => {
             className="mt-2"
           />
         </div>
+        <ShareButtons path={`/blog/${post.slug}`} text={post.title} className="mb-4" />
         <iframe ref={frame} title={post.title} srcDoc={fonts + post.content} style={{ height: h }}
           className="w-full border-0 rounded-2xl shadow-lg bg-card" />
+        <ShareButtons path={`/blog/${post.slug}`} text={post.title} className="mt-6 justify-center" />
         <div className="grid sm:grid-cols-2 gap-4 mt-10">
           {prev ? <Link to={`/blog/${prev.slug}`} className="p-5 bg-card rounded-xl border border-border hover:border-accent"><span className="text-xs text-muted-foreground">← Newer</span><p className="font-semibold">{prev.title}</p></Link> : <div />}
           {next && <Link to={`/blog/${next.slug}`} className="p-5 bg-card rounded-xl border border-border hover:border-accent text-right"><span className="text-xs text-muted-foreground">Older →</span><p className="font-semibold">{next.title}</p></Link>}
