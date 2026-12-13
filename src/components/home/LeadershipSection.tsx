@@ -60,9 +60,13 @@ const LeadershipSection = () => {
         </div>
 
         {/* Carousel */}
-        <div className="relative max-w-4xl mx-auto">
+        <div
+          className={`relative mx-auto w-full max-w-4xl transition-all duration-500 lg:mx-0 lg:max-w-none lg:w-screen lg:left-1/2 lg:-translate-x-1/2 ${
+            zoomed ? "lg:px-0" : "lg:px-[10vw]"
+          }`}
+        >
           <div
-            className={`overflow-hidden rounded-2xl bg-background transition-all duration-500 ${zoomed ? "scale-x-[1.06] scale-y-[1.03] -translate-y-3 shadow-2xl ring-4 ring-accent/60 relative z-10" : "shadow-xl"}`}
+            className={`overflow-hidden rounded-2xl bg-background transition-all duration-500 ${zoomed ? "scale-[1.03] lg:scale-100 -translate-y-3 shadow-2xl ring-4 ring-accent/60 relative z-10" : "shadow-xl"}`}
             onMouseEnter={() => setZoomed(true)}
             onMouseLeave={() => setZoomed(false)}
             data-testid="leader-frame"
@@ -78,7 +82,7 @@ const LeadershipSection = () => {
                     data-testid="leader-card"
                   >
                     {/* Image */}
-                    <div className={`relative transition-all duration-500 h-64 md:h-96`}>
+                    <div className={`relative transition-all duration-500 h-64 md:h-96 ${zoomed ? "lg:h-[32rem]" : ""}`}>
                       <img src={member.image} alt={member.name} className={`w-full h-full transition-all duration-500 object-cover`} />
                     </div>
 
