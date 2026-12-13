@@ -1,29 +1,37 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { Play, Pause, ChevronLeft, ChevronRight, X, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { schoolVideos, type SchoolVideo } from "@/data/schoolVideos";
+import { schoolVideos as staticVideos, type SchoolVideo } from "@/data/schoolVideos";
 
+import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import GalleryViewSelector from '@/components/gallery/GalleryViewSelector';
+import GalleryCategorySelector from '@/components/gallery/GalleryCategorySelector';
+import SchoolGalleryManager from '@/components/gallery/SchoolGalleryManager';
+import { fetchSchoolGallery, galleryCategory } from '@/lib/schoolGallery';
 const VideoGallery = () => {
+  const [params,setParams] = useSearchParams();
+  const staff = params.get('view')==='staff';
+  const uploads = useQuery({queryKey:['school-gallery','videos'],queryFn:()=>fetchSchoolGallery('videos'),refetchInterval:240000});
+  const schoolVideos = useMemo(()=>[...(uploads.data??[]).map(item=>({title:item.title,url:item.url,thumbnail:item.thumbnail,category:galleryCategory(item.category)})),...staticVideos.map(item=>({...item,category:galleryCategory(item.category)}))],[uploads.data]);
+  function update(key:string,value:string){setParams(previous=>{const next=new URLSearchParams(previous);next.set(key,value);return next;});}
+
   const [currentVideo, setCurrentVideo] = useState(0);
   const [isAutoPlay, setIsAutoPlay] = useState(true);
-  const [activeCategory, setActiveCategory] = useState("All");
+  const activeCategory = params.get("category") || "All";
+  function setActiveCategory(value:string){update("category",value);}
   const [showPlayer, setShowPlayer] = useState(false);
-
-  const categories = useMemo(() => {
-    const cats = new Set(schoolVideos.map((v) => v.category || "Other"));
-    return ["All", ...Array.from(cats)];
-  }, []);
 
   const filteredVideos = useMemo(
     () => activeCategory === "All" ? schoolVideos : schoolVideos.filter((v) => v.category === activeCategory),
-    [activeCategory]
+    [activeCategory,schoolVideos]
   );
 
   const nextVideo = useCallback(
-    () => setCurrentVideo((prev) => (prev + 1) % filteredVideos.length),
+    () => setCurrentVideo((prev) => (prev + 1) % Math.max(1,filteredVideos.length)),
     [filteredVideos.length]
   );
-  const prevVideo = () => setCurrentVideo((prev) => (prev - 1 + filteredVideos.length) % filteredVideos.length);
+  const prevVideo = () => setCurrentVideo((prev) => (prev - 1 + filteredVideos.length) % Math.max(1,filteredVideos.length));
 
   const isYouTube = (url: string) => url.includes("youtube.com") || url.includes("youtu.be");
 
@@ -65,22 +73,13 @@ const VideoGallery = () => {
           <p className="text-white/80 text-lg max-w-2xl mx-auto">
             Explore our school life through {schoolVideos.length}+ videos — campus tours, events, academics & more.
           </p>
+          <div className="container-custom"><GalleryViewSelector staff={staff} kind="videos" onChange={value=>{update("view",value?"staff":"public");setShowPlayer(false);}}/></div>
         </section>
 
-        {/* Category Filter */}
-        <div className="container-custom py-6 flex flex-wrap gap-2 justify-center">
-          {categories.map((cat) => (
-            <Button
-              key={cat}
-              variant={activeCategory === cat ? "default" : "outline"}
-              size="sm"
-              onClick={() => { setActiveCategory(cat); setCurrentVideo(0); }}
-              className="rounded-full"
-            >
-              {cat}
-            </Button>
-          ))}
-        </div>
+        {staff?<div className="container-custom py-8"><SchoolGalleryManager kind="videos"/></div>:<>
+        <div className="container-custom pt-6"><GalleryCategorySelector value={activeCategory} onChange={category=>{setActiveCategory(category);setCurrentVideo(0);setShowPlayer(false);}}/>
+        {uploads.error&&<p role="alert" className="text-center mb-5">New uploads could not be loaded. <button onClick={()=>uploads.refetch()} className="underline text-primary">Retry</button></p>}
+        {!filteredVideos.length&&<p className="text-center pb-10 text-muted-foreground">No videos in this category yet.</p>}</div>
 
         {/* Video Grid */}
         <div className="container-custom pb-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -91,12 +90,12 @@ const VideoGallery = () => {
               className="group relative rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all hover:scale-[1.02] bg-card text-left"
             >
               <div className="aspect-video relative">
-                <img
+                {!video.thumbnail && !isYouTube(video.url) ? <video src={`${video.url}#t=0.1`} muted playsInline preload="metadata" aria-label={`${video.title} preview`} className="w-full h-full object-contain bg-muted"/> : <img
                   src={getThumbnail(video)}
                   alt={video.title}
                   className="w-full h-full object-cover"
                   loading="lazy"
-                />
+                />}
                 <div className="absolute inset-0 bg-black/30 group-hover:bg-black/50 transition-colors flex items-center justify-center">
                   <div className="w-14 h-14 rounded-full bg-accent/90 flex items-center justify-center group-hover:scale-110 transition-transform">
                     <Play className="h-6 w-6 text-accent-foreground fill-current" />
@@ -117,12 +116,14 @@ const VideoGallery = () => {
         <div className="fixed bottom-0 left-0 right-0 bg-primary text-white py-3 px-4 flex items-center justify-between z-50 shadow-lg">
           <span className="text-sm font-medium">{filteredVideos.length} Videos</span>
           <Button
+            disabled={!filteredVideos.length}
             onClick={() => { setCurrentVideo(0); setIsAutoPlay(true); setShowPlayer(true); }}
             className="bg-accent hover:bg-accent/90 text-accent-foreground"
           >
             <Play className="h-4 w-4 mr-2 fill-current" /> Play All Continuously
           </Button>
         </div>
+        </>}
       </main>
 
       {/* Fullscreen Player Modal */}

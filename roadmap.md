@@ -187,6 +187,8 @@
 - [x] Verify access denial, real folder uploads, zoom, byte-identical original download, deletion, passcode revocation and desktop/phone behaviour; temporary test albums removed. External provider downloads and 5 GB+ batch transfer were not exercised.
 
 # Gallery management improvements
-- [ ] Add passcode visibility, early folder selection and combined save/upload for parent albums.
-- [ ] Add vibrant view selectors and staff-managed public photo/video galleries with categories.
-- [ ] Verify staff restrictions, uploads, parent privacy and desktop/phone controls.
+- [x] Add passcode visibility, early folder selection and combined save/upload for parent albums.
+- [x] Add vibrant view selectors and staff-managed public photo/video galleries with matching All, Campus, Events, Sports and Academics filters; existing Memories photos remain under Events.
+- [x] Verify staff restrictions, real photo/video uploads and removals, parent privacy and desktop/phone controls; 33 tests pass.
+
+- [ ] Owner removal: one temporary video labelled “Temporary gallery verification videos” remains from an interrupted playback check. The upload ID was not persisted, so automated cleanup was not attempted; remove only this test video through Video Gallery Manager. Later test uploads were removed by their captured IDs.

@@ -1,0 +1,23 @@
+import { describe,it,expect,vi,beforeEach } from 'vitest';
+import { render,screen,fireEvent } from '@testing-library/react';
+import { QueryClient,QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import SchoolGalleryManager from '@/components/gallery/SchoolGalleryManager';
+import ParentsAlbumManager from '@/components/parents/ParentsAlbumManager';
+import { PasscodeInput } from '@/components/ui/passcode-input';
+const mocks=vi.hoisted(()=>({access:{checking:false,user:null as null|{id:string},isStaff:false,error:false},upload:vi.fn(),request:vi.fn()}));
+vi.mock('@/hooks/useStaffPublishingAccess',()=>({useStaffPublishingAccess:()=>mocks.access}));
+vi.mock('@/integrations/supabase/client',()=>({supabase:{auth:{signInWithPassword:vi.fn()}}}));
+vi.mock('@/lib/schoolGallery',async original=>({...await original<typeof import('@/lib/schoolGallery')>(),fetchSchoolGallery:async()=>[],uploadSchoolMedia:mocks.upload}));
+vi.mock('@/lib/parentsGallery',async original=>({...await original<typeof import('@/lib/parentsGallery')>(),galleryRequest:mocks.request,uploadParentPhoto:mocks.upload}));
+function open(node:React.ReactNode){render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><MemoryRouter>{node}</MemoryRouter></QueryClientProvider>);}
+beforeEach(()=>{vi.clearAllMocks();Object.assign(mocks.access,{checking:false,user:null,isStaff:false,error:false});mocks.request.mockImplementation(async body=>body.action==='staff-list'?{albums:[]}:body.action==='save'?{albumId:'test-album'}:{photos:[],total:0});});
+describe('gallery manager access',()=>{
+ it.each(['photos','videos'] as const)('requires staff login for %s manager',kind=>{open(<SchoolGalleryManager kind={kind}/>);expect(screen.getByRole('heading',{name:'School staff sign-in'})).toBeVisible();expect(screen.queryByRole('button',{name:'Upload to Public Gallery'})).not.toBeInTheDocument();});
+ it('waits for access verification',()=>{mocks.access.checking=true;open(<SchoolGalleryManager kind="photos"/>);expect(screen.getByRole('status')).toHaveTextContent('Checking staff access');expect(screen.queryByLabelText('Gallery Title')).not.toBeInTheDocument();});
+ it('denies a signed-in nonstaff account',()=>{mocks.access.user={id:'nonstaff'};open(<SchoolGalleryManager kind="videos"/>);expect(screen.getByRole('alert')).toHaveTextContent('does not have school staff access');});
+ it('focuses missing gallery title without uploading',()=>{Object.assign(mocks.access,{user:{id:'staff'},isStaff:true});open(<SchoolGalleryManager kind="photos"/>);fireEvent.click(screen.getByRole('button',{name:'Upload to Public Gallery'}));expect(screen.getByLabelText('Gallery Title')).toHaveFocus();expect(mocks.upload).not.toHaveBeenCalled();});
+ it('allows folder selection before saving a parent album',async()=>{Object.assign(mocks.access,{user:{id:'staff'},isStaff:true});open(<ParentsAlbumManager/>);const pick=await screen.findByRole('button',{name:'Select Photo Folder'});expect(pick).toBeEnabled();fireEvent.change(screen.getByLabelText('Select parent photos'),{target:{files:[new File(['photo'],'test.jpg',{type:'image/jpeg'})]}});expect(screen.getByRole('button',{name:'Save & Upload Photos (1)'})).toBeEnabled();expect(mocks.request).not.toHaveBeenCalledWith(expect.objectContaining({action:'save'}));});
+ it('creates a parent album before uploading its selected files',async()=>{Object.assign(mocks.access,{user:{id:'staff'},isStaff:true});open(<ParentsAlbumManager/>);fireEvent.change(await screen.findByLabelText('Event Name'),{target:{value:'Test Event'}});fireEvent.change(screen.getByLabelText('Event Date'),{target:{value:'2026-12-13'}});fireEvent.change(screen.getByLabelText('Event Passcode'),{target:{value:'123456'}});fireEvent.change(screen.getByLabelText('Select parent photos'),{target:{files:[new File(['photo'],'test.jpg',{type:'image/jpeg'})]}});fireEvent.click(screen.getByRole('button',{name:'Save & Upload Photos (1)'}));expect(await screen.findByRole('status')).toHaveTextContent('All selected photos are uploaded.');expect(mocks.upload).toHaveBeenCalledWith('test-album',expect.any(File),expect.any(AbortSignal));});
+ it('shows and hides an entered event passcode',()=>{open(<PasscodeInput aria-label="Event Passcode" defaultValue="test-code"/>);expect(screen.getByLabelText('Event Passcode')).toHaveAttribute('type','password');fireEvent.click(screen.getByRole('button',{name:'Show event passcode'}));expect(screen.getByLabelText('Event Passcode')).toHaveAttribute('type','text');fireEvent.click(screen.getByRole('button',{name:'Hide event passcode'}));expect(screen.getByLabelText('Event Passcode')).toHaveAttribute('type','password');});
+});

@@ -1,13 +1,25 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import GalleryViewSelector from "@/components/gallery/GalleryViewSelector";
+import GalleryCategorySelector from "@/components/gallery/GalleryCategorySelector";
+import SchoolGalleryManager from "@/components/gallery/SchoolGalleryManager";
+import { fetchSchoolGallery, galleryCategory } from "@/lib/schoolGallery";
 import { X, ChevronLeft, ChevronRight, ZoomIn, Info } from "lucide-react";
-import { galleryImages, galleryCategories } from "@/data/galleryData";
+import { galleryImages as staticImages } from "@/data/galleryData";
 
 const Gallery = () => {
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [params,setParams] = useSearchParams();
+  const staff = params.get("view") === "staff";
+  const selectedCategory = params.get("category") || "All";
+  const uploads = useQuery({queryKey:["school-gallery","photos"],queryFn:()=>fetchSchoolGallery("photos"),refetchInterval:240000});
+  const galleryImages = [...(uploads.data ?? []).map(item=>({id:item.id,src:item.url,alt:item.title,category:galleryCategory(item.category),description:item.description})),...staticImages.map(item=>({...item,category:galleryCategory(item.category)}))];
+  function update(key:string,value:string) {setParams(previous=>{const next=new URLSearchParams(previous);next.set(key,value);return next;});}
+  function setSelectedCategory(value:string){update("category",value);}
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentImage, setCurrentImage] = useState(0);
 
-  const [selectedImageId, setSelectedImageId] = useState<number>(galleryImages[0]?.id ?? 0);
+  const [selectedImageId, setSelectedImageId] = useState<number|string>(galleryImages[0]?.id ?? 0);
 
   const filtered = galleryImages.filter(
     (img) => selectedCategory === "All" || img.category === selectedCategory
@@ -36,35 +48,16 @@ const Gallery = () => {
           <p className="text-lg text-primary-foreground/80 max-w-2xl mx-auto">
             Every photo tells a story — of learning, laughter, talent and togetherness at Nethaji Vidhyalayam.
           </p>
+          <GalleryViewSelector staff={staff} kind="photos" onChange={value=>update("view",value?"staff":"public")}/>
         </div>
       </section>
 
       <section className="section-padding bg-background">
         <div className="container-custom">
-          {/* Category Filter Pills */}
-          <div className="flex flex-wrap gap-2 justify-center mb-10">
-            {galleryCategories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => {
-                  setSelectedCategory(cat);
-                  // Reset to first image of the new category
-                  const firstInCategory = galleryImages.find(
-                    (img) => cat === "All" || img.category === cat
-                  );
-                  setSelectedImageId(firstInCategory?.id ?? galleryImages[0]?.id ?? 0);
-                  setCurrentImage(0);
-                }}
-                className={`px-5 py-2 rounded-full font-semibold text-sm transition-all duration-300 ${
-                  selectedCategory === cat
-                    ? "bg-accent text-accent-foreground shadow-md scale-105"
-                    : "bg-primary text-primary-foreground hover:bg-primary/80"
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+          {staff ? <SchoolGalleryManager kind="photos"/> : <>
+          <GalleryCategorySelector value={selectedCategory} onChange={category=>{setSelectedCategory(category);setCurrentImage(0);setLightboxOpen(false);}}/>
+          {uploads.error&&<p role="alert" className="text-center mb-5">New uploads could not be loaded. <button onClick={()=>uploads.refetch()} className="underline text-primary">Retry</button></p>}
+          {filtered.length===0&&<p className="text-center text-muted-foreground py-10">No photos in this category yet.</p>}
 
           {/* Featured Image Card */}
           {featured && (
@@ -151,6 +144,7 @@ const Gallery = () => {
               </div>
             ))}
           </div>
+          </>}
         </div>
       </section>
 
