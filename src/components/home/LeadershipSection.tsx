@@ -29,16 +29,17 @@ const teamMembers = [
 const LeadershipSection = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [zoomed, setZoomed] = useState(false);
 
   useEffect(() => {
-    if (!isAutoPlaying) return;
+    if (!isAutoPlaying || zoomed) return;
 
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % teamMembers.length);
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [isAutoPlaying]);
+  }, [isAutoPlaying, zoomed]);
 
   const handlePrev = () => {
     setCurrentIndex((prev) => (prev - 1 + teamMembers.length) % teamMembers.length);
@@ -67,20 +68,26 @@ const LeadershipSection = () => {
             >
               {teamMembers.map((member, index) => (
                 <div key={member.name} className="w-full flex-shrink-0">
-                  <div className="grid md:grid-cols-2">
+                  <div
+                    className="grid md:grid-cols-2 cursor-zoom-in"
+                    onMouseEnter={() => setZoomed(true)}
+                    onMouseLeave={() => setZoomed(false)}
+                    onClick={() => setZoomed((z) => !z)}
+                    data-testid="leader-card"
+                  >
                     {/* Image */}
-                    <div className="relative h-64 md:h-96">
-                      <img src={member.image} alt={member.name} className="w-full h-full object-cover" />
+                    <div className={`relative transition-all duration-500 ${zoomed ? "h-[70vh] md:h-[80vh] bg-primary/95" : "h-64 md:h-96"}`}>
+                      <img src={member.image} alt={member.name} className={`w-full h-full transition-all duration-500 ${zoomed ? "object-contain" : "object-cover"}`} />
                     </div>
 
                     {/* Content */}
                     <div className="p-8 md:p-12 flex flex-col justify-center">
                       <div className="mb-6">
                         <p className="text-accent font-medium uppercase tracking-wider text-sm mb-2">{member.role}</p>
-                        <h3 className="text-2xl md:text-3xl font-serif font-bold text-primary">{member.name}</h3>
+                        <h3 className={`${zoomed ? "text-3xl md:text-4xl" : "text-2xl md:text-3xl"} transition-all duration-500 font-serif font-bold text-primary`}>{member.name}</h3>
                       </div>
 
-                      <blockquote className="text-muted-foreground text-lg leading-relaxed italic border-l-4 border-accent pl-4">
+                      <blockquote className={`text-muted-foreground leading-relaxed italic border-l-4 border-accent pl-4 transition-all duration-500 ${zoomed ? "text-xl md:text-2xl" : "text-lg"}`}>
                         "{member.message}"
                       </blockquote>
                     </div>
