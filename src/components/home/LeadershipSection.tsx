@@ -69,9 +69,8 @@ const LeadershipSection = () => {
                 <div key={member.name} className="w-full flex-shrink-0">
                   <div className="grid md:grid-cols-2">
                     {/* Image */}
-                    <div className="group relative h-64 md:h-96 bg-background">
-                      <img src={member.image} alt={member.name} className="w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-0 motion-reduce:transition-none" />
-                      <img src={member.image} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full object-contain opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none" />
+                    <div className="relative h-64 md:h-96">
+                      <img src={member.image} alt={member.name} className="w-full h-full object-cover" />
                     </div>
 
                     {/* Content */}
