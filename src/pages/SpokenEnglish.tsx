@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 // ── Voice profiles ─────────────────────────────────────────────────────────
 const VOICE_OPTIONS = [
-  { key: "laura",   label: "Miss Nova",  desc: "Clear & Friendly",        gender: "female", emoji: "👩‍🏫" },
+  { key: "laura",   label: "Miss Nethaji",  desc: "Clear & Friendly",        gender: "female", emoji: "👩‍🏫" },
   { key: "jessica", label: "Jessica", desc: "Warm & Encouraging",      gender: "female", emoji: "👩‍🎓" },
   { key: "alice",   label: "Alice",   desc: "Bright & Cheerful",       gender: "female", emoji: "🧑‍🏫" },
   { key: "matilda", label: "Matilda", desc: "Gentle & Kind",           gender: "female", emoji: "👩" },
@@ -633,12 +633,12 @@ export default function SpokenEnglish() {
     }
     setConvStarted(true);
     const starters: Record<string, string> = {
-      Greetings: "Hello! How are you today? I am Miss Nova, your English teacher! What is your name?",
+      Greetings: "Hello! How are you today? I am Miss Nethaji, your English teacher! What is your name?",
       Animals: "Hi there! Do you like animals? What is your favourite animal?",
       Conversation: "Hello! Let us talk in English. How was your day at school?",
       "Food & Fruits": "Hello! Do you like fruits? What is your favourite fruit?",
       Rhymes: "Hi! Let us say a rhyme together. Do you know Twinkle Twinkle Little Star?",
-      default: "Hello! I am Miss Nova! Let us practice speaking English together. How are you?",
+      default: "Hello! I am Miss Nethaji! Let us practice speaking English together. How are you?",
     };
     const aiText = starters[topic] || starters.default;
     setConvMessages([{ role: "ai", text: aiText }]);
@@ -709,7 +709,7 @@ export default function SpokenEnglish() {
             </button>
             <div className="flex-1 text-center">
               <p className="font-extrabold text-lg">🎤 Free Speaking</p>
-              <p className="text-xs text-blue-200">Speak freely • Miss Nova analyzes</p>
+              <p className="text-xs text-blue-200">Speak freely • Miss Nethaji analyzes</p>
             </div>
             <button onClick={() => setShowVoicePicker(true)} className="flex items-center gap-1 bg-white/20 rounded-full px-2 py-0.5 hover:bg-white/30 transition-all">
               <span className="text-xs">{currentVoice.emoji}</span>
@@ -767,7 +767,7 @@ export default function SpokenEnglish() {
           <div className="flex flex-col items-center gap-3" style={{ minHeight: 140 }}>
             <MicButton isRecording={isRecording} onClick={handleFreeMicToggle} disabled={isProcessing} size="large" />
             <p className="text-sm font-semibold text-gray-600">
-              {isProcessing ? "⏳ Miss Nova is analyzing your speech…" : isRecording ? "🔴 Speak freely… tap to stop" : "Tap mic and speak for 30+ seconds"}
+              {isProcessing ? "⏳ Miss Nethaji is analyzing your speech…" : isRecording ? "🔴 Speak freely… tap to stop" : "Tap mic and speak for 30+ seconds"}
             </p>
           </div>
 
@@ -869,7 +869,7 @@ export default function SpokenEnglish() {
 
     return (
       <div className="min-h-screen bg-gradient-to-br from-violet-100 via-sky-50 to-amber-50 flex flex-col overflow-x-hidden">
-        <OfflineBanner isOnline={isOnline} appName="Miss Nova English" offlineCapabilities="Practice mode works — voice recording needs internet" />
+        <OfflineBanner isOnline={isOnline} appName="Miss Nethaji English" offlineCapabilities="Practice mode works — voice recording needs internet" />
         {showVoicePicker && <VoicePickerModal selected={voiceKey} onSelect={setVoiceKey} onClose={() => setShowVoicePicker(false)} />}
 
         {/* ─── Hero Header ─── */}
@@ -881,7 +881,7 @@ export default function SpokenEnglish() {
           </div>
           <div className="relative z-10">
             <div className="text-5xl mb-2 drop-shadow-lg">👩‍🏫</div>
-            <h1 className="text-3xl font-black tracking-tight drop-shadow">Miss Nova</h1>
+            <h1 className="text-3xl font-black tracking-tight drop-shadow">Miss Nethaji</h1>
             <p className="text-purple-200 text-sm mt-1 font-medium">AI English Teacher • Nethaji Vidhyalayam</p>
             {/* Quick stats pills */}
             <div className="flex items-center justify-center gap-3 mt-3">
@@ -899,7 +899,7 @@ export default function SpokenEnglish() {
         </div>
 
         <div className="max-w-md mx-auto w-full pt-3">
-          <PWAInstallBanner appName="Miss Nova English" appEmoji="👩‍🏫" appColor="from-indigo-600 to-purple-600" description="Practice offline • Save to home screen" />
+          <PWAInstallBanner appName="Miss Nethaji English" appEmoji="👩‍🏫" appColor="from-indigo-600 to-purple-600" description="Practice offline • Save to home screen" />
         </div>
 
         <div className="flex-1 px-4 py-4 max-w-md mx-auto w-full space-y-4">
@@ -1027,7 +1027,7 @@ export default function SpokenEnglish() {
           <div className="space-y-2">
             {[
               { screen: "practice" as Screen, icon: <BookOpen className="h-5 w-5" />, label: "Practice Mode", desc: "Repeat sentences • Star rating", gradient: "from-green-500 to-emerald-600", lightText: "text-green-100" },
-              { screen: "conversation" as Screen, icon: <MessageCircle className="h-5 w-5" />, label: "Conversation", desc: "Chat with Miss Nova!", gradient: "from-purple-500 to-pink-500", lightText: "text-purple-100" },
+              { screen: "conversation" as Screen, icon: <MessageCircle className="h-5 w-5" />, label: "Conversation", desc: "Chat with Miss Nethaji!", gradient: "from-purple-500 to-pink-500", lightText: "text-purple-100" },
               { screen: "freespeaking" as Screen, icon: <Mic className="h-5 w-5" />, label: "Free Speaking", desc: "Speak freely • AI feedback", gradient: "from-blue-500 to-indigo-600", lightText: "text-blue-100" },
               { screen: "storylessons" as Screen, icon: <Sparkles className="h-5 w-5" />, label: "Story Lessons", desc: "Role-play • Dialogues", gradient: "from-pink-500 to-rose-600", lightText: "text-pink-100" },
               { screen: "bookreading" as Screen, icon: <BookOpen className="h-5 w-5" />, label: "📖 Book Reading", desc: "Samacheer & Oxford • Tamil", gradient: "from-amber-500 to-orange-600", lightText: "text-amber-100" },
@@ -1134,7 +1134,7 @@ export default function SpokenEnglish() {
           <div className="flex flex-col items-center gap-3" style={{ minHeight: 120 }}>
             <MicButton isRecording={isRecording} onClick={handleMicToggle} disabled={isProcessing || isPlaying} />
             <p className="text-sm font-semibold text-gray-600">
-              {isProcessing ? "⏳ Miss Nova is analysing…" : isRecording ? "🔴 Recording… tap to stop" : "Tap mic to speak"}
+              {isProcessing ? "⏳ Miss Nethaji is analysing…" : isRecording ? "🔴 Recording… tap to stop" : "Tap mic to speak"}
             </p>
           </div>
 
@@ -1225,7 +1225,7 @@ export default function SpokenEnglish() {
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div className="flex-1 text-center">
-              <p className="font-extrabold text-lg">💬 Talk with Miss Nova</p>
+              <p className="font-extrabold text-lg">💬 Talk with Miss Nethaji</p>
               <p className="text-xs text-white/80">Grade {grade} • {topic} • {currentVoice.emoji} {currentVoice.label}</p>
             </div>
             <button onClick={() => setShowVoicePicker(true)} className="p-1 rounded-full bg-white/20 touch-manipulation">
@@ -1240,7 +1240,7 @@ export default function SpokenEnglish() {
           {!convStarted && (
             <div className="text-center mt-8">
               <div className="text-6xl mb-4">👩‍🏫</div>
-              <p className="text-lg font-bold text-gray-700">Hi! I'm Miss Nova!</p>
+              <p className="text-lg font-bold text-gray-700">Hi! I'm Miss Nethaji!</p>
               <p className="text-gray-500 text-sm mb-2">Your AI English teacher</p>
               <p className="text-xs text-gray-400 mb-6">Topic: <strong>{topic}</strong> • Grade {grade}</p>
               <button
@@ -1299,7 +1299,7 @@ export default function SpokenEnglish() {
                   <div key={i} className="w-1 bg-purple-400 rounded-full animate-bounce" style={{ height: 12 + (i % 2) * 6, animationDelay: `${i * 0.1}s` }} />
                 ))}
               </div>
-              <p className="text-xs text-purple-600 font-bold">🔊 Miss Nova is speaking…</p>
+              <p className="text-xs text-purple-600 font-bold">🔊 Miss Nethaji is speaking…</p>
             </div>
           </div>
         )}

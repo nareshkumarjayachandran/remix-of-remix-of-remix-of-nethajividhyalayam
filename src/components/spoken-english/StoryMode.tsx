@@ -506,7 +506,7 @@ export default function StoryMode({ grade, tamilMode, voiceKey, onBack, onRecord
             {isRecording ? <MicOff className="h-10 w-10 text-white relative z-10" /> : <Mic className="h-10 w-10 text-white relative z-10" />}
           </button>
           <p className="text-sm font-semibold text-gray-600">
-            {isProcessing ? "⏳ Miss Nova is checking…" : isRecording ? "🔴 Speaking… tap to stop" : "Tap mic to respond"}
+            {isProcessing ? "⏳ Miss Nethaji is checking…" : isRecording ? "🔴 Speaking… tap to stop" : "Tap mic to respond"}
           </p>
         </div>
 
