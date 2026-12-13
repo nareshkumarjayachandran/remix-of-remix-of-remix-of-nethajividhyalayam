@@ -60,13 +60,9 @@ const LeadershipSection = () => {
         </div>
 
         {/* Carousel */}
-        <div
-          className={`relative mx-auto w-full max-w-4xl transition-all duration-500 lg:w-[calc(100%-5rem)] ${
-            zoomed ? "lg:max-w-6xl" : "lg:max-w-4xl"
-          }`}
-        >
+        <div className="relative mx-auto w-full max-w-4xl">
           <div
-            className={`overflow-hidden rounded-2xl bg-background transition-all duration-500 ${zoomed ? "scale-[1.03] lg:scale-100 -translate-y-3 shadow-2xl ring-4 ring-accent/60 relative z-10" : "shadow-xl"}`}
+            className={`overflow-hidden rounded-2xl bg-background transition-all duration-300 ${zoomed ? "-translate-y-3 shadow-2xl ring-4 ring-accent/60 relative z-10" : "shadow-xl"}`}
             onMouseEnter={() => setZoomed(true)}
             onMouseLeave={() => setZoomed(false)}
             data-testid="leader-frame"
