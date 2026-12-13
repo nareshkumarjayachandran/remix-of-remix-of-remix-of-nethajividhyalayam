@@ -1,3 +1,4 @@
+import { GuidanceButton } from "@/components/ui/guidance-button";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { User } from "@supabase/supabase-js";
@@ -377,10 +378,10 @@ const KindleLibraryAdmin = () => {
               )}
             </div>
 
-            <Button type="submit" disabled={uploading} className="shrink-0 gap-2">
+            <GuidanceButton type="submit" disabled={uploading} blockedReason={!title.trim() ? "Please enter a Title for your library item." : !selectedFile ? "Please choose a file before publishing to the library." : validateKindleUploadInput(title, selectedFile)} focusSelector={!title.trim() ? "#lib-title" : "#lib-file"} className="shrink-0 gap-2">
               {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               {uploading ? "Publishing…" : "Publish to Library"}
-            </Button>
+            </GuidanceButton>
           </div>
 
           {uploadStatus && <p className="text-xs font-medium text-primary">{uploadStatus}</p>}

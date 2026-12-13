@@ -1,3 +1,4 @@
+import { GuidanceButton } from "@/components/ui/guidance-button";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { ChevronLeft, ChevronRight, FolderOpen, ImagePlus, Loader2, Palette, Sparkles, Star, Trash2, X } from "lucide-react";
@@ -300,10 +301,10 @@ const PosterArtworkPanel = ({
           })}
         </div>
         {onSetDefault && <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button type="button" variant="outline" size="sm" disabled={savingDefault || !defaultReady || generating || artworkMode === defaultArtworkMode} onClick={onSetDefault}>
+          <GuidanceButton type="button" variant="outline" size="sm" disabled={savingDefault || !defaultReady || generating} blockedReason={artworkMode === defaultArtworkMode ? "This artwork option is already your default. Choose another option to change it." : null} onClick={onSetDefault}>
             {savingDefault ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Star className="mr-1.5 h-3.5 w-3.5" />}
             {savingDefault ? "Saving default..." : !defaultReady ? "Loading default..." : artworkMode === defaultArtworkMode ? "Current default" : "Set as My Default"}
-          </Button>
+          </GuidanceButton>
           <p className="text-[11px] text-muted-foreground">{signedIn ? "Saved for your account; used when opening or resetting Studio." : "Applies during this visit. Sign in below to remember it for future visits."}</p>
         </div>}
         {preferenceError && <p role="alert" className="text-xs text-destructive">Could not load your saved default. You can still choose artwork or save it again.</p>}

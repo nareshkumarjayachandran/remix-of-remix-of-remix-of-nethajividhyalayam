@@ -1,3 +1,4 @@
+import { GuidanceButton } from "@/components/ui/guidance-button";
 import { useState, useRef, useCallback, useEffect } from "react";
 import {
   ArrowLeft, Volume2, Play, ChevronRight, ChevronLeft, Globe,
@@ -646,22 +647,22 @@ export default function BookReading({ grade, voiceKey, onBack, currentVoiceEmoji
 
           {/* Navigation */}
           <div className="flex gap-2 pb-4">
-            <Button
+            <GuidanceButton
               size="sm" variant="outline"
               onClick={() => setCurrentLine(Math.max(0, currentLine - 1))}
-              disabled={currentLine === 0}
+              blockedReason={currentLine === 0 ? "You are already at the first reading line." : null}
               className="flex-1 gap-1 text-xs"
             >
               <ChevronLeft className="h-3 w-3" /> Previous
-            </Button>
-            <Button
+            </GuidanceButton>
+            <GuidanceButton
               size="sm" variant="outline"
               onClick={() => setCurrentLine(Math.min(chapterSentences.length - 1, currentLine + 1))}
-              disabled={currentLine >= chapterSentences.length - 1}
+              blockedReason={currentLine >= chapterSentences.length - 1 ? "You have reached the last reading line in this chapter." : null}
               className="flex-1 gap-1 text-xs"
             >
               Next <ChevronRight className="h-3 w-3" />
-            </Button>
+            </GuidanceButton>
           </div>
 
           {/* Progress dots */}

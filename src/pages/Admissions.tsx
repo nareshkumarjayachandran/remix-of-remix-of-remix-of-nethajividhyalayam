@@ -1,3 +1,4 @@
+import { GuidanceButton } from "@/components/ui/guidance-button";
 import DuotoneIcon, { toneAt } from "@/components/common/DuotoneIcon";
 import { useState, useEffect } from "react";
 import { useLocation, Link } from "react-router-dom";
@@ -467,7 +468,7 @@ const Admissions = () => {
                     <Label className="font-semibold">Child's Name *</Label>
                     <div className="relative">
                       <Input
-                        placeholder="Enter child's name (initials optional)"
+                        id="fee-child-name" aria-label="Child’s Name" placeholder="Enter child's name (initials optional)"
                         value={feeForm.childName}
                         onChange={(e) => { setFeeForm({ ...feeForm, childName: e.target.value }); setShowSuggestions(true); }}
                         onFocus={() => studentSuggestions.length > 0 && setShowSuggestions(true)}
@@ -496,24 +497,24 @@ const Admissions = () => {
                     <div className="space-y-2">
                       <Label className="font-semibold">Standard *</Label>
                       <Select value={feeForm.standard} onValueChange={(v) => setFeeForm({ ...feeForm, standard: v })}>
-                        <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                        <SelectTrigger id="fee-standard" aria-label="Student Standard"><SelectValue placeholder="Select" /></SelectTrigger>
                         <SelectContent>{standards.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
                       <Label className="font-semibold">Section *</Label>
                       <Select value={feeForm.section} onValueChange={(v) => setFeeForm({ ...feeForm, section: v })}>
-                        <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                        <SelectTrigger id="fee-section" aria-label="Student Section"><SelectValue placeholder="Select" /></SelectTrigger>
                         <SelectContent>{sections.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                   </div>
 
                   {/* Verify Button */}
-                  {feeForm.childName.trim() && feeForm.standard && feeForm.section && studentVerified !== true && (
-                    <Button onClick={verifyStudent} disabled={verifying} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-4">
+                  {studentVerified !== true && (
+                    <GuidanceButton onClick={verifyStudent} disabled={verifying} blockedReason={!feeForm.childName.trim() ? "Please enter your child’s name before verification." : !feeForm.standard ? "Please select the student’s Standard." : !feeForm.section ? "Please select the student’s Section." : null} focusSelector={!feeForm.childName.trim() ? "#fee-child-name" : !feeForm.standard ? "#fee-standard" : "#fee-section"} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-4">
                       {verifying ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Verifying Student...</> : "Verify Student & Show QR Code"}
-                    </Button>
+                    </GuidanceButton>
                   )}
 
                   {/* Warning if not found */}
@@ -545,7 +546,7 @@ const Admissions = () => {
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                           <Label className="font-semibold">Transaction / Reference ID *</Label>
-                          <Input placeholder="GPay/Paytm Ref ID" value={feeForm.referenceId} onChange={(e) => setFeeForm({ ...feeForm, referenceId: e.target.value })} />
+                          <Input id="fee-reference" aria-label="Transaction / Reference ID" placeholder="GPay/Paytm Ref ID" value={feeForm.referenceId} onChange={(e) => setFeeForm({ ...feeForm, referenceId: e.target.value })} />
                         </div>
                         <div className="space-y-2">
                           <Label className="font-semibold">Amount Paid</Label>
@@ -565,9 +566,9 @@ const Admissions = () => {
                           </SelectContent>
                         </Select>
                       </div>
-                      <Button onClick={handleFeeReceiptSubmit} disabled={feeLoading} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground font-semibold py-4">
+                      <GuidanceButton onClick={handleFeeReceiptSubmit} disabled={feeLoading} blockedReason={!feeForm.referenceId.trim() ? "Please enter the transaction / reference ID after making your payment." : null} focusSelector="#fee-reference" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground font-semibold py-4">
                         {feeLoading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Generating...</> : "Generate Receipt & Send to School"}
-                      </Button>
+                      </GuidanceButton>
                     </div>
                   )}
                 </div>
@@ -617,7 +618,7 @@ const Admissions = () => {
                     <div className="space-y-2">
                       <Label className="font-semibold">Gender *</Label>
                       <Select value={applyForm.gender} onValueChange={(v) => setApplyForm({ ...applyForm, gender: v })}>
-                        <SelectTrigger><SelectValue placeholder="Select Gender" /></SelectTrigger>
+                        <SelectTrigger id="admission-gender" aria-label="Gender"><SelectValue placeholder="Select Gender" /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Male">Male</SelectItem>
                           <SelectItem value="Female">Female</SelectItem>
@@ -627,7 +628,7 @@ const Admissions = () => {
                     </div>
                     <div className="space-y-2">
                       <Label className="font-semibold">Aadhaar Number *</Label>
-                      <Input required value={applyForm.aadhaar_number} onChange={(e) => setApplyForm({ ...applyForm, aadhaar_number: e.target.value.replace(/\D/g, "").slice(0, 12) })} placeholder="12-digit Aadhaar" maxLength={12} />
+                      <Input required pattern="[0-9]{12}" title="Aadhaar number must be exactly 12 digits" value={applyForm.aadhaar_number} onChange={(e) => setApplyForm({ ...applyForm, aadhaar_number: e.target.value.replace(/\D/g, "").slice(0, 12) })} placeholder="12-digit Aadhaar" maxLength={12} />
                     </div>
                     <div className="space-y-2">
                       <Label className="font-semibold">Blood Group</Label>
@@ -639,7 +640,7 @@ const Admissions = () => {
                     <div className="space-y-2">
                       <Label className="font-semibold">Standard Applying For *</Label>
                       <Select value={applyForm.standard_applying} onValueChange={(v) => setApplyForm({ ...applyForm, standard_applying: v })}>
-                        <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                        <SelectTrigger id="admission-standard" aria-label="Standard Applying For"><SelectValue placeholder="Select" /></SelectTrigger>
                         <SelectContent>{standards.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
@@ -653,7 +654,7 @@ const Admissions = () => {
                     </div>
                     <div className="space-y-2">
                       <Label className="font-semibold">Phone Number *</Label>
-                      <Input required value={applyForm.parent_phone} onChange={(e) => setApplyForm({ ...applyForm, parent_phone: e.target.value.replace(/\D/g, "").slice(0, 10) })} placeholder="10-digit mobile" maxLength={10} />
+                      <Input required pattern="[0-9]{10}" title="Phone number must be exactly 10 digits" value={applyForm.parent_phone} onChange={(e) => setApplyForm({ ...applyForm, parent_phone: e.target.value.replace(/\D/g, "").slice(0, 10) })} placeholder="10-digit mobile" maxLength={10} />
                     </div>
                     <div className="space-y-2">
                       <Label className="font-semibold">Email</Label>
@@ -682,9 +683,9 @@ const Admissions = () => {
                     <Label className="font-semibold">Previous School</Label>
                     <Input value={applyForm.previous_school} onChange={(e) => setApplyForm({ ...applyForm, previous_school: e.target.value })} placeholder="Previous school name (if any)" />
                   </div>
-                  <Button type="submit" disabled={submitting} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground font-semibold text-lg py-6">
+                  <GuidanceButton type="submit" disabled={submitting} blockedReason={!applyForm.gender ? "Please select Gender for the student." : !applyForm.standard_applying ? "Please select Standard Applying For." : null} focusSelector={!applyForm.gender ? "#admission-gender" : "#admission-standard"} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground font-semibold text-lg py-6">
                     {submitting ? "Submitting..." : "Submit Application"}
-                  </Button>
+                  </GuidanceButton>
                 </form>
               )}
             </div>

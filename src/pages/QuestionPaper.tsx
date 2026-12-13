@@ -1,3 +1,4 @@
+import { GuidanceButton } from "@/components/ui/guidance-button";
 import React, { useState, useCallback, useEffect } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -1179,7 +1180,7 @@ export default function QuestionPaper() {
             {form.questionPattern === "custom" && (
             <div className="md:col-span-2">
               <Label className="text-sm font-bold text-gray-700 mb-2 block">✅ Question Types <span className="text-gray-400 font-normal">(select what to include)</span></Label>
-              <div className="flex flex-wrap gap-2">
+              <div id="paper-question-types" className="flex flex-wrap gap-2">
                 {QUESTION_TYPES.map((qt) => (
                   <button key={qt.id} onClick={() => toggleQuestionType(qt.id)}
                     className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border-2 text-sm font-semibold transition-all ${
@@ -1335,14 +1336,14 @@ export default function QuestionPaper() {
           </div>
 
           {/* Generate Button */}
-          <Button onClick={generate} disabled={loading || !isOnline}
+          <GuidanceButton onClick={generate} disabled={loading} blockedReason={!isOnline ? "You are offline. Connect to the internet to generate a question paper; saved papers remain available below." : form.questionTypes.length === 0 ? "Select at least one Question Type before generating your paper." : null} focusSelector={isOnline && !form.questionTypes.length ? "#paper-question-types button" : undefined}
             className={`w-full mt-6 h-14 text-lg font-bold bg-gradient-to-r ${headerGradient} hover:opacity-90 text-white rounded-xl shadow-md`}>
             {loading ? (
               <><Loader2 className="h-5 w-5 animate-spin mr-2" />Generating {form.examType} paper…</>
             ) : (
               <><Sparkles className="h-5 w-5 mr-2" />Generate {form.examType} Question Paper</>
             )}
-          </Button>
+          </GuidanceButton>
         </div>
 
         {/* Loading */}

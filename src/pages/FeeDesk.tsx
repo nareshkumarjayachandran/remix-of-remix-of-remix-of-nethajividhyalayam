@@ -1,3 +1,4 @@
+import { showActionGuidance } from "@/lib/actionGuidance";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import OfflineBanner from "@/components/ui/OfflineBanner";
@@ -456,7 +457,7 @@ const FeeDesk = () => {
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStudent.admission_number || !newStudent.student_name || !newStudent.standard) {
-      toast({ title: "Missing Fields", description: "Fill required fields.", variant: "destructive" });
+      showActionGuidance("Please enter the Admission No, Student Name and Standard.", !newStudent.admission_number ? "#desk-new-admission" : !newStudent.student_name ? "#desk-new-name" : "#desk-new-standard");
       return;
     }
     const studentData = { ...newStudent, date_of_birth: newStudent.date_of_birth || null, gender: newStudent.gender || null, status: "active" };
@@ -636,7 +637,7 @@ const FeeDesk = () => {
 
   const handleSaveEditPayment = async () => {
     if (!editingPaymentId || !editPaymentForm.amount || !editPaymentForm.term) {
-      toast({ title: "Missing Fields", description: "Amount and Term are required.", variant: "destructive" });
+      showActionGuidance("Please enter the payment Amount and select a Term.", !editPaymentForm.amount ? "#desk-edit-amount" : "#desk-edit-term");
       return;
     }
     setEditPaymentLoading(true);
@@ -816,7 +817,7 @@ const FeeDesk = () => {
   const handleSaveEditStudent = async () => {
     if (!editingStudentId) return;
     if (!editForm.admission_number || !editForm.student_name || !editForm.standard) {
-      toast({ title: "Missing Fields", description: "Adm. No, Name and Standard are required.", variant: "destructive" });
+      showActionGuidance("Please enter the Admission No, Student Name and Standard.", !editForm.admission_number ? "#desk-edit-admission" : !editForm.student_name ? "#desk-edit-name" : "#desk-edit-standard");
       return;
     }
     setEditLoading(true);
@@ -863,7 +864,7 @@ const FeeDesk = () => {
   const handlePayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudent || !paymentForm.amount || !paymentForm.term) {
-      toast({ title: "Missing Fields", description: "Select student, enter amount and term.", variant: "destructive" });
+      showActionGuidance("Please select a Student, enter an Amount and select a Term.", !selectedStudent ? "#desk-payment-student" : !paymentForm.amount ? "#desk-payment-amount" : "#desk-payment-term");
       return;
     }
     setPaymentLoading(true);
@@ -1218,11 +1219,11 @@ const FeeDesk = () => {
                 <form onSubmit={handleAddStudent} className="bg-secondary p-6 rounded-xl mb-6 space-y-4">
                   <h3 className="font-semibold text-lg">Add New Student</h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="space-y-1"><Label>Admission No *</Label><Input value={newStudent.admission_number} onChange={(e) => setNewStudent({ ...newStudent, admission_number: e.target.value })} /></div>
-                    <div className="space-y-1"><Label>Student Name *</Label><Input value={newStudent.student_name} onChange={(e) => setNewStudent({ ...newStudent, student_name: e.target.value })} /></div>
+                    <div className="space-y-1"><Label>Admission No *</Label><Input id="desk-new-admission" value={newStudent.admission_number} onChange={(e) => setNewStudent({ ...newStudent, admission_number: e.target.value })} /></div>
+                    <div className="space-y-1"><Label>Student Name *</Label><Input id="desk-new-name" value={newStudent.student_name} onChange={(e) => setNewStudent({ ...newStudent, student_name: e.target.value })} /></div>
                     <div className="space-y-1"><Label>Standard *</Label>
                       <Select value={newStudent.standard} onValueChange={(v) => setNewStudent({ ...newStudent, standard: v })}>
-                        <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                        <SelectTrigger id="desk-new-standard"><SelectValue placeholder="Select" /></SelectTrigger>
                         <SelectContent>{standards.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
@@ -1297,11 +1298,11 @@ const FeeDesk = () => {
                         )}
                         {editingStudentId === s.id ? (
                           <>
-                            <td className="p-2"><Input className="h-8 text-xs w-20" value={editForm.admission_number} onChange={(e) => setEditForm({ ...editForm, admission_number: e.target.value })} /></td>
-                            <td className="p-2"><Input className="h-8 text-xs w-28" value={editForm.student_name} onChange={(e) => setEditForm({ ...editForm, student_name: e.target.value })} /></td>
+                            <td className="p-2"><Input id="desk-edit-admission" className="h-8 text-xs w-20" value={editForm.admission_number} onChange={(e) => setEditForm({ ...editForm, admission_number: e.target.value })} /></td>
+                            <td className="p-2"><Input id="desk-edit-name" className="h-8 text-xs w-28" value={editForm.student_name} onChange={(e) => setEditForm({ ...editForm, student_name: e.target.value })} /></td>
                             <td className="p-2">
                               <Select value={editForm.standard} onValueChange={(v) => setEditForm({ ...editForm, standard: v })}>
-                                <SelectTrigger className="h-8 text-xs w-20"><SelectValue /></SelectTrigger>
+                                <SelectTrigger id="desk-edit-standard" className="h-8 text-xs w-20"><SelectValue /></SelectTrigger>
                                 <SelectContent>{standards.map((st) => <SelectItem key={st} value={st}>{st}</SelectItem>)}</SelectContent>
                               </Select>
                             </td>
@@ -1371,7 +1372,7 @@ const FeeDesk = () => {
               <div className="space-y-2 mb-6">
                 <Label className="font-semibold">Select Student</Label>
                 <Select value={selectedStudent?.id || ""} onValueChange={(v) => setSelectedStudent(students.find((s) => s.id === v) || null)}>
-                  <SelectTrigger><SelectValue placeholder="Choose a student" /></SelectTrigger>
+                  <SelectTrigger id="desk-payment-student"><SelectValue placeholder="Choose a student" /></SelectTrigger>
                   <SelectContent>
                     {students.map((s) => (
                       <SelectItem key={s.id} value={s.id}>{s.admission_number} — {s.student_name} ({s.standard} {s.section})</SelectItem>
@@ -1392,7 +1393,7 @@ const FeeDesk = () => {
                   <div className="space-y-2">
                     <Label className="font-semibold">Term *</Label>
                     <Select value={paymentForm.term} onValueChange={(v) => setPaymentForm({ ...paymentForm, term: v })}>
-                      <SelectTrigger><SelectValue placeholder="Select Term" /></SelectTrigger>
+                      <SelectTrigger id="desk-payment-term"><SelectValue placeholder="Select Term" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Term 1">Term 1</SelectItem>
                         <SelectItem value="Term 2">Term 2</SelectItem>
@@ -1403,7 +1404,7 @@ const FeeDesk = () => {
                   </div>
                   <div className="space-y-2">
                     <Label className="font-semibold">Amount (₹) *</Label>
-                    <Input type="number" placeholder="5000" value={paymentForm.amount} onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })} />
+                    <Input id="desk-payment-amount" type="number" placeholder="5000" value={paymentForm.amount} onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })} />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -1507,7 +1508,7 @@ const FeeDesk = () => {
                                 <td className="p-3">{p.students?.standard} {p.students?.section}</td>
                                 <td className="p-2">
                                   <Select value={editPaymentForm.term} onValueChange={(v) => setEditPaymentForm({ ...editPaymentForm, term: v })}>
-                                    <SelectTrigger className="h-8 text-xs w-24"><SelectValue /></SelectTrigger>
+                                    <SelectTrigger id="desk-edit-term" className="h-8 text-xs w-24"><SelectValue /></SelectTrigger>
                                     <SelectContent>
                                       <SelectItem value="Term 1">Term 1</SelectItem>
                                       <SelectItem value="Term 2">Term 2</SelectItem>
@@ -1516,7 +1517,7 @@ const FeeDesk = () => {
                                     </SelectContent>
                                   </Select>
                                 </td>
-                                <td className="p-2"><Input type="number" className="h-8 text-xs w-24" value={editPaymentForm.amount} onChange={(e) => setEditPaymentForm({ ...editPaymentForm, amount: e.target.value })} /></td>
+                                <td className="p-2"><Input id="desk-edit-amount" type="number" className="h-8 text-xs w-24" value={editPaymentForm.amount} onChange={(e) => setEditPaymentForm({ ...editPaymentForm, amount: e.target.value })} /></td>
                                 <td className="p-2">
                                   <Select value={editPaymentForm.payment_method} onValueChange={(v) => setEditPaymentForm({ ...editPaymentForm, payment_method: v })}>
                                     <SelectTrigger className="h-8 text-xs w-24"><SelectValue /></SelectTrigger>

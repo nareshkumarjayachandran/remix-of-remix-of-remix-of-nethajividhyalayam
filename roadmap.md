@@ -176,3 +176,7 @@
 # Clickable Studio prerequisite guidance
 - [x] Replace silent prerequisite locks with messages and relevant-field focus in reel creation, trimming, audio preview, publishing and daily controls.
 - [x] Verify click messages, field focus, corrected recording start and cancellation in desktop/phone Studio; 41 focused tests pass, including daily controls and duplicate-delivery guards. No publication sent.
+
+# Website-wide action guidance
+- [x] Audit prerequisite actions and add shared form feedback and field focus without changing protected operations.
+- [x] Verify public forms, learning tools, reader boundaries, and Studio compatibility on desktop and phone; 30 focused tests pass. Browser checks cover Contact, Career, admissions, worksheet/question-paper requirements, staff sign-in requirements, Kindle boundary, Studio undo, chat and phone guidance. No records, emails, payments or publications sent; signed-in FeeDesk editing and real library uploads were not exercised.

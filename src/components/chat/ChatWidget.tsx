@@ -1,3 +1,4 @@
+import { showActionGuidance } from "@/lib/actionGuidance";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { MessageCircle, X, Send, Mic, MicOff, ChevronDown, Volume2, VolumeX, Trash2, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -624,6 +625,10 @@ const ChatWidget = () => {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                if (!input.trim()) {
+                  showActionGuidance("Please type a message or use the microphone before sending.", "#school-chat-message");
+                  return;
+                }
                 send(input);
               }}
               className="flex gap-2"
@@ -646,6 +651,7 @@ const ChatWidget = () => {
                 {isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
               </button>
               <input
+                id="school-chat-message" aria-label="Chat message"
                 value={input}
                 onChange={(e) => {
                   setInput(e.target.value);
@@ -657,7 +663,7 @@ const ChatWidget = () => {
               />
               <button
                 type="submit"
-                disabled={isLoading || !input.trim() || isRecording}
+                disabled={isLoading || isRecording}
                 className="shrink-0 w-9 h-9 bg-accent text-accent-foreground rounded-full flex items-center justify-center hover:bg-accent/90 disabled:opacity-50"
                 aria-label="Send message"
               >

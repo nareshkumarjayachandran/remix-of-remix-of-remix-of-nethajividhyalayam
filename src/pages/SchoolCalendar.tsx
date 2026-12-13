@@ -1,3 +1,4 @@
+import { GuidanceButton } from "@/components/ui/guidance-button";
 import DuotoneIcon from "@/components/common/DuotoneIcon";
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -291,8 +292,8 @@ const SchoolCalendar = () => {
               <div className="flex items-center justify-between gap-3 mb-5">
                 <h2 className="font-serif text-2xl font-bold text-foreground">{monthLabel}</h2>
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" size="icon" aria-label="Previous month" disabled={viewMonth.year === 1900 && viewMonth.month === 1} onClick={() => shiftMonth(-1)}><ChevronLeft /></Button>
-                  <Button variant="outline" size="icon" aria-label="Next month" disabled={viewMonth.year === 2200 && viewMonth.month === 12} onClick={() => shiftMonth(1)}><ChevronRight /></Button>
+                  <GuidanceButton variant="outline" size="icon" aria-label="Previous month" blockedReason={viewMonth.year === 1900 && viewMonth.month === 1 ? "January 1900 is the earliest supported month." : null} onClick={() => shiftMonth(-1)}><ChevronLeft /></GuidanceButton>
+                  <GuidanceButton variant="outline" size="icon" aria-label="Next month" blockedReason={viewMonth.year === 2200 && viewMonth.month === 12 ? "December 2200 is the latest supported month." : null} onClick={() => shiftMonth(1)}><ChevronRight /></GuidanceButton>
                 </div>
               </div>
               <div className="grid grid-cols-7 border-t border-l border-border" role="grid" aria-label={monthLabel}>

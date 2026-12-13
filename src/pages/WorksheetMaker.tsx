@@ -1,3 +1,5 @@
+import { showActionGuidance } from "@/lib/actionGuidance";
+import { GuidanceButton } from "@/components/ui/guidance-button";
 import React, { useState, useEffect } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Link } from "react-router-dom";
@@ -792,7 +794,7 @@ export default function WorksheetMaker() {
 
   const generate = async () => {
     if (!formData.topic.trim()) {
-      toast({ title: "Please enter a topic", description: "e.g. Addition, Animals, எழுத்துக்கள்", variant: "destructive" });
+      showActionGuidance("Please enter a Topic / Chapter before generating your worksheet.", "#worksheet-topic");
       return;
     }
     if (!isOnline) {
@@ -2017,6 +2019,7 @@ export default function WorksheetMaker() {
                 Topic / Chapter — <span className="tamil-font text-sky-600">தலைப்பு / பாடம்</span>
               </Label>
               <Input
+                id="worksheet-topic" aria-label="Topic / Chapter"
                 placeholder={isTamil ? "உதாரணம்: எழுத்துக்கள், தாவரங்கள், கூட்டல்..." : "e.g. Addition, Parts of plant, எழுத்துக்கள்..."}
                 value={formData.topic}
                 onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
@@ -2232,7 +2235,7 @@ export default function WorksheetMaker() {
           )}
 
           {/* Generate Button */}
-          <Button onClick={generate} disabled={loading || !isOnline}
+          <GuidanceButton onClick={generate} disabled={loading} blockedReason={!formData.topic.trim() ? "Please enter a Topic / Chapter before generating your worksheet." : !isOnline ? "You are offline. Connect to the internet to generate a worksheet; saved worksheets remain available below." : null} focusSelector={!formData.topic.trim() ? "#worksheet-topic" : undefined}
             className="w-full mt-2 h-14 text-lg font-bold bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-600 hover:to-emerald-600 text-white rounded-xl shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50">
             {loading ? (
               <><Loader2 className="h-5 w-5 animate-spin mr-2" />AI generating worksheet…</>
@@ -2241,7 +2244,7 @@ export default function WorksheetMaker() {
             ) : (
               <><Sparkles className="h-5 w-5 mr-2" />Generate Worksheet · தாள் உருவாக்கு</>
             )}
-          </Button>
+          </GuidanceButton>
 
           {/* Saved list toggle */}
           {savedList.length > 0 && (

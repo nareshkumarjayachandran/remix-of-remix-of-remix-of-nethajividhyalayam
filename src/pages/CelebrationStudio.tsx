@@ -1,3 +1,4 @@
+import { GuidanceButton } from "@/components/ui/guidance-button";
 import { EDITORIAL_STYLES, resolveEditorialStyle, editorialPhotoPrompt } from "@/lib/editorialStyles";
 import { parseBadgeDate, DATE_BADGE_COLORS } from "../../supabase/functions/_shared/dateBadge";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -953,28 +954,28 @@ const CelebrationStudio = () => {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-serif text-xl font-bold text-primary">3. Live Branded Banner</h2>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Button
+                    <GuidanceButton
                       type="button"
                       variant="outline"
                       size="sm"
                       onClick={handleUndo}
-                      disabled={draftState.past.length === 0}
+                      blockedReason={draftState.past.length === 0 ? "No changes to undo yet. Edit your banner first." : null}
                       title="Undo (Ctrl+Z)"
                       aria-label="Undo change"
                     >
                       <Undo2 className="w-4 h-4" />
-                    </Button>
-                    <Button
+                    </GuidanceButton>
+                    <GuidanceButton
                       type="button"
                       variant="outline"
                       size="sm"
                       onClick={handleRedo}
-                      disabled={draftState.future.length === 0}
+                      blockedReason={draftState.future.length === 0 ? "No changes to redo. Undo a change first." : null}
                       title="Redo (Ctrl+Y)"
                       aria-label="Redo change"
                     >
                       <Redo2 className="w-4 h-4" />
-                    </Button>
+                    </GuidanceButton>
                     <Button
                       type="button"
                       variant="outline"

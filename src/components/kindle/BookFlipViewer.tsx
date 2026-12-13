@@ -1,3 +1,4 @@
+import { GuidanceButton } from "@/components/ui/guidance-button";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -362,16 +363,16 @@ const BookFlipViewer = ({
 
       {/* Bottom Page Flip Navigation Bar */}
       <div className="rounded-xl border border-border bg-card px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
-        <Button
+        <GuidanceButton
           type="button"
           variant="outline"
           size="sm"
-          disabled={!canPrev}
+          blockedReason={!canPrev ? "You are already at the first page." : null}
           onClick={() => flipTo(leftIdx - step, "prev")}
           className="gap-1"
         >
           <ChevronLeft className="h-4 w-4" /> Flip Back
-        </Button>
+        </GuidanceButton>
 
         <div className="flex items-center gap-2">
           <select
@@ -394,16 +395,16 @@ const BookFlipViewer = ({
           </span>
         </div>
 
-        <Button
+        <GuidanceButton
           type="button"
           variant="outline"
           size="sm"
-          disabled={!canNext}
+          blockedReason={!canNext ? "You have reached the last page." : null}
           onClick={() => flipTo(leftIdx + step, "next")}
           className="gap-1"
         >
           Flip Next <ChevronRight className="h-4 w-4" />
-        </Button>
+        </GuidanceButton>
       </div>
     </div>
   );

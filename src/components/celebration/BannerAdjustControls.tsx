@@ -1,3 +1,4 @@
+import { GuidanceButton } from "@/components/ui/guidance-button";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Copy, Crop, Eye, Minus, Move, Palette, Plus, Redo2, RotateCcw, SlidersHorizontal, Trash2, Type, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -315,34 +316,34 @@ export const BannerStyleControls = ({
 
         <div className="flex items-center gap-1">
           {onUndo && (
-            <Button
+            <GuidanceButton
               type="button"
               variant="ghost"
               size="sm"
               onClick={onUndo}
-              disabled={!canUndo}
+              blockedReason={!canUndo ? "No changes to undo yet. Edit your banner first." : null}
               title="Undo (Ctrl+Z)"
               aria-label="Undo"
               className="h-7 px-2 text-xs"
             >
               <Undo2 className="w-3.5 h-3.5 mr-1" />
               Undo
-            </Button>
+            </GuidanceButton>
           )}
           {onRedo && (
-            <Button
+            <GuidanceButton
               type="button"
               variant="ghost"
               size="sm"
               onClick={onRedo}
-              disabled={!canRedo}
+              blockedReason={!canRedo ? "No changes to redo. Undo a change first." : null}
               title="Redo (Ctrl+Y)"
               aria-label="Redo"
               className="h-7 px-2 text-xs"
             >
               <Redo2 className="w-3.5 h-3.5 mr-1" />
               Redo
-            </Button>
+            </GuidanceButton>
           )}
           <Button
             type="button"
