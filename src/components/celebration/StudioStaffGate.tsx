@@ -18,7 +18,7 @@ export default function StudioStaffGate({ checking, signedIn, error }: { checkin
     <h2 className="font-serif text-xl font-bold text-primary flex items-center gap-2"><Lock className="w-5 h-5 text-accent" /> Staff Sign In</h2>
     {signedIn ? <div className="space-y-3"><p className="text-sm text-muted-foreground">{error ? "Could not confirm staff access. Please try again." : "This account does not have staff access to Celebration Studio."}</p><Button variant="outline" onClick={() => void supabase.auth.signOut()}>Sign Out</Button></div> :
     <form onSubmit={signIn} className="space-y-3">
-      <p className="text-sm text-muted-foreground">Celebration Studio is for school staff only. Sign in to open Photo Poster and Event Video Reel.</p>
+      <p className="text-sm text-muted-foreground">Celebration Studio is for school staff only. Sign in to open the Studio.</p>
       <div className="space-y-1.5"><Label htmlFor="studio-gate-email">Staff Email</Label><Input id="studio-gate-email" type="email" required value={email} onChange={e => setEmail(e.target.value)} /></div>
       <div className="space-y-1.5"><Label htmlFor="studio-gate-password">Password</Label><Input id="studio-gate-password" type="password" required value={password} onChange={e => setPassword(e.target.value)} /></div>
       {message && <p role="alert" className="text-sm text-destructive">{message}</p>}

@@ -6,4 +6,4 @@
 - Share audio settings in `EventVideoPanel` and mix through `src/lib/reelAudio.ts` for both photo-only and combined exports; abort/close audio on cancellation and invalidate finished output when settings change, so published MP4s match the chosen mix.
 - Keep online instrumental assets and source/licence metadata in `reelMusicLibrary.ts`; fetch through the recorder's cancellation signal, so curated tracks remain traceable and never silently become synthetic loops.
 - Use `GuidanceButton` for unmet Studio prerequisites, giving inline click feedback and focusing the relevant field; retain native disabled locks during work and preserve staff access and duplicate-delivery guards.
-- Gate all Studio tab content with `StudioStaffGate`; only the tab bar is public.
+- Gate the whole Studio (tabs included) with `StudioStaffGate`; visitors see only the page header and sign-in.

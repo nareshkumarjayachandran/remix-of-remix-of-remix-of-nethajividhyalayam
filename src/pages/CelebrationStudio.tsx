@@ -466,6 +466,7 @@ const CelebrationStudio = () => {
 
       <section className="py-10 bg-background">
         <div className="container-custom space-y-8">
+          {!studioAccess.isStaff ? <StudioStaffGate checking={studioAccess.checking} signedIn={!!studioAccess.user} error={studioAccess.error} /> : <>
           <Tabs value={mediaTab} onValueChange={setMediaTab}>
             <TabsList className="mb-6 h-auto gap-2 rounded-2xl border border-border/60 bg-card p-1.5 shadow-md">
               <TabsTrigger
@@ -483,7 +484,6 @@ const CelebrationStudio = () => {
                 Event Video Reel
               </TabsTrigger>
             </TabsList>
-            {!studioAccess.isStaff ? <StudioStaffGate checking={studioAccess.checking} signedIn={!!studioAccess.user} error={studioAccess.error} /> : <>
             <TabsContent value="video" forceMount className="data-[state=inactive]:hidden">
               <EventVideoPanel active={mediaTab === 'video'} studioPhoto={draft.backgroundImageUrl} />
             </TabsContent>
@@ -1095,8 +1095,8 @@ const CelebrationStudio = () => {
           {/* Step 4: Staff Publishing to Website */}
           <StaffPublishPanel draft={draft} />
             </TabsContent>
-            </>}
           </Tabs>
+          </>}
         </div>
       </section>
     </>
