@@ -1,9 +1,16 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchSchoolGallery } from "@/lib/schoolGallery";
 import { Play, Pause, ChevronLeft, ChevronRight, X, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { schoolVideos, type SchoolVideo } from "@/data/schoolVideos";
+import { schoolVideos as existingVideos, type SchoolVideo } from "@/data/schoolVideos";
 
 const VideoGallery = () => {
+  const uploads = useQuery({queryKey: ['school-gallery', 'videos'], queryFn: () => fetchSchoolGallery('videos'), refetchInterval: 240000});
+  const schoolVideos = useMemo(() => [
+    ...(uploads.data ?? []).map(item => ({title: item.title, url: item.url, category: item.category, thumbnail: item.thumbnail})),
+    ...existingVideos,
+  ], [uploads.data]);
   const [currentVideo, setCurrentVideo] = useState(0);
   const [isAutoPlay, setIsAutoPlay] = useState(true);
   const [activeCategory, setActiveCategory] = useState("All");
@@ -12,11 +19,11 @@ const VideoGallery = () => {
   const categories = useMemo(() => {
     const cats = new Set(schoolVideos.map((v) => v.category || "Other"));
     return ["All", ...Array.from(cats)];
-  }, []);
+  }, [schoolVideos]);
 
   const filteredVideos = useMemo(
     () => activeCategory === "All" ? schoolVideos : schoolVideos.filter((v) => v.category === activeCategory),
-    [activeCategory]
+    [activeCategory, schoolVideos]
   );
 
   const nextVideo = useCallback(
@@ -81,6 +88,9 @@ const VideoGallery = () => {
             </Button>
           ))}
         </div>
+
+        {uploads.isPending && <p role="status" className="text-center mb-5 text-muted-foreground">Loading uploaded videos…</p>}
+        {uploads.isError && <p role="alert" className="text-center mb-5">Uploaded videos could not be loaded. <button className="underline text-primary" onClick={() => void uploads.refetch()}>Retry videos</button></p>}
 
         {/* Video Grid */}
         <div className="container-custom pb-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

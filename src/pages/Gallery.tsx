@@ -1,13 +1,21 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { fetchSchoolGallery } from "@/lib/schoolGallery";
 import { X, ChevronLeft, ChevronRight, ZoomIn, Info } from "lucide-react";
-import { galleryImages, galleryCategories } from "@/data/galleryData";
+import { galleryImages as existingImages, galleryCategories } from "@/data/galleryData";
 
 const Gallery = () => {
+  const uploads = useQuery({queryKey: ['school-gallery', 'photos'], queryFn: () => fetchSchoolGallery('photos'), refetchInterval: 240000});
+  const galleryImages = [
+    ...(uploads.data ?? []).map(item => ({id: item.id, src: item.url, alt: item.title, category: item.category, description: item.description})),
+    ...existingImages,
+  ];
+  const categories = [...new Set([...galleryCategories, ...galleryImages.map(image => image.category)])];
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentImage, setCurrentImage] = useState(0);
 
-  const [selectedImageId, setSelectedImageId] = useState<number>(galleryImages[0]?.id ?? 0);
+  const [selectedImageId, setSelectedImageId] = useState<number | string | null>(null);
 
   const filtered = galleryImages.filter(
     (img) => selectedCategory === "All" || img.category === selectedCategory
@@ -43,7 +51,7 @@ const Gallery = () => {
         <div className="container-custom">
           {/* Category Filter Pills */}
           <div className="flex flex-wrap gap-2 justify-center mb-10">
-            {galleryCategories.map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => {
@@ -65,6 +73,9 @@ const Gallery = () => {
               </button>
             ))}
           </div>
+
+          {uploads.isPending && <p role="status" className="text-center mb-5 text-muted-foreground">Loading uploaded photos…</p>}
+          {uploads.isError && <p role="alert" className="text-center mb-5">Uploaded photos could not be loaded. <button className="underline text-primary" onClick={() => void uploads.refetch()}>Retry photos</button></p>}
 
           {/* Featured Image Card */}
           {featured && (

@@ -1,3 +1,6 @@
+# Public gallery upload visibility
+- [x] Connect staff uploads to both public galleries without changing their original appearance; 26 tests pass. Browser checks confirm the owner's real photo, Events filtering, zoom, phone display and existing MP4 playback; uploaded-video integration is covered by mocked tests.
+
 # Year-aware festival presets
 - [x] Add traditional festival presets and year selection with sourced Gregorian dates for 2026–2028 (official Tamil Nadu notifications for 2026–2027).
 - [x] Share dated festivals with calendar and automation; prevent stale dates, label moon-sighting dependence, and keep unconfirmed years unscheduled.
