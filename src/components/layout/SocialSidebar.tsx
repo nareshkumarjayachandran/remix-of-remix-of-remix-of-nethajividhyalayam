@@ -233,8 +233,8 @@ const SocialSidebar = () => {
                   setMouseY(null);
                 }
               }}
-              style={!isActive ? dynamicStyle : undefined}
-              className={`flex items-center ${bg} text-white transition-all duration-300 overflow-hidden rounded-l-xl ${isActive ? `w-36 scale-105 ${activeShadow}` : "w-11 shadow-lg"}`}
+              style={{ ...(!isActive ? dynamicStyle : {}), animationDelay: `${index * 0.22}s` }}
+              className={`social-dock-attention flex items-center ${bg} text-white transition-all duration-300 overflow-hidden rounded-l-xl ${isActive ? `w-36 scale-105 ${activeShadow}` : "w-11 shadow-lg"}`}
             >
               <div className="flex-shrink-0 w-11 h-11 flex items-center justify-center">
                 <Icon className={`h-5 w-5 ${mouseY !== null && !isActive ? "animate-pulse" : ""}`} />

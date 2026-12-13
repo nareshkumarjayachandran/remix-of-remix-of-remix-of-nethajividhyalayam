@@ -819,3 +819,32 @@
     0 12px 24px -10px rgba(0, 0, 0, 0.75),
     0 0 0 3px hsl(var(--accent) / 0.22);
 }
+
+@layer utilities {
+  /* Brief staggered attention bursts, followed by a long quiet interval. */
+  @keyframes social-dock-attention {
+    0%, 16%, 100% { transform: translate(0, 0) rotate(0); }
+    3% { transform: translate(-8px, -5px) rotate(-4deg); }
+    5% { transform: translate(-6px, -2px) rotate(4deg); }
+    7% { transform: translate(-7px, -3px) rotate(-3deg); }
+    9% { transform: translate(-6px, -1px) rotate(3deg); }
+    12% { transform: translate(-3px, 0) rotate(0); }
+  }
+
+  @media (max-width: 767px), (hover: none), (pointer: coarse) {
+    .social-dock-attention {
+      transform-origin: right center;
+      animation: social-dock-attention 8s ease-in-out infinite;
+    }
+
+    .social-dock-attention:active,
+    .social-dock-attention:focus-visible {
+      animation: none;
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .social-dock-attention { animation: none; }
+  }
+}
