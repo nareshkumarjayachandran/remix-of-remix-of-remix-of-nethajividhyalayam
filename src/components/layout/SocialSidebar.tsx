@@ -45,6 +45,9 @@ const socials = [
   },
 ];
 
+const supportsDockHover = () =>
+  window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)").matches;
+
 const SocialSidebar = () => {
   const menuOpen = useMobileMenuOpen();
   const [now, setNow] = useState(new Date());
@@ -74,7 +77,12 @@ const SocialSidebar = () => {
     return () => clearTimeout(t);
   }, [activeSocial]);
 
-  const handleMouseMove = useCallback((e: MouseEvent) => {
+  const handleMouseMove = useCallback((e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || !supportsDockHover()) {
+      setMouseY(null);
+      setDateHover(false);
+      return;
+    }
     // Right side proximity for social icons
     if (window.innerWidth - e.clientX < 120) {
       setMouseY(e.clientY);
@@ -92,8 +100,19 @@ const SocialSidebar = () => {
   }, []);
 
   useEffect(() => {
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => window.removeEventListener("mousemove", handleMouseMove);
+    const clearHover = () => {
+      setMouseY(null);
+      setActiveSocial(null);
+      setDateHover(false);
+    };
+    window.addEventListener("pointermove", handleMouseMove);
+    window.addEventListener("resize", clearHover);
+    window.addEventListener("blur", clearHover);
+    return () => {
+      window.removeEventListener("pointermove", handleMouseMove);
+      window.removeEventListener("resize", clearHover);
+      window.removeEventListener("blur", clearHover);
+    };
   }, [handleMouseMove]);
 
   const getIconStyle = (index: number) => {
@@ -172,7 +191,7 @@ const SocialSidebar = () => {
 
       {/* Floating Social - Right Side */}
       {!menuOpen && (
-      <div ref={socialRef} className="fixed right-0 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-1.5">
+      <div ref={socialRef} data-testid="social-dock" className="fixed right-0 top-1/2 -translate-y-1/2 z-50 flex flex-col items-end gap-1.5">
         {socials.map(({ icon: Icon, href, label, bg, activeShadow }, index) => {
           const isActive = activeSocial === label;
           const dynamicStyle = getIconStyle(index);
@@ -198,7 +217,22 @@ const SocialSidebar = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={label}
-              onClick={() => setActiveSocial(label)}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse" && supportsDockHover()) setActiveSocial(label);
+              }}
+              onPointerLeave={() => setActiveSocial(null)}
+              onPointerDown={(event) => {
+                if (event.pointerType !== "mouse" || !supportsDockHover()) {
+                  setActiveSocial(null);
+                  setMouseY(null);
+                }
+              }}
+              onClick={() => {
+                if (!supportsDockHover()) {
+                  setActiveSocial(null);
+                  setMouseY(null);
+                }
+              }}
               style={!isActive ? dynamicStyle : undefined}
               className={`flex items-center ${bg} text-white transition-all duration-300 overflow-hidden rounded-l-xl ${isActive ? `w-36 scale-105 ${activeShadow}` : "w-11 shadow-lg"}`}
             >
