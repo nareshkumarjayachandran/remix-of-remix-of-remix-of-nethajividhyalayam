@@ -258,10 +258,10 @@ const AcademicsCurriculum = () => {
               <table className="w-full min-w-[960px] lg:min-w-0 text-sm border-separate border-spacing-0">
                 <thead>
                   <tr>
-                    <th className="sticky left-0 z-20 w-14 bg-primary text-primary-foreground px-3 py-4 text-center font-semibold">
+                    <th className="w-14 bg-primary text-primary-foreground px-3 py-4 text-center font-semibold">
                       S.No.
                     </th>
-                    <th className="sticky left-14 z-20 bg-primary text-primary-foreground px-4 py-4 text-left font-semibold min-w-[190px] lg:min-w-0">
+                    <th className="bg-primary text-primary-foreground px-4 py-4 text-left font-semibold min-w-[190px] lg:min-w-0">
                       Curriculum Areas
                     </th>
                     {foundationalColumns.map((col) => (
@@ -277,10 +277,10 @@ const AcademicsCurriculum = () => {
                     const rowBg = i % 2 === 0 ? "bg-card" : "bg-secondary";
                     return (
                       <tr key={row.area} className={rowBg}>
-                        <td className={`sticky left-0 z-10 px-3 py-3 text-center font-semibold text-accent border-b border-border ${rowBg}`}>
+                        <td className={`px-3 py-3 text-center font-semibold text-accent border-b border-border ${rowBg}`}>
                           {i + 1}
                         </td>
-                        <td className={`sticky left-14 z-10 px-4 py-3 font-semibold text-foreground border-b border-border ${rowBg}`}>
+                        <td className={`px-4 py-3 font-semibold text-foreground border-b border-border ${rowBg}`}>
                           {row.area}
                         </td>
                         {row.values.map((val, j) => (
