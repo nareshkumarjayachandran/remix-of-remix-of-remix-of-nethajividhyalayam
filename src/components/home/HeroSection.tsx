@@ -50,37 +50,37 @@ const HeroSection = () => {
 
         {/* Content */}
         <div className="relative z-10 container-custom text-center text-white">
-          <div className="max-w-4xl mx-auto space-y-6 animate-fade-up">
-            <div className="inline-flex items-center gap-2 bg-accent/20 backdrop-blur-sm border border-accent/30 rounded-full px-4 py-2 text-sm">
+          <div className="mx-auto w-full max-w-[calc(100vw-7rem)] space-y-4 animate-fade-up sm:space-y-6 lg:max-w-4xl">
+            <div className="inline-flex items-center gap-2 bg-accent/20 backdrop-blur-sm border border-accent/30 rounded-full px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm">
               <span className="w-2 h-2 bg-accent rounded-full animate-pulse" />
               <span>Admissions Open for {getAcademicYear()}</span>
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight [text-wrap:balance]">
+            <h1 className="font-serif text-2xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight [text-wrap:balance]">
               <span className="text-accent">Nethaji Vidhyalayam</span>
-              <span className="block text-xl sm:text-2xl md:text-3xl lg:text-4xl mt-3">Nursery and Primary School</span>
+              <span className="block text-base sm:text-2xl md:text-3xl lg:text-4xl mt-2 sm:mt-3">Nursery and Primary School</span>
             </h1>
 
-            <p className="text-lg md:text-xl lg:text-2xl text-white/90 max-w-2xl mx-auto [text-wrap:balance]">
+            <p className="text-sm sm:text-base md:text-xl lg:text-2xl text-white/90 max-w-2xl mx-auto [text-wrap:balance]">
               Empowering young minds with quality education, distinctive character building, and holistic development for a brighter tomorrow.
             </p>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-              <Link to="/about">
-                <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground font-medium px-8 py-6 text-lg">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-2 sm:pt-4">
+              <Link to="/about" className="w-full sm:w-auto">
+                <Button size="lg" className="w-full sm:w-auto bg-accent hover:bg-accent/90 text-accent-foreground font-medium px-6 py-3 text-base sm:px-8 sm:py-6 sm:text-lg">
                   About Our School
                   <ChevronRight className="ml-2 h-5 w-5" />
                 </Button>
               </Link>
-              <Link to="/admissions#apply">
-                <Button size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground font-medium px-8 py-6 text-lg">
+              <Link to="/admissions#apply" className="w-full sm:w-auto">
+                <Button size="lg" className="w-full sm:w-auto bg-accent hover:bg-accent/90 text-accent-foreground font-medium px-6 py-3 text-base sm:px-8 sm:py-6 sm:text-lg">
                   Apply Now
                 </Button>
               </Link>
             </div>
 
             {/* Watch Tour Button */}
-            <div className="pt-8">
+            <div className="pt-4 sm:pt-8">
               <button
                 onClick={() => { setShowGallery(true); setCurrentVideo(0); }}
                 className="group inline-flex items-center gap-3 text-white/80 hover:text-white transition-colors"
