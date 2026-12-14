@@ -83,8 +83,8 @@ const Contact = () => {
       <section className="bg-primary text-primary-foreground py-20">
         <div className="container-custom text-center">
           <p className="text-accent font-semibold mb-2 uppercase tracking-wider text-sm">We're Here to Help</p>
-          <h1 className="font-serif text-4xl md:text-5xl font-bold mb-4">Contact Nethaji Vidyalayam</h1>
-          <p className="text-lg text-primary-foreground/80">
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold mb-4 [text-wrap:balance]">Contact Nethaji Vidhyalayam</h1>
+          <p className="text-base sm:text-lg text-primary-foreground/80 max-w-2xl mx-auto [text-wrap:balance]">
             Have questions about admissions, our curriculum, or campus life? We'd love to hear from you.
           </p>
         </div>

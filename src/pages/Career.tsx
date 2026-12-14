@@ -164,8 +164,8 @@ const Career = () => {
     <>
       <section className="bg-primary text-primary-foreground py-20">
         <div className="container-custom text-center">
-          <h1 className="font-serif text-4xl md:text-5xl font-bold mb-4">Join Our Team</h1>
-          <p className="text-lg text-primary-foreground/80">Shape the future with us at Nethaji Vidyalayam.</p>
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold mb-4 [text-wrap:balance]">Join Our Team</h1>
+          <p className="text-base sm:text-lg text-primary-foreground/80 max-w-2xl mx-auto [text-wrap:balance]">Shape the future with us at Nethaji Vidhyalayam.</p>
         </div>
       </section>
 

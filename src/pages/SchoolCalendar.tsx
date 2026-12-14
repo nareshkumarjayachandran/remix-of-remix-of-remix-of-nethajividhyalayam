@@ -180,8 +180,8 @@ const SchoolCalendar = () => {
     <>
       <section className="bg-primary text-primary-foreground py-20">
         <div className="container-custom text-center">
-          <h1 className="font-serif text-4xl md:text-5xl font-bold mb-4">School Calendar & Tamil Panchangam</h1>
-          <p className="text-lg text-primary-foreground/80">Academic Year {getAcademicYearFull(schoolDate)} | கலியுகம் {today.kaliYear} {today.tamilYear.split(" (")[0]} ஆண்டு</p>
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold mb-4 [text-wrap:balance]">School Calendar & Tamil Panchangam</h1>
+          <p className="text-base sm:text-lg text-primary-foreground/80 max-w-2xl mx-auto [text-wrap:balance]">Academic Year {getAcademicYearFull(schoolDate)} | கலியுகம் {today.kaliYear} {today.tamilYear.split(" (")[0]} ஆண்டு</p>
         </div>
       </section>
 

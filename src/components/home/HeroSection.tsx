@@ -56,12 +56,12 @@ const HeroSection = () => {
               <span>Admissions Open for {getAcademicYear()}</span>
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight pr-10 sm:pr-0">
+            <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold leading-tight [text-wrap:balance]">
               <span className="text-accent">Nethaji Vidhyalayam</span>
               <span className="block text-xl sm:text-2xl md:text-3xl lg:text-4xl mt-3">Nursery and Primary School</span>
             </h1>
 
-            <p className="text-lg md:text-xl lg:text-2xl text-white/90 max-w-2xl mx-auto">
+            <p className="text-lg md:text-xl lg:text-2xl text-white/90 max-w-2xl mx-auto [text-wrap:balance]">
               Empowering young minds with quality education, distinctive character building, and holistic development for a brighter tomorrow.
             </p>
 

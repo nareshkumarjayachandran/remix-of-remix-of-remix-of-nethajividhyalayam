@@ -25,8 +25,8 @@ const Facilities = () => {
     <>
       <section className="bg-primary text-primary-foreground py-20">
         <div className="container-custom text-center">
-          <h1 className="font-serif text-4xl md:text-5xl font-bold mb-4">Our Facilities</h1>
-          <p className="text-lg text-primary-foreground/80">World-class infrastructure for holistic development</p>
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold mb-4 [text-wrap:balance]">Our Facilities</h1>
+          <p className="text-base sm:text-lg text-primary-foreground/80 max-w-2xl mx-auto [text-wrap:balance]">World-class infrastructure for holistic development</p>
         </div>
       </section>
 
@@ -37,7 +37,7 @@ const Facilities = () => {
             <p className="text-accent font-semibold mb-2 uppercase tracking-wider text-sm">Infrastructure</p>
             <h2 className="section-title">Where Learning Meets Excellence</h2>
             <p className="text-muted-foreground max-w-2xl mx-auto mt-4">
-              At Nethaji Vidyalayam, we believe that a conducive learning environment is essential 
+              At Nethaji Vidhyalayam, we believe that a conducive learning environment is essential 
               for academic and personal growth. Safety, hygiene, and accessibility are our top priorities.
             </p>
           </div>
