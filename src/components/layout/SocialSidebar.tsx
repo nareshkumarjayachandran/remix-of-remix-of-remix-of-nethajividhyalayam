@@ -155,7 +155,7 @@ const SocialSidebar = () => {
   return (
     <>
       {/* Floating Date/Time - Left Side */}
-      <div ref={dateRef} className="fixed left-0 top-1/3 -translate-y-1/2 z-50 hidden md:flex flex-col">
+      <div ref={dateRef} className="fixed left-0 top-[clamp(185px,30vh,220px)] z-50 hidden md:flex flex-col">
         <div
           onClick={() => setExpanded(!expanded)}
           style={
