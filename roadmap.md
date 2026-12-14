@@ -216,3 +216,8 @@
 # Curated realistic backgrounds
 - [x] Verify eight free-use photographs and preserve hosted full-size images/thumbnails with source and licence details.
 - [x] Add one-tap library selection without AI calls; 13 focused tests pass. Browser checks cover all eight photos, real PNG export, atomic undo/redo, failed-load recovery and phone/tablet/PC layout; no social posts sent.
+
+# Live occasion photo selector
+- [x] Match calendar picks and presets to appropriate curated photos without AI calls.
+- [x] Cancel obsolete photo requests on new selections, edits and Undo/Redo; browser verified manual cancellation, failure recovery and atomic Undo/Redo.
+- [x] 23 focused tests pass; browser verified real PNG export and automatic selection at 390, 806 and 1280px; no AI generation or publication sent.

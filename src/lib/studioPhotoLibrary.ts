@@ -34,6 +34,20 @@ export const STUDIO_LIBRARY_PHOTOS: StudioLibraryPhoto[] = [
   { id: 'sports', name: 'Basketball & Sunshine', category: 'Sports', url: sports.url, thumbnail: sportsThumb.url, photographer: 'RDNE Stock project', source: 'https://www.pexels.com/photo/ball-on-a-basketball-court-8336954/', ...pexelsLicense },
 ];
 
+/** Match the occasion title only: captions contain school/contact keywords unrelated to the scene. */
+export function matchStudioLibraryPhoto(title: string): StudioLibraryPhoto {
+  const text = title.toLowerCase();
+  let id = 'classroom';
+  if (/environment|earth|soil|tree|forest|garden|nature|water|wildlife|biodiversity|ocean/.test(text)) id = 'garden';
+  else if (/sport|health|yoga|athletic|fitness|basketball|football|olympic/.test(text)) id = 'sports';
+  else if (/book|literacy|literature|library|reading|language|poetry|poet|bharathi/.test(text)) id = 'books';
+  else if (/math|chess|logic|strategy|science/.test(text)) id = 'chess';
+  else if (/republic|independence|national unity|netaji|nethaji|gandhi|patriot|constitution/.test(text)) id = 'indian-flag';
+  else if (/diwali|deepavali|karthigai|diya/.test(text)) id = 'diya';
+  else if (/pongal|navratri|navarathri|festival|celebration|christmas/.test(text)) id = 'festival-lights';
+  return STUDIO_LIBRARY_PHOTOS.find(photo => photo.id === id)!;
+}
+
 /** Verify the full-size photo with anonymous CORS before changing the draft, so PNG export stays safe. */
 export function loadStudioLibraryPhoto(id: string, signal: AbortSignal): Promise<string> {
   const photo = STUDIO_LIBRARY_PHOTOS.find(item => item.id === id);

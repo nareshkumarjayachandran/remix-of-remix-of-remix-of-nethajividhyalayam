@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StudioPhotoLibrary from '@/components/celebration/StudioPhotoLibrary';
-import { loadStudioLibraryPhoto, STUDIO_LIBRARY_PHOTOS } from '@/lib/studioPhotoLibrary';
+import { loadStudioLibraryPhoto, matchStudioLibraryPhoto, STUDIO_LIBRARY_PHOTOS } from '@/lib/studioPhotoLibrary';
 
 class TestImage {
   static latest: TestImage;
@@ -14,6 +14,23 @@ beforeEach(() => vi.stubGlobal('Image', TestImage));
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Free realistic library selection', () => {
+  it.each([
+    ['Deepavali', 'diya'],
+    ['Republic Day', 'indian-flag'],
+    ['World Book Day', 'books'],
+    ['National Mathematics Day', 'chess'],
+    ['National Sports Day', 'sports'],
+    ['World Environment Day', 'garden'],
+    ['School Assembly', 'classroom'],
+    ['Pongal', 'festival-lights'],
+    ['Eid al-Fitr', 'classroom'],
+  ])('matches %s to an appropriate licensed photo', (title, id) => {
+    expect(matchStudioLibraryPhoto(title).id).toBe(id);
+  });
+  it('uses specific subject matching before generic National Day wording', () => {
+    expect(matchStudioLibraryPhoto('National Science Day').id).toBe('chess');
+    expect(matchStudioLibraryPhoto('International Day of Forests').id).toBe('garden');
+  });
   it('only applies a full-size successfully loaded photograph', async () => {
     const onApply = vi.fn();
     render(<StudioPhotoLibrary active={false} disabled={false} onApply={onApply} />);

@@ -19,6 +19,7 @@ import StaffPublishPanel from "@/components/celebration/StaffPublishPanel";
 import StudioStaffGate from "@/components/celebration/StudioStaffGate";
 import { useStaffPublishingAccess } from "@/hooks/useStaffPublishingAccess";
 import DailyOccasionPicker from "@/components/celebration/DailyOccasionPicker";
+import { loadStudioLibraryPhoto, matchStudioLibraryPhoto } from "@/lib/studioPhotoLibrary";
 import { BannerStyleControls } from "@/components/celebration/BannerAdjustControls";
 import { dailyPosterContent, festivalDateForYear, festivalDefinitionById, occasionsForDate, schoolDate } from "@/lib/dailyCelebrations";
 import {
@@ -106,9 +107,18 @@ const CelebrationStudio = () => {
   const [mediaTab, setMediaTab] = useState('photo');
   const [activeSegment, setActiveSegment] = useState<BannerSelectionId | null>(null);
   const [focusMoveSignal, setFocusMoveSignal] = useState(0);
+  const photoMatchRequest = useRef<AbortController | null>(null);
+  const [photoMatchStatus, setPhotoMatchStatus] = useState<{ text: string; error?: boolean } | null>(null);
+  useEffect(() => () => photoMatchRequest.current?.abort(), []);
+  const cancelPhotoMatch = useCallback(() => {
+    photoMatchRequest.current?.abort();
+    photoMatchRequest.current = null;
+    setPhotoMatchStatus(null);
+  }, []);
 
   const applyDraft = useCallback(
     (updater: (prev: CelebrationDraft) => CelebrationDraft, coalesceKey?: string) => {
+      cancelPhotoMatch();
       setDraftState((s) => {
         const next = updater(s.present);
         if (next === s.present) return s;
@@ -125,10 +135,11 @@ const CelebrationStudio = () => {
         };
       });
     },
-    [],
+    [cancelPhotoMatch],
   );
 
   const handleUndo = useCallback(() => {
+    cancelPhotoMatch();
     lastCoalesceRef.current = null;
     setDraftState((s) => {
       if (s.past.length === 0) return s;
@@ -139,9 +150,10 @@ const CelebrationStudio = () => {
         future: [s.present, ...s.future.slice(0, 39)],
       };
     });
-  }, []);
+  }, [cancelPhotoMatch]);
 
   const handleRedo = useCallback(() => {
+    cancelPhotoMatch();
     lastCoalesceRef.current = null;
     setDraftState((s) => {
       if (s.future.length === 0) return s;
@@ -152,7 +164,7 @@ const CelebrationStudio = () => {
         future: s.future.slice(1),
       };
     });
-  }, []);
+  }, [cancelPhotoMatch]);
 
   const handleResetToDefault = useCallback(() => {
     const baseline = defaultBaselineRef.current;
@@ -216,14 +228,7 @@ const CelebrationStudio = () => {
   const activeFestivalDate = festivalDateForYear(draft.presetId, presetYear);
 
   const selectPreset = (presetId: string) => {
-    const nextBase: CelebrationDraft = {
-      ...draftFromPreset(presetId, presetYear),
-      showEventDetails: draft.showEventDetails ?? false,
-      artworkMode: draft.artworkMode ?? "graphic",
-    };
-    defaultBaselineRef.current = nextBase;
-    applyDraft(() => nextBase);
-    setActiveSegment(null);
+    void pickDailyDraft(draftFromPreset(presetId, presetYear));
   };
 
   const changePresetYear = (year: number) => {
@@ -232,15 +237,36 @@ const CelebrationStudio = () => {
     applyDraft(prev => draftForFestivalYear(prev, year));
   };
 
-  const pickDailyDraft = (nextDraft: CelebrationDraft) => {
+  const pickDailyDraft = async (nextDraft: CelebrationDraft) => {
+    cancelPhotoMatch();
+    const controller = new AbortController();
+    photoMatchRequest.current = controller;
+    const photo = matchStudioLibraryPhoto(nextDraft.title);
+    setPhotoMatchStatus({ text: `Auto-matching ${photo.name} for ${nextDraft.title}…` });
     const nextBase: CelebrationDraft = {
       ...nextDraft,
       showEventDetails: draft.showEventDetails ?? false,
-      artworkMode: draft.artworkMode ?? "graphic",
+      artworkMode: "upload",
+      photoZoom: 1,
+      photoOffsetX: 0,
+      photoOffsetY: 0,
     };
-    defaultBaselineRef.current = nextBase;
-    applyDraft(() => nextBase);
-    setActiveSegment(null);
+    try {
+      const url = await loadStudioLibraryPhoto(photo.id, controller.signal);
+      if (controller.signal.aborted || photoMatchRequest.current !== controller) return;
+      photoMatchRequest.current = null;
+      nextBase.backgroundImageUrl = url;
+      modeTouchedRef.current = true;
+      defaultBaselineRef.current = nextBase;
+      applyDraft(() => nextBase);
+      setActiveSegment(null);
+      setPhotoMatchStatus({ text: `Auto-Matched: ${photo.name} — ${nextDraft.title}. No AI credits used. Choose another photo anytime.` });
+    } catch {
+      if (!controller.signal.aborted && photoMatchRequest.current === controller) {
+        photoMatchRequest.current = null;
+        setPhotoMatchStatus({ error: true, text: `Could not load ${photo.name}. Your previous banner is unchanged. Select the occasion again to retry, or choose a photo manually.` });
+      }
+    }
   };
 
   const updateField = <K extends keyof CelebrationDraft>(key: K, value: CelebrationDraft[K]) => {
@@ -488,6 +514,10 @@ const CelebrationStudio = () => {
               <EventVideoPanel active={mediaTab === 'video'} studioPhoto={draft.backgroundImageUrl} />
             </TabsContent>
             <TabsContent value="photo" forceMount className="space-y-8 data-[state=inactive]:hidden">
+          <div className="space-y-2">
+            <p className="text-xs text-muted-foreground"><span className="font-semibold text-primary">Online Live Auto Selector</span> · Choose an occasion or Today’s Picks to automatically apply a matching photo from our 8 licensed stock backgrounds. No AI generation or automatic publishing.</p>
+            {photoMatchStatus && <p role={photoMatchStatus.error ? "alert" : "status"} className={`rounded-lg border p-3 text-sm ${photoMatchStatus.error ? "border-destructive/30 text-destructive" : "border-primary/20 bg-primary/5 text-primary"}`}>{photoMatchStatus.text}</p>}
+          </div>
           <DailyOccasionPicker onPick={pickDailyDraft} onYearChange={changePresetYear} selectedYear={presetYear} />
           {/* Step 1: Celebration Preset Bar */}
           <div data-testid="celebration-presets" className="space-y-3">
