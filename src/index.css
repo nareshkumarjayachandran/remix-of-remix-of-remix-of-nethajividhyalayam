@@ -841,7 +841,7 @@
     12% { transform: translate(-3px, 0) rotate(0); }
   }
 
-  @media (max-width: 767px), (hover: none), (pointer: coarse) {
+  @media all {
     .social-dock-attention {
       transform-origin: right center;
       animation: social-dock-attention 8s ease-in-out infinite;

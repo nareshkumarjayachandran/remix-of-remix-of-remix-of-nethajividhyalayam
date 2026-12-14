@@ -191,7 +191,7 @@ const SocialSidebar = () => {
 
       {/* Floating Social - Right Side */}
       {!menuOpen && (
-      <div ref={socialRef} data-testid="social-dock" className="fixed right-0 top-1/2 -translate-y-1/2 z-50 flex flex-col items-end gap-1.5">
+      <div ref={socialRef} data-testid="social-dock" className="fixed right-0 top-[66px] md:top-[108px] lg:top-[152px] z-50 flex flex-col items-end gap-1.5">
         {socials.map(({ icon: Icon, href, label, bg, activeShadow }, index) => {
           const isActive = activeSocial === label;
           const dynamicStyle = getIconStyle(index);
@@ -217,33 +217,12 @@ const SocialSidebar = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={label}
-              onPointerEnter={(event) => {
-                if (event.pointerType === "mouse" && supportsDockHover()) setActiveSocial(label);
-              }}
-              onPointerLeave={() => setActiveSocial(null)}
-              onPointerDown={(event) => {
-                if (event.pointerType !== "mouse" || !supportsDockHover()) {
-                  setActiveSocial(null);
-                  setMouseY(null);
-                }
-              }}
-              onClick={() => {
-                if (!supportsDockHover()) {
-                  setActiveSocial(null);
-                  setMouseY(null);
-                }
-              }}
-              style={{ ...(!isActive ? dynamicStyle : {}), animationDelay: `${index * 0.22}s` }}
-              className={`social-dock-attention flex items-center ${bg} text-white transition-all duration-300 overflow-hidden rounded-l-xl ${isActive ? `w-36 scale-105 ${activeShadow}` : "w-11 shadow-lg"}`}
+              style={{ animationDelay: `${index * 0.22}s` }}
+              className={`social-dock-attention flex items-center ${bg} text-white overflow-hidden rounded-l-xl w-11 shadow-lg`}
             >
               <div className="flex-shrink-0 w-11 h-11 flex items-center justify-center">
-                <Icon className={`h-5 w-5 ${mouseY !== null && !isActive ? "animate-pulse" : ""}`} />
+                <Icon className="h-5 w-5" />
               </div>
-              <span
-                className={`whitespace-nowrap text-sm font-semibold transition-opacity duration-300 pr-3 ${isActive ? "opacity-100" : "opacity-0"}`}
-              >
-                {label}
-              </span>
             </a>
           );
         })}
