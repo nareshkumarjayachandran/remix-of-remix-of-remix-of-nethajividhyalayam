@@ -221,3 +221,6 @@
 - [x] Match calendar picks and presets to appropriate curated photos without AI calls.
 - [x] Cancel obsolete photo requests on new selections, edits and Undo/Redo; browser verified manual cancellation, failure recovery and atomic Undo/Redo.
 - [x] 23 focused tests pass; browser verified real PNG export and automatic selection at 390, 806 and 1280px; no AI generation or publication sent.
+
+# Studio photo panel removal
+- [x] Remove the Realistic Online Photos panel while preserving occasion auto-matching; signed-in Studio check and 22 artwork/library tests pass.

@@ -628,17 +628,6 @@ const CelebrationStudio = () => {
                 backgroundImageUrl={draft.backgroundImageUrl}
                 formatId={formatId}
                 onPromptChange={(val) => updateField("aiPrompt", val)}
-                onLibraryImageChange={(url) => {
-                  modeTouchedRef.current = true;
-                  applyDraft((prev) => ({
-                    ...prev,
-                    artworkMode: "upload",
-                    backgroundImageUrl: url,
-                    photoZoom: 1,
-                    photoOffsetX: 0,
-                    photoOffsetY: 0,
-                  }));
-                }}
                 onImageChange={(val) =>
                   applyDraft((prev) =>
                     prev.backgroundImageUrl === val

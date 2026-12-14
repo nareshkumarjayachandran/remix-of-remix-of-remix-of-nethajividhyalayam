@@ -5,27 +5,6 @@ const invoke = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({supabase: {functions: {invoke}}}));
 describe('Artwork mode choices', () => {
   beforeEach(() => invoke.mockReset().mockResolvedValue({data:{imageDataUrl:'data:image/png;base64,test'},error:null}));
-  it('applies a library photo through one callback without generating AI or changing the saved default', async () => {
-    const OriginalImage = globalThis.Image;
-    class LoadedImage {
-      onload: (() => void) | null = null;
-      onerror: (() => void) | null = null;
-      crossOrigin = ''; naturalWidth = 100; naturalHeight = 100;
-      set src(_value: string) { if (_value) queueMicrotask(() => this.onload?.()); }
-    }
-    globalThis.Image = LoadedImage as unknown as typeof Image;
-    try {
-      const onLibrary = vi.fn(), onDefault = vi.fn(), onMode = vi.fn(), onImage = vi.fn();
-      render(<PosterArtworkPanel title="Diwali" aiPrompt="Glowing diyas" formatId="square" artworkMode="graphic" onArtworkModeChange={onMode} onPromptChange={vi.fn()} onImageChange={onImage} onLibraryImageChange={onLibrary} onSetDefault={onDefault} />);
-      fireEvent.click(screen.getByRole('button', {name:/Realistic Online Photos/}));
-      fireEvent.click(screen.getByRole('button', {name:'Apply Golden Diyas'}));
-      await waitFor(() => expect(onLibrary).toHaveBeenCalledOnce());
-      expect(invoke).not.toHaveBeenCalled();
-      expect(onDefault).not.toHaveBeenCalled();
-      expect(onMode).not.toHaveBeenCalled();
-      expect(onImage).not.toHaveBeenCalled();
-    } finally { globalThis.Image = OriginalImage; }
-  });
   it('defaults to Classic Graphic Banner without an Auto switch inside Generate AI Photo', () => {
     const onMode=vi.fn();
     render(<PosterArtworkPanel title="World Soil Day" aiPrompt="Indian children gardening" formatId="square" artworkMode="graphic" onArtworkModeChange={onMode} onPromptChange={vi.fn()} onImageChange={vi.fn()} />);

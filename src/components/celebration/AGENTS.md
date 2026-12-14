@@ -8,3 +8,5 @@
 - Use `GuidanceButton` for unmet Studio prerequisites, giving inline click feedback and focusing the relevant field; retain native disabled locks during work and preserve staff access and duplicate-delivery guards.
 - Gate the whole Studio (tabs included) with `StudioStaffGate`; visitors see only the page header and sign-in.
 - Keep curated photo assets and verified source/licence metadata in `studioPhotoLibrary`; verify full-size CORS loading before one atomic photo/mode draft update, so exports and Undo remain safe without AI calls or schedule changes.
+
+- Keep the manual Realistic Online Photos panel out of PosterArtworkPanel; retain the shared curated catalogue for occasion auto-matching so removing the browser does not disable automatic backgrounds.
