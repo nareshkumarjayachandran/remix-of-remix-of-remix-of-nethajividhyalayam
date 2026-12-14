@@ -5,6 +5,7 @@ import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 import { readFileSync } from "node:fs";
 import { renderStaticPageHead } from "./src/lib/staticPageHead";
+import { buildAiKnowledge } from "./src/lib/aiKnowledge";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -29,6 +30,7 @@ export default defineConfig(({ mode }) => ({
         const sitemap = readFileSync(path.resolve(__dirname, "public/sitemap.xml"), "utf8");
         const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
         index.source = renderStaticPageHead(shell, "/");
+        this.emitFile({ type: "asset", fileName: "ai-knowledge.json", source: JSON.stringify(buildAiKnowledge(routes)) });
         for (const route of routes) {
           if (route === "/") continue;
           this.emitFile({ type: "asset", fileName: `${route.replace(/^\/+|\/+$/g, "")}/index.html`, source: renderStaticPageHead(shell, route) });

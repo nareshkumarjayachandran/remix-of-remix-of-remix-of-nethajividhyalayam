@@ -1,5 +1,49 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { getTodayPanchangamText } from "./panchangam.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+// Live knowledge: refreshed automatically from the published site and Cloud data.
+const KNOWLEDGE_URLS = ["https://nethajividhyalayam.org/ai-knowledge.json", "https://nethajividhyalayam.lovable.app/ai-knowledge.json"];
+const CACHE_MS = 10 * 60 * 1000;
+let cached: { at: number; text: string } | null = null;
+
+async function fetchSiteKnowledge(): Promise<string> {
+  for (const url of KNOWLEDGE_URLS) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const pages = (data.pages ?? []).map((p: any) => `- [${p.title}](${p.path}): ${p.description}`).join("\n");
+      const blogs = (data.blogs ?? []).map((b: any) => `### [${b.title}](${b.path}) (${b.category}, ${b.date})\n${b.summary}\n${b.content}`).join("\n\n");
+      return `===== ALL WEBSITE PAGES (link with these exact paths) =====\n${pages}\n\n===== SCHOOL BLOG ARTICLES (answer from these and link the article) =====\n${blogs}`;
+    } catch (e) { console.warn("knowledge fetch failed", url, e); }
+  }
+  return "";
+}
+
+async function fetchLiveData(): Promise<string> {
+  try {
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const in90 = new Date(Date.now() + 90 * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const [posts, dates, videos] = await Promise.all([
+      db.from("celebration_posts").select("title,subtitle,event_date,event_time,location,caption_en,media_type,created_at").eq("is_published", true).order("created_at", { ascending: false }).limit(10),
+      db.from("celebration_calendar_entries").select("occasion_date,title,category,description").gte("occasion_date", today).lte("occasion_date", in90).order("occasion_date").limit(40),
+      db.from("school_gallery_videos").select("title,description,category").order("created_at", { ascending: false }).limit(10),
+    ]);
+    const a = (posts.data ?? []).map((p) => `- ${p.title}${p.subtitle ? ` – ${p.subtitle}` : ""} (${p.media_type ?? "poster"}${p.event_date ? `, ${p.event_date}` : ""}${p.event_time ? ` ${p.event_time}` : ""}${p.location ? `, ${p.location}` : ""}): ${(p.caption_en ?? "").slice(0, 300)}`).join("\n");
+    const d = (dates.data ?? []).map((e) => `- ${e.occasion_date}: ${e.title} (${e.category})${e.description ? ` – ${e.description}` : ""}`).join("\n");
+    const v = (videos.data ?? []).map((e) => `- ${e.title}${e.description ? `: ${e.description}` : ""}`).join("\n");
+    return `===== LATEST SCHOOL ANNOUNCEMENTS (newest first; link [🎉 Events](/events)) =====\n${a || "None"}\n\n===== UPCOMING SCHOOL & FESTIVAL DATES (next 90 days) =====\n${d || "None listed"}\n\n===== LATEST SCHOOL VIDEOS ([🎬 Video Gallery](/video-gallery)) =====\n${v || "None"}`;
+  } catch (e) { console.warn("live data failed", e); return ""; }
+}
+
+async function getLiveKnowledge(): Promise<string> {
+  if (cached && Date.now() - cached.at < CACHE_MS) return cached.text;
+  const [site, live] = await Promise.all([fetchSiteKnowledge(), fetchLiveData()]);
+  cached = { at: Date.now(), text: `${site}\n\n${live}` };
+  return cached.text;
+}
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,6 +73,7 @@ serve(async (req) => {
     const currentDate = now.toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Kolkata' });
     const currentTime = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata', hour12: true });
     const todayPanchangam = getTodayPanchangamText();
+    const liveKnowledge = await getLiveKnowledge();
 
     const systemPrompt = `You are the friendly AI assistant for Nethaji Vidhyalayam, a school in Chennai, India. You help parents, students, and visitors with ALL information about the school AND general knowledge questions.
 
@@ -355,6 +400,10 @@ If you don't know something specific or current, honestly say so and suggest the
 
 When someone asks about the TAMIL PANCHANGAM or PANCHANGAM details:
 → [📅 School Calendar & Panchangam](/calendar)
+
+${liveKnowledge}
+
+Use the website pages, blog articles, announcements and dates above as the most up-to-date source; never mention private staff, fee or student records.
 
 ===== RULES =====
 - Be warm and concise (3-4 lines max + links)

@@ -47,3 +47,4 @@
 - Daily art: owner's upload queue or AI choice, else classic. `dailyBroadcastTime.ts` gates hourly callbacks by saved IST hour; midnight default, one claim/date.
 
 - Shares use `ShareButtons` with official `.org` URLs; social embeds use platform iframes via `galleryVideoLink`.
+- Feed the Nethaji AI assistant from `ai-knowledge.json` (emitted at build by `src/lib/aiKnowledge.ts` from the sitemap, page metadata and blogs) plus live published Cloud announcements, dates and videos read in `school-chat`, so it updates on every publish without prompt edits; never expose private staff, fee or student records.
