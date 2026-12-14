@@ -21,7 +21,7 @@ export function getReelExportSize(format?: ReelFormatId, quality: ReelQuality = 
 }
 export type ReelFormatId = typeof REEL_FORMATS[number]['id'];
 export const getReelFormat = (id?: ReelFormatId) => REEL_FORMATS.find(f => f.id === id) ?? REEL_FORMATS[0];
-export type ReelSettings = { title: string; date: string; style: ReelLabelStyle; duration: number; motion: number; format?: ReelFormatId; titleDuration?: number; titleTiming?: TitleTiming; quality?: ReelQuality };
+export type ReelSettings = { title: string; date: string; style: ReelLabelStyle; duration: number; motion: number; format?: ReelFormatId; titleDuration?: number; titleTiming?: TitleTiming; titleDelay?: number; quality?: ReelQuality };
 export const REEL_WIDTH = 1080;
 export const REEL_HEIGHT = 1920;
 export const MAX_REEL_PHOTOS = 12;
@@ -31,11 +31,11 @@ export const DEFAULT_TITLE_SECONDS = 5;
 export const titleDisplaySeconds = (seconds = DEFAULT_TITLE_SECONDS) => Math.max(1, Math.min(90, Number.isFinite(seconds) ? seconds : DEFAULT_TITLE_SECONDS));
 export type TitleTiming = 'start' | 'delay' | 'outro';
 export const TITLE_DELAY_SECONDS = 5;
-/** When the event title shows: from the start, after a 5-second delay, or ending exactly at the video's end. */
-export function titleWindow(timing: TitleTiming = 'start', seconds: number | undefined, total: number) {
+/** When the event title shows: from the start, after a chosen delay, or ending exactly at the video's end. */
+export function titleWindow(timing: TitleTiming = 'start', seconds: number | undefined, total: number, delay = TITLE_DELAY_SECONDS) {
   const safeTotal = Number.isFinite(total) && total > 0 ? total : titleDisplaySeconds(seconds);
   const length = Math.min(safeTotal, titleDisplaySeconds(seconds));
-  const start = timing === 'delay' ? Math.min(TITLE_DELAY_SECONDS, Math.max(0, safeTotal - length)) : timing === 'outro' ? Math.max(0, safeTotal - length) : 0;
+  const start = timing === 'delay' ? Math.min(Number.isFinite(delay) ? Math.max(1, Math.min(15, delay)) : TITLE_DELAY_SECONDS, Math.max(0, safeTotal - length)) : timing === 'outro' ? Math.max(0, safeTotal - length) : 0;
   return { start, length, end: start + length };
 }
 export function validateReelPhotos(files: Pick<File, 'type' | 'size'>[]): string | null {
@@ -214,7 +214,7 @@ export function drawPhotoReel(ctx: CanvasRenderingContext2D, images: HTMLImageEl
 }
 const brandingLayers = new WeakMap<CanvasRenderingContext2D, { layer: HTMLCanvasElement; width: number; height: number; logo: HTMLImageElement; name: HTMLCanvasElement }>();
 /** Bake the school crest, name, animated label and contacts into one frame; shared by photo reels and branded uploaded videos. */
-export function drawReelBranding(ctx: CanvasRenderingContext2D, logo: HTMLImageElement, settings: Pick<ReelSettings, 'title' | 'date' | 'style' | 'titleDuration' | 'titleTiming'>, time: number, duration: number, width: number, height: number) {
+export function drawReelBranding(ctx: CanvasRenderingContext2D, logo: HTMLImageElement, settings: Pick<ReelSettings, 'title' | 'date' | 'style' | 'titleDuration' | 'titleTiming' | 'titleDelay'>, time: number, duration: number, width: number, height: number) {
   // Cache unchanging crest and contact artwork: text shadows need not be recomputed 30 times a second.
   let cached = brandingLayers.get(ctx);
   if (!cached || cached.width !== width || cached.height !== height || cached.logo !== logo) {
@@ -231,7 +231,7 @@ export function drawReelBranding(ctx: CanvasRenderingContext2D, logo: HTMLImageE
   ctx.drawImage(cached.layer, 0, 0);
   const nameAlpha = Math.min(1, Math.max(0, (SCHOOL_NAME_SECONDS - time) / .6));
   if (nameAlpha > 0) { ctx.save(); ctx.globalAlpha *= nameAlpha; ctx.drawImage(cached.name, 0, 0); ctx.restore(); }
-  const win = titleWindow(settings.titleTiming, settings.titleDuration, duration);
+  const win = titleWindow(settings.titleTiming, settings.titleDuration, duration, settings.titleDelay);
   if (time >= win.start && time < win.end) drawReelLabel(ctx, settings, time - win.start, win.length, width, height);
 }
 /** Output size for a branded upload: keeps the source proportions, longest side at most 1920, even pixels. */

@@ -5,6 +5,16 @@
 @tailwind utilities;
 
 @layer components {
+  .event-title-timing[aria-pressed="true"] {
+    --timing-gold: 38 95% 52%;
+    --timing-amber: 27 95% 44%;
+    color: hsl(0 0% 100%);
+    background: linear-gradient(120deg, hsl(var(--timing-gold)), hsl(var(--timing-amber)));
+    border: 1px solid hsl(var(--timing-gold));
+    box-shadow: 0 4px 14px hsl(var(--timing-amber) / .3), 0 0 0 2px hsl(var(--timing-gold) / .35);
+    text-shadow: 0 1px 2px hsl(27 90% 20% / .5);
+  }
+
   .calendar-segment-bar {
     --calendar-blue: 215 78% 43%;
     --calendar-teal: 178 78% 28%;

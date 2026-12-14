@@ -227,3 +227,7 @@
 
 # Remove stock-photo auto-selector
 - [x] Remove automatic occasion photos, selector text and unused stock-photo library; 47 tests pass and signed-in PC/tablet/phone checks confirm graphic picks and Undo/Redo without stock or AI requests.
+
+# Custom event title delay
+- [x] Add delay seconds dropdown and vibrant active timing buttons across preview and exports.
+- [x] Verify timing rules and phone/tablet/PC controls; 19 timing tests and signed-in selection checks pass. No new MP4 was exported.

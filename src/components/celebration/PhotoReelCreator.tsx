@@ -10,8 +10,8 @@ import { readReelDuration, validateReelFile } from '@/lib/celebrationVideo';
 import { createReelAudioMix, DEFAULT_REEL_AUDIO, type ReelAudioMix, type ReelAudioSettings } from '@/lib/reelAudio';
 
 export type PhotoOpening = { images: HTMLImageElement[]; duration: number; format: ReelFormatId; quality?: ReelQuality };
-type Props = { audioSettings?: ReelAudioSettings; quality?: ReelQuality; titleDuration?: number; titleTiming?: import('@/lib/reelComposer').TitleTiming; title: string; date: string; style: ReelLabelStyle; active: boolean; disabled: boolean; studioPhoto?: string; onUse: (file: File, duration: number) => void; onOpeningChange: (opening: PhotoOpening | undefined) => void; onBusyChange: (busy: boolean) => void };
-export default function PhotoReelCreator({ audioSettings = DEFAULT_REEL_AUDIO, quality = 'smooth', titleDuration, titleTiming, title, date, style, active, disabled, studioPhoto, onUse, onOpeningChange, onBusyChange }: Props) {
+type Props = { audioSettings?: ReelAudioSettings; quality?: ReelQuality; titleDuration?: number; titleDelay?: number; titleTiming?: import('@/lib/reelComposer').TitleTiming; title: string; date: string; style: ReelLabelStyle; active: boolean; disabled: boolean; studioPhoto?: string; onUse: (file: File, duration: number) => void; onOpeningChange: (opening: PhotoOpening | undefined) => void; onBusyChange: (busy: boolean) => void };
+export default function PhotoReelCreator({ audioSettings = DEFAULT_REEL_AUDIO, quality = 'smooth', titleDuration, titleTiming, titleDelay, title, date, style, active, disabled, studioPhoto, onUse, onOpeningChange, onBusyChange }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const strip = useRef<HTMLDivElement>(null);
@@ -34,7 +34,7 @@ export default function PhotoReelCreator({ audioSettings = DEFAULT_REEL_AUDIO, q
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const [result, setResult] = useState<{ file: File; url: string; duration: number }>();
-  const settings = { quality, titleDuration, titleTiming, title, date, style, duration, motion, format };
+  const settings = { quality, titleDuration, titleTiming, titleDelay, title, date, style, duration, motion, format };
   const locked = disabled || loading || recording;
   useEffect(() => { onOpeningChange(images.length ? { images, duration, format, quality } : undefined); }, [images, duration, format, quality, onOpeningChange]);
   useEffect(() => { onBusyChange(recording); return () => onBusyChange(false); }, [recording, onBusyChange]);
@@ -44,7 +44,7 @@ export default function PhotoReelCreator({ audioSettings = DEFAULT_REEL_AUDIO, q
     return () => { mounted = false; version.current++; abort.current?.abort(); urls.current.forEach(url => URL.revokeObjectURL(url)); };
   }, []);
   useEffect(() => () => { if (result) URL.revokeObjectURL(result.url); }, [result]);
-  useEffect(() => { setResult(undefined); }, [images, title, date, style, titleDuration, titleTiming, duration, motion, format, quality, audioSettings]);
+  useEffect(() => { setResult(undefined); }, [images, title, date, style, titleDuration, titleTiming, titleDelay, duration, motion, format, quality, audioSettings]);
   useEffect(() => {
     if (!active) { setPlaying(false); abort.current?.abort(); }
   }, [active]);
@@ -57,7 +57,7 @@ export default function PhotoReelCreator({ audioSettings = DEFAULT_REEL_AUDIO, q
     if (playing || !canvas.current || !images.length || !logo) return;
     const ctx = canvas.current.getContext('2d');
     if (ctx) drawPhotoReel(ctx, images, logo, settings, time, canvas.current.width, canvas.current.height);
-  }, [images, logo, title, date, style, titleDuration, titleTiming, duration, motion, time, format, playing, quality]);
+  }, [images, logo, title, date, style, titleDuration, titleTiming, titleDelay, duration, motion, time, format, playing, quality]);
   useEffect(() => {
     if (!playing || !active) return;
     const surface = canvas.current; const ctx = surface?.getContext('2d');
@@ -72,7 +72,7 @@ export default function PhotoReelCreator({ audioSettings = DEFAULT_REEL_AUDIO, q
     };
     frame = requestAnimationFrame(tick); return () => cancelAnimationFrame(frame);
     // Preview time is updated by this animation, not a reason to restart it.
-  }, [playing, active, images, logo, title, date, style, titleDuration, titleTiming, duration, format, quality]);
+  }, [playing, active, images, logo, title, date, style, titleDuration, titleTiming, titleDelay, duration, format, quality]);
   const loadPhotos = async (sources: string[], temporary: boolean) => {
     const current = ++version.current; setLoading(true); setError(''); setPlaying(false);
     try {

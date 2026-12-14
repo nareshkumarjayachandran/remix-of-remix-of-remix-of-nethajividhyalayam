@@ -105,3 +105,24 @@ describe('event title timing presets', () => {
     expect(titleWindow('outro', 10, 6)).toEqual({ start: 0, length: 6, end: 6 });
   });
 });
+
+
+describe('custom event title delay', () => {
+  it('starts at the selected delay independently of title duration', () => {
+    for (const delay of [1, 3, 8, 15]) {
+      expect(titleWindow('delay', 5, 30, delay)).toEqual({ start: delay, length: 5, end: delay + 5 });
+    }
+  });
+  it('keeps short video titles inside the available time', () => {
+    expect(titleWindow('delay', 5, 7, 15)).toEqual({ start: 2, length: 5, end: 7 });
+  });
+  it('does not change start or outro timing when delay changes', () => {
+    expect(titleWindow('start', 5, 30, 8)).toEqual({ start: 0, length: 5, end: 5 });
+    expect(titleWindow('outro', 5, 30, 8)).toEqual({ start: 25, length: 5, end: 30 });
+  });
+  it('bounds invalid delays and retains five seconds as default', () => {
+    expect(titleWindow('delay', 5, 30, 0).start).toBe(1);
+    expect(titleWindow('delay', 5, 30, 99).start).toBe(15);
+    expect(titleWindow('delay', 5, 30, NaN).start).toBe(5);
+  });
+});
