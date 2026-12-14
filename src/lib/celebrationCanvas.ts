@@ -1,4 +1,5 @@
 import { resolveEditorialStyle, editorialGreeting } from "./editorialStyles";
+import { STORY_SAFE_ZONE } from "./storySafeZones";
 import { layoutBannerTitle, parseEditorialTitle, wrapText } from "./bannerTitle";
 import { DATE_BADGE_COLORS, parseBadgeDate } from "../../supabase/functions/_shared/dateBadge";
 import { ensureBannerFontLoaded } from "./bannerFonts";
@@ -532,8 +533,9 @@ export async function renderCelebrationBanner(
   const theme = resolveCelebrationTheme(draft.themeId, draft.customTheme);
   const isCustom3D = draft.themeId === "custom-3d";
   const font = resolveBannerFont(draft.fontFamily);
-  const { width, height } = format;
+  const { width } = format;
   const isStory = formatId === "story";
+  const height = isStory ? STORY_SAFE_ZONE.height : format.height;
   const isLandscape = formatId === "landscape";
 
   const photoUrl = draft.artworkMode === "graphic" ? undefined : draft.backgroundImageUrl?.trim();
@@ -546,7 +548,7 @@ export async function renderCelebrationBanner(
   if (isCancelled?.()) return [];
 
   canvas.width = width;
-  canvas.height = height;
+  canvas.height = format.height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return [];
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -554,27 +556,34 @@ export async function renderCelebrationBanner(
   ctx.globalCompositeOperation = "source-over";
   ctx.shadowBlur = 0;
   ctx.shadowColor = "transparent";
-  ctx.clearRect(0, 0, width, height);
+  ctx.clearRect(0, 0, width, canvas.height);
+  // Layout in an unscaled safe window: lettering and photos keep natural proportions.
+  const backgroundY = isStory ? -STORY_SAFE_ZONE.top : 0;
+  ctx.translate(0, isStory ? STORY_SAFE_ZONE.top : 0);
   const boxes: BannerSegmentBox[] = [];
+  const finish = () => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    return isStory ? boxes.map(box => ({ ...box, y: box.y + STORY_SAFE_ZONE.top })) : boxes;
+  };
 
   if (draft.posterLayout === "editorial") {
     renderEditorialPosterLayout(ctx, bgPhoto, emblem, draft, theme, width, height, isStory, isLandscape, boxes);
     drawDateBadge(ctx, draft, width, height, boxes);
-    return boxes;
+    return finish();
   }
 
   if (bgPhoto) {
     renderPhotoPosterLayout(ctx, bgPhoto, emblem, draft, theme, isCustom3D, width, height, isStory, isLandscape, boxes);
     drawDateBadge(ctx, draft, width, height, boxes);
-    return boxes;
+    return finish();
   }
 
   // Background gradient
-  const grad = ctx.createLinearGradient(0, 0, width, height);
+  const grad = ctx.createLinearGradient(0, backgroundY, width, backgroundY + canvas.height);
   grad.addColorStop(0, theme.bgStart);
   grad.addColorStop(1, theme.bgEnd);
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(0, backgroundY, width, canvas.height);
 
   // 3D studio lighting & depth layers
   if (isCustom3D) {
@@ -590,7 +599,7 @@ export async function renderCelebrationBanner(
     topSpecular.addColorStop(0.45, "rgba(255, 255, 255, 0.10)");
     topSpecular.addColorStop(1, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = topSpecular;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, isStory ? -STORY_SAFE_ZONE.top : 0, width, ctx.canvas.height);
 
     const bottomDepth = ctx.createRadialGradient(
       width * 0.82,
@@ -603,7 +612,7 @@ export async function renderCelebrationBanner(
     bottomDepth.addColorStop(0, "rgba(0, 0, 0, 0.36)");
     bottomDepth.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = bottomDepth;
-    ctx.fillRect(0, 0, width, height);
+    ctx.fillRect(0, isStory ? -STORY_SAFE_ZONE.top : 0, width, ctx.canvas.height);
   }
 
   // Soft radial glow behind centre
@@ -618,7 +627,7 @@ export async function renderCelebrationBanner(
   glow.addColorStop(0, "rgba(255, 255, 255, 0.14)");
   glow.addColorStop(1, "rgba(255, 255, 255, 0)");
   ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(0, isStory ? -STORY_SAFE_ZONE.top : 0, width, ctx.canvas.height);
 
   // Festive double border
   const margin = isLandscape ? 32 : 38;
@@ -654,14 +663,14 @@ export async function renderCelebrationBanner(
   const titleFontPrefix = font.titleStyle === "italic" ? "italic " : "";
   const emblemSize = Math.round((isStory ? 168 : isLandscape ? 116 : 132) * logoScale);
   const centerX = width / 2;
-  const logoShift = computeSegmentShift(draft.segmentOffsets?.logo, width, height);
-  const schoolNameShift = computeSegmentShift(draft.segmentOffsets?.schoolName, width, height);
-  const titleShift = computeSegmentShift(draft.segmentOffsets?.title, width, height);
-  const occasionShift = computeSegmentShift(draft.segmentOffsets?.titleOccasion, width, height);
-  const subtitleShift = computeSegmentShift(draft.segmentOffsets?.subtitle, width, height);
-  const greetingShift = computeSegmentShift(draft.segmentOffsets?.greeting, width, height);
-  const metaShift = computeSegmentShift(draft.segmentOffsets?.eventMeta, width, height);
-  const footerShift = computeSegmentShift(draft.segmentOffsets?.footer, width, height);
+  const logoShift = computeSegmentShift(draft.segmentOffsets?.logo, width, ctx.canvas.height);
+  const schoolNameShift = computeSegmentShift(draft.segmentOffsets?.schoolName, width, ctx.canvas.height);
+  const titleShift = computeSegmentShift(draft.segmentOffsets?.title, width, ctx.canvas.height);
+  const occasionShift = computeSegmentShift(draft.segmentOffsets?.titleOccasion, width, ctx.canvas.height);
+  const subtitleShift = computeSegmentShift(draft.segmentOffsets?.subtitle, width, ctx.canvas.height);
+  const greetingShift = computeSegmentShift(draft.segmentOffsets?.greeting, width, ctx.canvas.height);
+  const metaShift = computeSegmentShift(draft.segmentOffsets?.eventMeta, width, ctx.canvas.height);
+  const footerShift = computeSegmentShift(draft.segmentOffsets?.footer, width, ctx.canvas.height);
 
   const emblemY = (isStory ? 130 : isLandscape ? 72 : 84) + logoShift.dy;
   const emblemX = centerX + logoShift.dx;
@@ -746,7 +755,7 @@ export async function renderCelebrationBanner(
     titleScale > 1.15 ? 3 : 2,
     occasionScale,
   );
-  let cursorY = divY + (isStory ? 135 : isLandscape ? 82 : 98);
+  let cursorY = divY + (isStory ? 205 : isLandscape ? 82 : 98);
   if (!hidden.title) {
     let primaryStartY: number | null = null;
     let primaryEndY = cursorY;
@@ -830,7 +839,7 @@ export async function renderCelebrationBanner(
       w: textW + 16,
       h: pillH + 16,
     });
-    cursorY = pillY + pillH + (isStory ? 82 : isLandscape ? 46 : 54);
+    cursorY = pillY + pillH + (isStory ? 125 : isLandscape ? 46 : 54);
   } else {
     cursorY += 20;
   }
@@ -866,7 +875,7 @@ export async function renderCelebrationBanner(
     const metaText = metaParts.join("  •  ");
     const metaFontSize = Math.round((isLandscape ? 21 : 22) * eventMetaScale);
     const metaBoxH = Math.max(46, metaFontSize + 34);
-    const metaY = (isStory ? height - 340 : isLandscape ? height - 168 : height - 196) + metaShift.dy;
+    const metaY = (isStory ? height - 160 : isLandscape ? height - 168 : height - 196) + metaShift.dy;
     const metaBoxX = margin + 44 + metaShift.dx;
     const metaBoxW = width - (margin + 44) * 2;
     ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
@@ -887,7 +896,7 @@ export async function renderCelebrationBanner(
   // Footer band with official school NAP
   const customContact = draft.footerContactText?.trim();
   const footerAddress = (draft.footerAddressText ?? SCHOOL_BRAND.address).trim();
-  const footerY = height - (isStory ? 168 : isLandscape ? 92 : 108) + footerShift.dy;
+  const footerY = height - (isStory ? 80 : isLandscape ? 92 : 108) + footerShift.dy;
   const footerX = centerX + footerShift.dx;
   const contactFontSize = Math.round((isLandscape ? 19 : 20) * footerScale);
   const addressFontSize = Math.round((isLandscape ? 16 : 17) * footerScale);
@@ -927,7 +936,7 @@ export async function renderCelebrationBanner(
   drawDecorativeLines(ctx, resolveBannerLines(draft), theme, width, height, boxes);
 
   drawDateBadge(ctx, draft, width, height, boxes);
-  return boxes;
+  return finish();
 }
 
 function renderPhotoPosterLayout(
@@ -945,27 +954,27 @@ function renderPhotoPosterLayout(
 ) {
   const centerX = width / 2;
   const footerHeight = isStory ? 210 : isLandscape ? 124 : 146;
-  const logoShift = computeSegmentShift(draft.segmentOffsets?.logo, width, height);
-  const schoolNameShift = computeSegmentShift(draft.segmentOffsets?.schoolName, width, height);
-  const titleShift = computeSegmentShift(draft.segmentOffsets?.title, width, height);
-  const occasionShift = computeSegmentShift(draft.segmentOffsets?.titleOccasion, width, height);
-  const subtitleShift = computeSegmentShift(draft.segmentOffsets?.subtitle, width, height);
-  const greetingShift = computeSegmentShift(draft.segmentOffsets?.greeting, width, height);
-  const metaShift = computeSegmentShift(draft.segmentOffsets?.eventMeta, width, height);
-  const footerShift = computeSegmentShift(draft.segmentOffsets?.footer, width, height);
+  const logoShift = computeSegmentShift(draft.segmentOffsets?.logo, width, ctx.canvas.height);
+  const schoolNameShift = computeSegmentShift(draft.segmentOffsets?.schoolName, width, ctx.canvas.height);
+  const titleShift = computeSegmentShift(draft.segmentOffsets?.title, width, ctx.canvas.height);
+  const occasionShift = computeSegmentShift(draft.segmentOffsets?.titleOccasion, width, ctx.canvas.height);
+  const subtitleShift = computeSegmentShift(draft.segmentOffsets?.subtitle, width, ctx.canvas.height);
+  const greetingShift = computeSegmentShift(draft.segmentOffsets?.greeting, width, ctx.canvas.height);
+  const metaShift = computeSegmentShift(draft.segmentOffsets?.eventMeta, width, ctx.canvas.height);
+  const footerShift = computeSegmentShift(draft.segmentOffsets?.footer, width, ctx.canvas.height);
 
   // Solid base behind the photo so transparent uploads never reveal prior artwork
   ctx.fillStyle = theme.bgStart;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(0, isStory ? -STORY_SAFE_ZONE.top : 0, width, ctx.canvas.height);
 
   // Full-bleed photo behind the poster
   drawImageCover(
     ctx,
     bgPhoto,
     0,
-    0,
+    isStory ? -STORY_SAFE_ZONE.top : 0,
     width,
-    height - footerHeight,
+    height - footerHeight + (isStory ? STORY_SAFE_ZONE.top : 0),
     draft.photoZoom ?? 1,
     draft.photoOffsetX ?? 0,
     draft.photoOffsetY ?? 0,
@@ -1031,7 +1040,7 @@ function renderPhotoPosterLayout(
     titleScale > 1.15 ? 3 : 2,
     occasionScale,
   );
-  let cursorY = baseEmblemY + emblemSize + (isStory ? 96 : isLandscape ? 64 : 74);
+  let cursorY = baseEmblemY + emblemSize + (isStory ? 206 : isLandscape ? 64 : 74);
 
   if (!hidden.title) {
     let primaryStartY: number | null = null;
@@ -1172,11 +1181,11 @@ function renderPhotoPosterLayout(
 
   // Solid branded school contact footer band (matches Instagram sample strips)
   const footerTop = height - footerHeight;
-  const footerGrad = ctx.createLinearGradient(0, footerTop, width, height);
+  const footerGrad = ctx.createLinearGradient(0, footerTop, width, height + (isStory ? 280 : 0));
   footerGrad.addColorStop(0, theme.bgStart);
   footerGrad.addColorStop(1, theme.bgEnd);
   ctx.fillStyle = footerGrad;
-  ctx.fillRect(0, footerTop, width, footerHeight);
+  ctx.fillRect(0, footerTop, width, footerHeight + (isStory ? 280 : 0));
 
   if (isCustom3D) {
     const sheen = ctx.createLinearGradient(0, footerTop, 0, height);
@@ -1184,7 +1193,7 @@ function renderPhotoPosterLayout(
     sheen.addColorStop(0.5, "rgba(255, 255, 255, 0)");
     sheen.addColorStop(1, "rgba(0, 0, 0, 0.22)");
     ctx.fillStyle = sheen;
-    ctx.fillRect(0, footerTop, width, footerHeight);
+    ctx.fillRect(0, footerTop, width, footerHeight + (isStory ? 280 : 0));
   }
 
   // Gold/saffron top accent rule on footer
@@ -1315,12 +1324,12 @@ function renderEditorialPosterLayout(
   const eventMetaScale = clampTextScale(draft.eventMetaScale);
   const footerScale = clampTextScale(draft.footerScale);
 
-  const logoShift = computeSegmentShift(draft.segmentOffsets?.logo, width, height);
-  const titleShift = computeSegmentShift(draft.segmentOffsets?.title, width, height);
-  const occasionShift = computeSegmentShift(draft.segmentOffsets?.titleOccasion, width, height);
-  const subtitleShift = computeSegmentShift(draft.segmentOffsets?.subtitle, width, height);
-  const metaShift = computeSegmentShift(draft.segmentOffsets?.eventMeta, width, height);
-  const footerShift = computeSegmentShift(draft.segmentOffsets?.footer, width, height);
+  const logoShift = computeSegmentShift(draft.segmentOffsets?.logo, width, ctx.canvas.height);
+  const titleShift = computeSegmentShift(draft.segmentOffsets?.title, width, ctx.canvas.height);
+  const occasionShift = computeSegmentShift(draft.segmentOffsets?.titleOccasion, width, ctx.canvas.height);
+  const subtitleShift = computeSegmentShift(draft.segmentOffsets?.subtitle, width, ctx.canvas.height);
+  const metaShift = computeSegmentShift(draft.segmentOffsets?.eventMeta, width, ctx.canvas.height);
+  const footerShift = computeSegmentShift(draft.segmentOffsets?.footer, width, ctx.canvas.height);
 
   const style = resolveEditorialStyle(draft.editorialStyle);
   const light = ["warm", "festive", "admissions"].includes(style.id);
@@ -1328,12 +1337,12 @@ function renderEditorialPosterLayout(
   const achievement = style.id === "achievement";
 
   // Reference-inspired palette, independent of classic banner themes.
-  const baseGrad = ctx.createLinearGradient(0, 0, 0, height);
+  const baseGrad = ctx.createLinearGradient(0, isStory ? -STORY_SAFE_ZONE.top : 0, 0, height + (isStory ? 280 : 0));
   baseGrad.addColorStop(0, style.bg);
   baseGrad.addColorStop(0.55, style.bg);
   baseGrad.addColorStop(1, style.end);
   ctx.fillStyle = baseGrad;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(0, isStory ? -STORY_SAFE_ZONE.top : 0, width, ctx.canvas.height);
 
   // Full-bleed photo behind the editorial gradient
   if (bgPhoto) {
@@ -1341,9 +1350,9 @@ function renderEditorialPosterLayout(
       ctx,
       bgPhoto,
       0,
-      0,
+      isStory ? -STORY_SAFE_ZONE.top : 0,
       width,
-      height,
+      ctx.canvas.height,
       draft.photoZoom ?? 1,
       draft.photoOffsetX ?? 0,
       draft.photoOffsetY ?? 0,
@@ -1389,7 +1398,7 @@ function renderEditorialPosterLayout(
   }
 
   if (!hidden.schoolName) {
-    const shift = computeSegmentShift(draft.segmentOffsets?.schoolName, width, height);
+    const shift = computeSegmentShift(draft.segmentOffsets?.schoolName, width, ctx.canvas.height);
     const size = Math.round(24 * clampTextScale(draft.schoolNameScale));
     const x = emblemPad + emblemSize + 22 + shift.dx;
     const y = emblemPad + 35 + shift.dy;
@@ -1421,7 +1430,7 @@ function renderEditorialPosterLayout(
   const heroCenterX = (alignedLeft ? 74 + heroW / 2 : centerX) + titleShift.dx;
   const heroLeftX = heroCenterX - heroW / 2;
   const heroRightX = heroCenterX + heroW / 2;
-  const heroBaselineY = Math.round((achievement ? height * 0.72 : isStory ? 430 : isLandscape ? 290 : 352) + titleShift.dy);
+  const heroBaselineY = Math.round((achievement ? height * 0.72 : isStory ? 580 : isLandscape ? 290 : 352) + titleShift.dy);
 
   const prefixFontSize = Math.max(18, Math.round((isStory ? 34 : isLandscape ? 26 : 30) * titleScale));
   const prefixY = heroBaselineY - Math.round(heroFontSize * 0.86);
@@ -1527,7 +1536,7 @@ function renderEditorialPosterLayout(
   // Greeting remains a separate selectable, movable and resizable object.
   const greeting = editorialGreeting(draft.greeting);
   if (greeting && !hidden.greeting) {
-    const shift = computeSegmentShift(draft.segmentOffsets?.greeting, width, height);
+    const shift = computeSegmentShift(draft.segmentOffsets?.greeting, width, ctx.canvas.height);
     const size = Math.round((isLandscape ? 22 : 26) * clampTextScale(draft.greetingScale));
     const x = centerX + shift.dx;
     const y = (achievement ? height * 0.84 : height * 0.78) + shift.dy;
@@ -1651,7 +1660,7 @@ function drawDateBadge(ctx: CanvasRenderingContext2D, draft: BannerCanvasDraft, 
   const base = Math.min(width / 1080, height / 1080);
   const unit = base * scale * 0.8;
   if (draft.posterLayout === "editorial" && draft.editorialDateStamp) {
-    const shift = computeSegmentShift(draft.segmentOffsets?.dateBadge, width, height);
+    const shift = computeSegmentShift(draft.segmentOffsets?.dateBadge, width, ctx.canvas.height);
     const size = 24 * unit;
     const x = 40 * base + shift.dx, y = 170 * base + shift.dy;
     const text = `${label.month.toUpperCase()} ${label.day}${label.suffix.toUpperCase()}`;
@@ -1662,7 +1671,7 @@ function drawDateBadge(ctx: CanvasRenderingContext2D, draft: BannerCanvasDraft, 
     return;
   }
   const w = 150 * unit, h = 172 * unit;
-  const shift = computeSegmentShift(draft.segmentOffsets?.dateBadge, width, height);
+  const shift = computeSegmentShift(draft.segmentOffsets?.dateBadge, width, ctx.canvas.height);
   const x = width - 32 * base - w + shift.dx, y = 30 * base + shift.dy;
   ctx.save();
   ctx.translate(x, y);

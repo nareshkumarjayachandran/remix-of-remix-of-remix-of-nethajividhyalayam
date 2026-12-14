@@ -12,3 +12,5 @@
 - Fetch staff storage totals through the protected Cloud usage function; never substitute a per-file cap or guessed allowance for total remaining space.
 
 - Validate external photo URLs with the shared `galleryPhotoLink` parser; require a loaded browser preview before saving, and never proxy or copy arbitrary linked images into Cloud storage.
+
+- Keep Story poster content in the unscaled safe window defined in `storySafeZones.ts`, with full-bleed backgrounds and canvas-coordinate hit boxes; preview guides must never enter exports.

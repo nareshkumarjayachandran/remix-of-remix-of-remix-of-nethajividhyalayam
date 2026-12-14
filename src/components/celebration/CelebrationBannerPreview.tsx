@@ -2,6 +2,7 @@ import { parseBadgeDate } from "../../../supabase/functions/_shared/dateBadge";
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { Copy, Eye, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { splitBannerTitle } from "@/lib/bannerTitle";
+import { STORY_SAFE_ZONE } from "@/lib/storySafeZones";
 import {
   hitTestBannerSegment,
   renderCelebrationBanner,
@@ -115,6 +116,7 @@ const CelebrationBannerPreview = ({
   } | null>(null);
   const [dragTarget, setDragTarget] = useState<"photo" | "segment">("segment");
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
+  const [showStoryGuides, setShowStoryGuides] = useState(false);
   const [wheelBadge, setWheelBadge] = useState<string | null>(null);
   const wheelTimerRef = useRef<number | null>(null);
   const hasPhoto = draft.artworkMode !== "graphic" && Boolean(draft.backgroundImageUrl && onPhotoOffsetChange);
@@ -370,6 +372,12 @@ const CelebrationBannerPreview = ({
 
   return (
     <div ref={containerRef} className="relative w-full flex flex-col items-center gap-2 bg-muted/40 rounded-xl p-3 border border-border">
+      {formatId === "story" && (
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <input type="checkbox" checked={showStoryGuides} onChange={e => setShowStoryGuides(e.target.checked)} />
+          Story safe-zone guides (preview only)
+        </label>
+      )}
       <div className={`relative w-full ${maxWidthClass}`}>
         <canvas
           ref={canvasRef}
@@ -390,6 +398,12 @@ const CelebrationBannerPreview = ({
             effectiveMode === "photo" || activeSegment ? "cursor-grab active:cursor-grabbing touch-none" : "cursor-pointer"
           }`}
         />
+        {formatId === "story" && showStoryGuides && (
+          <div aria-hidden="true" data-testid="story-safe-zone-guides" className="pointer-events-none absolute inset-0 overflow-hidden rounded-lg">
+            <div style={{ height: `${STORY_SAFE_ZONE.top / STORY_SAFE_ZONE.canvasHeight * 100}%` }} className="absolute inset-x-0 top-0 border-b border-dashed border-accent bg-foreground/30 flex items-center justify-center text-[10px] text-background">Social app header area</div>
+            <div style={{ height: `${(STORY_SAFE_ZONE.canvasHeight - STORY_SAFE_ZONE.bottom) / STORY_SAFE_ZONE.canvasHeight * 100}%` }} className="absolute inset-x-0 bottom-0 border-t border-dashed border-accent bg-foreground/30 flex items-center justify-center text-[10px] text-background">Social app reply area</div>
+          </div>
+        )}
         {selectedBoxPct && activeSegment && (
           <div
             aria-hidden="true"
