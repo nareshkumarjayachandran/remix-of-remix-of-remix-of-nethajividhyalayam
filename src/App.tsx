@@ -32,6 +32,7 @@ const FeeDesk = lazy(() => import("./pages/FeeDesk"));
 const VideoGallery = lazy(() => import("./pages/VideoGallery"));
 const WorksheetMaker = lazy(() => import("./pages/WorksheetMaker"));
 const SpokenEnglish = lazy(() => import("./pages/SpokenEnglish"));
+const LiveTranslator = lazy(() => import("./pages/LiveTranslator"));
 const KindleReader = lazy(() => import("./pages/KindleReader"));
 const KindleLibraryAdmin = lazy(() => import("./pages/KindleLibraryAdmin"));
 const CelebrationStudio = lazy(() => import("./pages/CelebrationStudio"));
@@ -87,6 +88,7 @@ const App = () => {
               <Route path="/video-gallery" element={<VideoGallery />} />
               <Route path="/worksheet-maker" element={<WorksheetMaker />} />
               <Route path="/spoken-english" element={<SpokenEnglish />} />
+              <Route path="/live-translator" element={<LiveTranslator />} />
               <Route path="/kindle-reader" element={<KindleReader />} />
               <Route path="/kindle-admin" element={<KindleLibraryAdmin />} />
               <Route path="/celebration-studio" element={<CelebrationStudio />} />

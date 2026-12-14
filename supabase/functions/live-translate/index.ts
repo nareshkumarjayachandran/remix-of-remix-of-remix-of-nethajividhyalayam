@@ -1,0 +1,45 @@
+import type {} from "../_shared/ai-gateway/models.d.ts";
+import { GatewayError, PaymentRequiredError, RateLimitError, streamResponse } from "npm:@lovable.dev/ai-gateway@0.2.1";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3.25.76";
+
+const Body = z.object({
+  text: z.string().trim().min(1).max(800),
+  from: z.enum(["en", "ta"]),
+  to: z.enum(["en", "ta"]),
+  context: z.array(z.string().max(400)).max(4).optional(),
+});
+
+const NAMES = { en: "English", ta: "Tamil" } as const;
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json(405, { error: "Method not allowed" });
+  const parsed = Body.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return json(400, { error: parsed.error.flatten().fieldErrors });
+  const { text, from, to, context } = parsed.data;
+
+  const instructions = `You are a live simultaneous interpreter. Translate the speech-recognised ${NAMES[from]} phrase into natural, spoken ${NAMES[to]}.
+Understand intent (NLU): fix obvious speech-recognition errors, keep names, numbers and school terms correct, and keep the speaker's tone.
+${to === "ta" ? "Write colloquial-but-polite Tamil in Tamil script, as spoken in Chennai." : "Write clear, simple Indian English."}
+Output ONLY the translation, with no quotes, notes or transliteration.`;
+  const ctx = context?.length ? `Earlier phrases (context only, do not translate): ${context.join(" | ")}\n\n` : "";
+
+  try {
+    const stream = await streamResponse({
+      model: "openai/gpt-6.1-sol",
+      instructions,
+      input: `${ctx}Translate: ${text}`,
+      reasoning: { effort: "low" },
+    });
+    return stream.toResponse({ headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
+  } catch (e) {
+    if (e instanceof RateLimitError) return json(429, { error: "Too many requests. Please wait a moment." });
+    if (e instanceof PaymentRequiredError) return json(402, { error: "AI translation credits are used up." });
+    if (e instanceof GatewayError) { console.error("gateway", e.code, e.message, e.ids); return json(502, { error: "Translation service unavailable.", code: e.code }); }
+    console.error(e);
+    return json(500, { error: "Translation failed." });
+  }
+});

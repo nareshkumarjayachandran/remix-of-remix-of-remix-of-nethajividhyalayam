@@ -44,6 +44,7 @@ const navItems = [
       { label: "Our Facilities", path: "/facilities" },
       { label: "Worksheet Maker", path: "/worksheet-maker" },
       { label: "Spoken English", path: "/spoken-english" },
+      { label: "Live Translator", path: "/live-translator" },
       { label: "Kindle Reader", path: "/kindle-reader" },
       { label: "Celebration Studio", path: "/celebration-studio" },
       { label: "School Media Centre", path: "/parents-gallery" },

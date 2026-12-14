@@ -1,0 +1,71 @@
+export type TLang = "en" | "ta";
+export const SPEECH_LOCALE: Record<TLang, string> = { en: "en-IN", ta: "ta-IN" };
+export const LANG_LABEL: Record<TLang, string> = { en: "English", ta: "தமிழ்" };
+
+/** Instant local phrasebook (zero-latency NLU layer) for common school conversation. */
+const PHRASES: [string, string][] = [
+  ["hello", "வணக்கம்"], ["good morning", "காலை வணக்கம்"], ["good afternoon", "மதிய வணக்கம்"],
+  ["good evening", "மாலை வணக்கம்"], ["thank you", "நன்றி"], ["thank you very much", "மிக்க நன்றி"],
+  ["yes", "ஆம்"], ["no", "இல்லை"], ["please wait", "தயவுசெய்து காத்திருங்கள்"], ["sorry", "மன்னிக்கவும்"],
+  ["how are you", "நீங்கள் எப்படி இருக்கிறீர்கள்"], ["welcome", "வரவேற்கிறோம்"], ["okay", "சரி"],
+  ["please sit down", "தயவுசெய்து உட்காருங்கள்"], ["goodbye", "போய் வருகிறேன்"],
+];
+const norm = (s: string) => s.toLowerCase().replace(/[.,!?।]/g, "").replace(/\s+/g, " ").trim();
+const EN_TA = new Map(PHRASES.map(([e, t]) => [norm(e), t]));
+const TA_EN = new Map(PHRASES.map(([e, t]) => [norm(t), e.charAt(0).toUpperCase() + e.slice(1)]));
+
+export function localTranslate(text: string, from: TLang, to: TLang): string | null {
+  if (from === to) return text;
+  const key = norm(text);
+  return (from === "en" ? EN_TA : TA_EN).get(key) ?? null;
+}
+
+/** Extract text deltas from a Responses SSE stream chunk buffer. Returns [deltas, remainingBuffer]. */
+export function parseSseDeltas(buffer: string): [string[], string] {
+  const out: string[] = [];
+  const parts = buffer.split("\n");
+  const rest = parts.pop() ?? "";
+  for (const line of parts) {
+    const l = line.trim();
+    if (!l.startsWith("data:")) continue;
+    const data = l.slice(5).trim();
+    if (!data || data === "[DONE]") continue;
+    try {
+      const ev = JSON.parse(data);
+      if (ev.type === "response.output_text.delta" && typeof ev.delta === "string") out.push(ev.delta);
+      if (ev.type === "error") throw new Error(ev.message ?? "Translation error");
+    } catch (e) {
+      if (e instanceof Error && e.message !== "Unexpected end of JSON input" && !(e instanceof SyntaxError)) throw e;
+    }
+  }
+  return [out, rest];
+}
+
+export async function cloudTranslate(text: string, from: TLang, to: TLang, context: string[], signal?: AbortSignal): Promise<string> {
+  const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/live-translate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+    body: JSON.stringify({ text, from, to, context: context.slice(-3) }),
+    signal,
+  });
+  if (!res.ok || !res.body) {
+    const j = await res.json().catch(() => ({}));
+    throw new Error(typeof j.error === "string" ? j.error : "Translation failed");
+  }
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "", result = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const [d, rest] = parseSseDeltas(buf);
+    buf = rest;
+    result += d.join("");
+  }
+  return result.trim();
+}
+
+export async function translate(text: string, from: TLang, to: TLang, context: string[], signal?: AbortSignal) {
+  return localTranslate(text, from, to) ?? cloudTranslate(text, from, to, context, signal);
+}

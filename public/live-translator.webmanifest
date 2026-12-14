@@ -1,0 +1,16 @@
+{
+  "id": "/live-translator",
+  "name": "Nethaji Live Translator",
+  "short_name": "Live Translator",
+  "description": "Live English ⇄ Tamil voice interpreter with captions, by Nethaji Vidhyalayam.",
+  "start_url": "/live-translator",
+  "scope": "/live-translator",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#1a365d",
+  "lang": "en-IN",
+  "icons": [
+    { "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/pwa-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
