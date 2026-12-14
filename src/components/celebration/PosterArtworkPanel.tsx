@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import CampusPhotoQueue from "./CampusPhotoQueue";
+import StudioPhotoLibrary from "./StudioPhotoLibrary";
 import type { BannerFormatId, PosterLayoutId } from "@/lib/celebrationPresets";
 
 interface LocalCampusPhoto {
@@ -34,6 +35,7 @@ interface PosterArtworkPanelProps {
   posterLayout?: PosterLayoutId;
   onPromptChange: (value: string) => void;
   onImageChange: (dataUrl: string | undefined) => void;
+  onLibraryImageChange?: (url: string) => void;
 }
 
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
@@ -55,6 +57,7 @@ const PosterArtworkPanel = ({
   posterLayout = "classic",
   onPromptChange,
   onImageChange,
+  onLibraryImageChange,
 }: PosterArtworkPanelProps) => {
   const [generating, setGenerating] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -312,6 +315,15 @@ const PosterArtworkPanel = ({
         <p id="cel-ai-auto-note" className="text-[11px] leading-snug text-muted-foreground">{defaultArtworkMode === "ai" && dailyAutoBroadcastEnabled ? "Automatic AI generation is active because Generate AI Photo is your default and Daily Auto-Broadcast is ON." : "Automatic AI generation runs only when Generate AI Photo is set as your default and Daily Auto-Broadcast is ON. You can always press Generate AI Photo manually."}</p>
         {artworkMode === "ai" && defaultArtworkMode === "ai" && defaultReady && !signedIn && <p className="text-xs text-muted-foreground">Sign in as school staff below to use automatic AI generation.</p>}
       </div>
+      <StudioPhotoLibrary
+        backgroundImageUrl={backgroundImageUrl}
+        active={artworkMode !== "graphic"}
+        disabled={generating}
+        onApply={(url) => {
+          if (onLibraryImageChange) onLibraryImageChange(url);
+          else { onArtworkModeChange("upload"); onImageChange(url); }
+        }}
+      />
       {artworkMode === "graphic" && <p className="text-xs text-muted-foreground">Use the colour, font, logo and text controls below. Any selected photo is kept while you switch options.</p>}
       {artworkMode === "ai" && <Textarea
         id="cel-ai-prompt"

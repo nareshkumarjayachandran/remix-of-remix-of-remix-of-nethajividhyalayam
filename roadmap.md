@@ -212,3 +212,7 @@
 # External gallery photo links
 - [x] Add staff photo-link mode, image preview and public-gallery integration without changing uploads or gallery appearance.
 - [x] Check validation, real staff saving/removal, public zoom and phone layout; 53 tests pass. External school-hosted photo verified; Drive conversion is tested but real Drive provider display is not verified.
+
+# Curated realistic backgrounds
+- [x] Verify eight free-use photographs and preserve hosted full-size images/thumbnails with source and licence details.
+- [x] Add one-tap library selection without AI calls; 13 focused tests pass. Browser checks cover all eight photos, real PNG export, atomic undo/redo, failed-load recovery and phone/tablet/PC layout; no social posts sent.
