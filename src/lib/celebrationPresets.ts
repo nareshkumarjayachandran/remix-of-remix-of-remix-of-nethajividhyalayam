@@ -898,6 +898,19 @@ export function draftFromPreset(presetId: string, year = Number(new Intl.DateTim
   };
 }
 
+/** Studio occasion picks start as graphics; artwork is chosen explicitly afterward. */
+export function graphicOccasionDraft(next: CelebrationDraft, showEventDetails?: boolean): CelebrationDraft {
+  return {
+    ...next,
+    showEventDetails: showEventDetails ?? false,
+    artworkMode: "graphic",
+    backgroundImageUrl: undefined,
+    photoZoom: 1,
+    photoOffsetX: 0,
+    photoOffsetY: 0,
+  };
+}
+
 export function draftForFestivalYear(draft: CelebrationDraft, year: number): CelebrationDraft {
   const date = presetDateForYear(draft.presetId, year);
   if (!date) return draft;
