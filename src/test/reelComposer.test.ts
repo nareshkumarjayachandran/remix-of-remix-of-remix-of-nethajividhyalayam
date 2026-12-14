@@ -92,3 +92,16 @@ it('offers lower-load HD without changing format proportions or Full HD choice',
  expect(getReelExportSize('square')).toEqual({ width: 720, height: 720 });
  expect(getReelExportSize('vertical', 'full')).toEqual({ width: 1080, height: 1920 });
 });
+
+import { titleWindow } from '@/lib/reelComposer';
+describe('event title timing presets', () => {
+  it('starts at 0, after 5 seconds, or ends at the video end', () => {
+    expect(titleWindow('start', 5, 30)).toEqual({ start: 0, length: 5, end: 5 });
+    expect(titleWindow('delay', 5, 30)).toEqual({ start: 5, length: 5, end: 10 });
+    expect(titleWindow('outro', 5, 30)).toEqual({ start: 25, length: 5, end: 30 });
+  });
+  it('keeps the title inside short videos', () => {
+    expect(titleWindow('delay', 5, 7).end).toBeLessThanOrEqual(7);
+    expect(titleWindow('outro', 10, 6)).toEqual({ start: 0, length: 6, end: 6 });
+  });
+});

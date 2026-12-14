@@ -10,7 +10,7 @@ import VideoPublishPanel from './VideoPublishPanel';
 import PhotoReelCreator, { type PhotoOpening } from './PhotoReelCreator';
 import VideoBrander from './VideoBrander';
 import { validateSourceVideo } from '@/lib/reelEditing';
-import { DEFAULT_TITLE_SECONDS, REEL_LABELS, type ReelQuality, type ReelLabelStyle } from '@/lib/reelComposer';
+import { DEFAULT_TITLE_SECONDS, type TitleTiming, REEL_LABELS, type ReelQuality, type ReelLabelStyle } from '@/lib/reelComposer';
 
 import { DEFAULT_REEL_AUDIO } from '@/lib/reelAudio';
 import ReelAudioPanel from './ReelAudioPanel';
@@ -33,12 +33,13 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
   const [branding, setBranding] = useState(false);
   const [quality, setQuality] = useState<ReelQuality>('smooth');
   const [titleDuration, setTitleDuration] = useState(DEFAULT_TITLE_SECONDS);
+  const [titleTiming, setTitleTiming] = useState<TitleTiming>('start');
   const [labelStyle, setLabelStyle] = useState<ReelLabelStyle>('gold');
   const [opening, setOpening] = useState<PhotoOpening>();
   const [audioSettings, setAudioSettings] = useState(DEFAULT_REEL_AUDIO);
 
   useEffect(() => () => { if (finished) URL.revokeObjectURL(finished.url); }, [finished]);
-  useEffect(() => { setFinished(null); }, [reel, title, date, labelStyle, titleDuration, opening, quality, audioSettings]);
+  useEffect(() => { setFinished(null); }, [reel, title, date, labelStyle, titleDuration, titleTiming, opening, quality, audioSettings]);
   const output = finished ?? reel;
   const ready = Boolean(output && (finished || alreadyBranded) && !validateReelFile(output.file) && !validateReelDuration(output.duration));
 
@@ -82,7 +83,7 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
 
   const videoPreview = output ? (
         <div className="space-y-3">
-          <BrandedVideoPlayer key={output.url} src={output.url} title={title} date={date} branding={!ready} labelStyle={labelStyle} titleDuration={titleDuration} active={active} onError={() => setError('This video cannot play here. Try an MP4 with H.264 video and AAC audio.')} />
+          <BrandedVideoPlayer key={output.url} src={output.url} title={title} date={date} branding={!ready} labelStyle={labelStyle} titleDuration={titleDuration} titleTiming={titleTiming} active={active} onError={() => setError('This video cannot play here. Try an MP4 with H.264 video and AAC audio.')} />
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="font-medium break-all">{output.name}</span>
             <span className="text-muted-foreground">{output.duration.toFixed(1)} seconds · {(output.size / (1024 * 1024)).toFixed(1)} MB</span>
@@ -109,16 +110,19 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
       <fieldset disabled={publishing || composing || branding} className="space-y-2">
         <legend className="text-sm font-medium mb-2">Animated Occasion Label</legend>
         <div className="flex flex-wrap gap-2">{REEL_LABELS.map(style => <Button key={style.id} size="sm" variant={labelStyle === style.id ? 'default' : 'outline'} aria-pressed={labelStyle === style.id} onClick={() => setLabelStyle(style.id)}>{style.name}</Button>)}</div>
-        <p className="text-xs text-muted-foreground">Your chosen label is included in the finished MP4 when you bake. School name appears for the first 5 seconds. Event Title uses the duration below, starting at the beginning of the finished video.</p>
+        <p className="text-xs text-muted-foreground">Your chosen label is included in the finished MP4 when you bake. School name appears for the first 5 seconds. Event Title uses the timing and duration below.</p>
         <Label htmlFor="reel-quality">Video Quality</Label>
         <select id="reel-quality" value={quality} onChange={e => setQuality(e.target.value as ReelQuality)} className="w-full rounded-md border border-input bg-background p-2 text-sm"><option value="smooth">Smooth HD · Recommended for reliable recording</option><option value="full">Full HD · Best on a powerful computer</option></select>
         <p className="text-xs text-muted-foreground">Smooth HD reduces recording load while keeping every edge visible. Use Full HD when your computer records smoothly.</p>
         <Label htmlFor="event-title-duration">Event Title Duration: {titleDuration} seconds</Label>
         <input id="event-title-duration" type="range" min="1" max="90" step="1" value={titleDuration} onChange={e => setTitleDuration(Number(e.target.value))} className="w-full accent-primary" />
+        <Label>Event Title Timing</Label>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Event Title Timing">{([['start', 'Video Start (0s)'], ['delay', 'After 5 Seconds'], ['outro', 'Final Seconds (Outro)']] as const).map(([id, name]) => <Button key={id} type="button" size="sm" variant={titleTiming === id ? 'default' : 'outline'} aria-pressed={titleTiming === id} onClick={() => setTitleTiming(id)}>{name}</Button>)}</div>
+        <p className="text-xs text-muted-foreground">{titleTiming === 'start' ? 'Title appears at the very start of the video.' : titleTiming === 'delay' ? 'Opening footage plays for 5 seconds, then the title appears.' : 'Title appears near the end and finishes exactly when the video ends.'}</p>
         <p className="text-xs text-muted-foreground">Fades out at the selected time, or when the video ends. Applies to all four label styles, photo reels and baked MP4s.</p>
       </fieldset>
       <ReelAudioPanel settings={audioSettings} active={active} disabled={publishing || composing || branding || checking} source={reel?.url} onChange={settings => { setAudioSettings(settings); setAlreadyBranded(false); }} />
-      <PhotoReelCreator audioSettings={audioSettings} quality={quality} titleDuration={titleDuration} title={title} date={date} style={labelStyle} active={active} disabled={publishing || checking || branding} onOpeningChange={setOpening} onBusyChange={setComposing} studioPhoto={studioPhoto} onUse={(file, duration) => {
+      <PhotoReelCreator audioSettings={audioSettings} quality={quality} titleDuration={titleDuration} titleTiming={titleTiming} title={title} date={date} style={labelStyle} active={active} disabled={publishing || checking || branding} onOpeningChange={setOpening} onBusyChange={setComposing} studioPhoto={studioPhoto} onUse={(file, duration) => {
         const invalid = validateReelFile(file) || validateReelDuration(duration);
         if (invalid) { setError(invalid); return; }
         selectionVersion.current++; if (pendingUrl.current) URL.revokeObjectURL(pendingUrl.current); pendingUrl.current = null;
@@ -142,7 +146,7 @@ export default function EventVideoPanel({ active, studioPhoto }: { active: boole
       </section>
       {!ready && videoPreview}
       {reel && <div hidden={Boolean(finished)}>
-        <VideoBrander audioSettings={audioSettings} quality={quality} titleDuration={titleDuration} key={reel.url} source={reel} opening={opening} active={active && !finished} title={title} date={date} style={labelStyle} disabled={publishing || composing || checking} onBusyChange={setBranding} onBranded={(file, duration) => {
+        <VideoBrander audioSettings={audioSettings} quality={quality} titleDuration={titleDuration} titleTiming={titleTiming} key={reel.url} source={reel} opening={opening} active={active && !finished} title={title} date={date} style={labelStyle} disabled={publishing || composing || checking} onBusyChange={setBranding} onBranded={(file, duration) => {
           setError(''); setFinished({ url: URL.createObjectURL(file), name: file.name, size: file.size, duration, file });
         }} />
       </div>}

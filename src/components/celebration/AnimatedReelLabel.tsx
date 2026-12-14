@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { drawReelLabel, drawReelContacts, drawReelSchoolName, SCHOOL_NAME_SECONDS, titleDisplaySeconds, type ReelLabelStyle } from '@/lib/reelComposer';
+import { drawReelLabel, drawReelContacts, drawReelSchoolName, SCHOOL_NAME_SECONDS, titleWindow, type ReelLabelStyle, type TitleTiming } from '@/lib/reelComposer';
 
 
-export default function AnimatedReelLabel({ video, title, date, style, active, ratio, titleDuration }: { video: React.RefObject<HTMLVideoElement>; title: string; date: string; style?: ReelLabelStyle; active: boolean; ratio: number; displayHeight?: number; titleDuration?: number }) {
-  const LABEL_SECONDS = titleDisplaySeconds(titleDuration);
+export default function AnimatedReelLabel({ video, title, date, style, active, ratio, titleDuration, titleTiming }: { video: React.RefObject<HTMLVideoElement>; title: string; date: string; style?: ReelLabelStyle; active: boolean; ratio: number; displayHeight?: number; titleDuration?: number; titleTiming?: TitleTiming }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   // A modest canvas resolution keeps the overlay light so the video decoder never stutters.
   const width = Math.round(720 * Math.max(1, ratio));
@@ -14,18 +13,19 @@ export default function AnimatedReelLabel({ video, title, date, style, active, r
     let frame = 0;
     const paint = () => {
       const time = el?.currentTime ?? 0;
+      const win = titleWindow(titleTiming, titleDuration, el?.duration ?? 0);
       ctx.clearRect(0, 0, width, height);
-      if (time < LABEL_SECONDS) drawReelLabel(ctx, { title, date, style: style ?? 'editorial' }, time, LABEL_SECONDS, width, height);
+      if (time >= win.start && time < win.end) drawReelLabel(ctx, { title, date, style: style ?? 'editorial' }, time - win.start, win.length, width, height);
       const m = Math.min(width, height);
       if (time < SCHOOL_NAME_SECONDS) drawReelSchoolName(ctx, time, width, height, width * .05 + m * .16, height * .05, m * .14);
       drawReelContacts(ctx, width, height);
     };
     // Animate only while the intro title is on screen; afterwards the overlay stays static.
-    const loop = () => { paint(); const t = el?.currentTime ?? 0; if (el && !el.paused && t < Math.max(LABEL_SECONDS, SCHOOL_NAME_SECONDS)) frame = requestAnimationFrame(loop); };
+    const loop = () => { paint(); const t = el?.currentTime ?? 0; if (el && !el.paused && t < Math.max(titleWindow(titleTiming, titleDuration, el.duration).end, SCHOOL_NAME_SECONDS)) frame = requestAnimationFrame(loop); };
     const start = () => { cancelAnimationFrame(frame); loop(); };
     paint();
-    el?.addEventListener('play', start); el?.addEventListener('seeked', start);
-    return () => { cancelAnimationFrame(frame); el?.removeEventListener('play', start); el?.removeEventListener('seeked', start); };
-  }, [title, date, style, active, video, width, height, LABEL_SECONDS]);
+    el?.addEventListener('play', start); el?.addEventListener('seeked', start); el?.addEventListener('loadedmetadata', start);
+    return () => { cancelAnimationFrame(frame); el?.removeEventListener('play', start); el?.removeEventListener('seeked', start); el?.removeEventListener('loadedmetadata', start); };
+  }, [title, date, style, active, video, width, height, titleDuration, titleTiming]);
   return <canvas ref={canvas} width={width} height={height} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />;
 }

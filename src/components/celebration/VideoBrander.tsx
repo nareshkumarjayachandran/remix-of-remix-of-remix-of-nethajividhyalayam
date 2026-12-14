@@ -14,10 +14,10 @@ import { createReelAudioMix, DEFAULT_REEL_AUDIO, type ReelAudioMix, type ReelAud
 
 export const MAX_BRANDED_SECONDS = MAX_FINISHED_SECONDS;
 
-type Props = { audioSettings?: ReelAudioSettings; quality?: ReelQuality; titleDuration?: number; source: { url: string; duration: number }; title: string; date: string; style: ReelLabelStyle; disabled: boolean; active: boolean; opening?: PhotoOpening; onBusyChange: (busy: boolean) => void; onBranded: (file: File, duration: number) => void };
+type Props = { audioSettings?: ReelAudioSettings; quality?: ReelQuality; titleDuration?: number; titleTiming?: import('@/lib/reelComposer').TitleTiming; source: { url: string; duration: number }; title: string; date: string; style: ReelLabelStyle; disabled: boolean; active: boolean; opening?: PhotoOpening; onBusyChange: (busy: boolean) => void; onBranded: (file: File, duration: number) => void };
 
 /** Burns the school crest, animated title and contacts into an uploaded video, keeping its sound and natural proportions. */
-export default function VideoBrander({ audioSettings = DEFAULT_REEL_AUDIO, quality = 'smooth', titleDuration, source, title, date, style, disabled, active, opening, onBusyChange, onBranded }: Props) {
+export default function VideoBrander({ audioSettings = DEFAULT_REEL_AUDIO, quality = 'smooth', titleDuration, titleTiming, source, title, date, style, disabled, active, opening, onBusyChange, onBranded }: Props) {
   const abort = useRef<AbortController>();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -84,7 +84,7 @@ export default function VideoBrander({ audioSettings = DEFAULT_REEL_AUDIO, quali
       const ctx = canvas.getContext('2d')!;
       mix = await createReelAudioMix(audioSettings, signal, video);
       const duration = total;
-      const settings = { quality, titleDuration, title, date, style };
+      const settings = { quality, titleDuration, titleTiming, title, date, style };
       // The source stays paused (and silent) throughout the photo opening.
       const introStarted = performance.now();
       let playbackStarted = false; let playbackError: unknown;
