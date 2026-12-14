@@ -227,6 +227,3 @@
 
 # Remove stock-photo auto-selector
 - [x] Remove automatic occasion photos, selector text and unused stock-photo library; 47 tests pass and signed-in PC/tablet/phone checks confirm graphic picks and Undo/Redo without stock or AI requests.
-
-# Story poster alignment
-- [x] Adapt all three Story layouts to social safe bounds and add optional preview-only guides; 28 tests pass, with signed-in PC/tablet/phone checks and a real PNG download. Actual WhatsApp/Instagram posting was not performed.
