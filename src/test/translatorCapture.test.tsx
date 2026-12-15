@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CameraCapture from "@/components/translator/CameraCapture";
+import MediaTranslationPanel from "@/components/translator/MediaTranslationPanel";
 import LiveTranslator from "@/pages/LiveTranslator";
 import { MEDIA_LIMIT, NOTE_SECONDS } from "@/lib/translatorMedia";
 
@@ -130,4 +131,17 @@ it("uses the existing live speech pipeline inside Voice notes and stops on retur
   fireEvent.click(screen.getByRole("button", { name: "Back to voice notes" }));
   expect(Recognition.last.stop).toHaveBeenCalled();
   await waitFor(() => expect(screen.getByRole("button", { name: "Record voice note" })).toBeVisible());
+});
+
+it.each(["photo", "video"] as const)("opens %s capture from the header and guards translation without media", async kind => {
+  getUserMedia.mockRejectedValue(new Error("denied"));
+  render(<MediaTranslationPanel kind={kind} from="en" to="ta" speak={vi.fn()} onWorking={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: kind === "photo" ? "Take photo" : "Record video" }));
+  await screen.findByText(kind === "photo" ? "Allow camera access, or use Upload instead." : "Allow camera and microphone access, or use Upload instead.");
+  fireEvent.click(screen.getByRole("button", { name: "Transcribe & translate with AI" }));
+  expect(screen.getByText(`Choose a ${kind} or paste a direct media link first.`)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "URL" }));
+  expect(screen.getByLabelText(`Direct ${kind} URL`)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+  expect(screen.getByLabelText(`${kind === "photo" ? "Photo" : "Video"} file`)).toBeVisible();
 });

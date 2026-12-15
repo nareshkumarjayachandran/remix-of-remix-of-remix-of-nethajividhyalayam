@@ -7,7 +7,8 @@ import CameraCapture from "./CameraCapture";
 
 type Kind = "audio" | "photo" | "video";
 export default function MediaTranslationPanel({ kind, from, to, speak, onWorking, onLiveVoice }: { kind: Kind; from: TLang; to: TLang; speak: (text: string, lang: TLang) => void; onWorking: (busy: boolean) => void; onLiveVoice?: () => void }) {
-  const [inputMode, setInputMode] = useState<"upload" | "url">("upload");
+  const [inputMode, setInputMode] = useState<"record" | "upload" | "url">("upload");
+  const [cameraRequest, setCameraRequest] = useState(0);
   const [file, setFile] = useState<Blob | null>(null);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
@@ -68,7 +69,7 @@ export default function MediaTranslationPanel({ kind, from, to, speak, onWorking
   };
   const process = async () => {
     if (locked) return;
-    if (inputMode === "upload" && !file || inputMode === "url" && !url.trim()) { setNotice(`Choose a ${label.toLowerCase()} or paste a direct media link first.`); field.current?.focus(); return; }
+    if (inputMode !== "url" && !file || inputMode === "url" && !url.trim()) { setNotice(`Choose a ${label.toLowerCase()} or paste a direct media link first.`); field.current?.focus(); return; }
     const abort = new AbortController(); controller.current = abort; setBusy(true); resetOutput();
     try {
       const media = inputMode === "url" ? await fetchMedia(url, kind, abort.signal) : file!;
@@ -85,23 +86,24 @@ export default function MediaTranslationPanel({ kind, from, to, speak, onWorking
   return <section className="rounded-2xl border bg-card p-4 sm:p-5 space-y-4" aria-label={`${label} translation`}>
     <div className="flex items-center justify-between gap-2 flex-wrap">
       <h2 className="font-semibold">{kind === "audio" ? "Voice notes & transcription" : kind === "photo" ? "Translate text in a photo" : "Translate video speech"}</h2>
-      <div className="flex gap-1 rounded-lg bg-muted p-1">
-        {(["upload", "url"] as const).map(m => <Button key={m} size="sm" variant={inputMode === m ? "secondary" : "ghost"} disabled={locked} onClick={() => { setInputMode(m); resetOutput(); }}>{m === "upload" ? "Upload" : "URL"}</Button>)}
+      <div role="group" aria-label={`${label} input options`} className="flex max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1">
+        <Button size="sm" className="px-2 text-xs sm:text-sm" variant={inputMode === "record" ? "secondary" : "ghost"} aria-pressed={inputMode === "record"} disabled={locked} onClick={() => { setInputMode("record"); resetOutput(); if (kind === "audio") void record(); else setCameraRequest(n => n + 1); }}>{kind === "photo" ? "Take photo" : kind === "video" ? "Record video" : "Record voice note"}</Button>
+        {(["upload", "url"] as const).map(m => <Button key={m} size="sm" className="px-2 text-xs sm:text-sm" variant={inputMode === m ? "secondary" : "ghost"} aria-pressed={inputMode === m} disabled={locked} onClick={() => { setInputMode(m); resetOutput(); }}>{m === "upload" ? "Upload" : "URL"}</Button>)}
+        {kind === "audio" && <Button size="sm" className="px-2 text-xs sm:text-sm" variant="ghost" disabled={locked} onClick={onLiveVoice}>Live voice</Button>}
       </div>
     </div>
     {inputMode === "upload" ? <div className="space-y-3">
       <label className="block text-sm font-medium">{label} file
         <input ref={field} type="file" aria-label={`${label} file`} accept={kind === "photo" ? "image/jpeg,image/png,image/webp" : kind === "audio" ? "audio/*" : "video/mp4,video/webm"} disabled={locked} onChange={e => selectFile(e.target.files?.[0] || null)} className="mt-2 block w-full min-w-0 rounded-lg border bg-background p-2 text-sm file:mr-3 file:border-0 file:rounded-md file:bg-muted file:p-2" />
       </label>
+    </div> : inputMode === "url" ? <label className="block text-sm font-medium">Direct {label.toLowerCase()} URL
+      <input ref={field} type="url" value={url} disabled={locked} onChange={e => { setUrl(e.target.value); resetOutput(); }} placeholder="https://example.com/media" className="mt-2 w-full rounded-lg border bg-background p-3 text-sm" />
+    </label> : null}
+    {inputMode !== "url" && <div className="space-y-3">
       {name && <p className="text-xs text-muted-foreground break-all">{name}</p>}
       {preview && (kind === "photo" ? <img src={preview} alt="Selected photo for translation" className="max-h-48 mx-auto object-contain rounded-lg" /> : kind === "audio" ? <audio src={preview} controls className="w-full" /> : <video src={preview} controls playsInline className="w-full max-h-56 rounded-lg" />)}
-    </div> : <label className="block text-sm font-medium">Direct {label.toLowerCase()} URL
-      <input ref={field} type="url" value={url} disabled={locked} onChange={e => { setUrl(e.target.value); resetOutput(); }} placeholder="https://example.com/media" className="mt-2 w-full rounded-lg border bg-background p-3 text-sm" />
-    </label>}
-    {kind === "audio" ? <div className="flex flex-wrap gap-2">
-      <Button variant="outline" disabled={busy || requestingMic} onClick={recording ? stopRecording : record}>{recording ? <Square className="mr-2 h-4 w-4" /> : <Mic className="mr-2 h-4 w-4" />}{recording ? "Stop recording" : "Record voice note"}</Button>
-      <Button variant="outline" disabled={locked} onClick={onLiveVoice}><Mic className="mr-2 h-4 w-4" />Live voice</Button>
-    </div> : <CameraCapture kind={kind} disabled={busy || recording} onWorking={setCameraWorking} onCapture={(captured, capturedName) => { resetOutput(); setFile(captured); setName(capturedName); setInputMode("upload"); }} />}
+    </div>}
+    {kind === "audio" ? recording && <Button variant="outline" onClick={stopRecording}><Square className="mr-2 h-4 w-4" />Stop recording</Button> : <CameraCapture kind={kind} hideTrigger openRequest={cameraRequest} disabled={busy || recording} onWorking={setCameraWorking} onCapture={(captured, capturedName) => { resetOutput(); setFile(captured); setName(capturedName); setInputMode("record"); }} />}
     <p className="text-xs text-muted-foreground">{kind === "photo" ? "JPG, PNG or WebP · 20 MB maximum." : "Up to 3 minutes · 20 MB maximum."} Direct links must allow browser access; YouTube/social sharing pages are not supported.</p>
     <p className="text-xs text-muted-foreground">Translate sends {kind === "photo" ? "the photo" : "the audio"} to AI for transcription and translation. AI usage applies. No media is saved in school storage; provider processing policies still apply.</p>
     <div className="flex gap-2">

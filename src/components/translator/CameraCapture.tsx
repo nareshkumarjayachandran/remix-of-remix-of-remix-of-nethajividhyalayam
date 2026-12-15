@@ -3,8 +3,9 @@ import { Camera, Video, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MEDIA_LIMIT, NOTE_SECONDS, validateMediaFile } from "@/lib/translatorMedia";
 
-export default function CameraCapture({ kind, disabled, onCapture, onWorking }: {
+export default function CameraCapture({ kind, disabled, onCapture, onWorking, openRequest = 0, hideTrigger = false }: {
   kind: "photo" | "video"; disabled: boolean;
+  openRequest?: number; hideTrigger?: boolean;
   onCapture: (file: Blob, name: string) => void; onWorking: (working: boolean) => void;
 }) {
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -48,6 +49,7 @@ export default function CameraCapture({ kind, disabled, onCapture, onWorking }: 
     } catch { if (mounted.current && attempt === generation.current) setNotice(`Allow camera${kind === "video" ? " and microphone" : ""} access, or use Upload instead.`); }
     finally { if (mounted.current && attempt === generation.current) setOpening(false); }
   };
+  useEffect(() => { if (openRequest > 0) void open(); }, [openRequest]);
   const deliver = (blob: Blob, name: string) => {
     try { validateMediaFile(blob, kind); onCapture(blob, name); close(); }
     catch (e) { setNotice((e as Error).message); setSaving(false); }
@@ -93,7 +95,7 @@ export default function CameraCapture({ kind, disabled, onCapture, onWorking }: 
   };
 
   return <div className="space-y-3">
-    {!working && <Button variant="outline" disabled={disabled} onClick={open}>{kind === "photo" ? <Camera className="mr-2 h-4 w-4" /> : <Video className="mr-2 h-4 w-4" />}{kind === "photo" ? "Take photo" : "Record video"}</Button>}
+    {!working && !hideTrigger && <Button variant="outline" disabled={disabled} onClick={open}>{kind === "photo" ? <Camera className="mr-2 h-4 w-4" /> : <Video className="mr-2 h-4 w-4" />}{kind === "photo" ? "Take photo" : "Record video"}</Button>}
     {working && <div className="rounded-xl border p-3 space-y-3">
       {opening ? <p role="status" className="text-sm">Opening camera…</p> : <video ref={preview} aria-label="Live camera preview" autoPlay muted playsInline className="w-full max-h-64 rounded-lg object-contain bg-muted" />}
       <p className="text-xs text-muted-foreground">{recording ? "Recording video and sound… Maximum 3 minutes / 20 MB." : "Camera preview stays on this device. Capture first, then choose Transcribe & translate with AI."}</p>
