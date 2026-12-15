@@ -1,0 +1,59 @@
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { fetchMedia } from "@/lib/translatorMedia";
+import { transcribeVoiceNote, type VoiceNoteProvider } from "@/lib/voiceNoteTranscription";
+import { translate, type TLang } from "@/lib/liveTranslator";
+import Pronunciation from "./Pronunciation";
+
+export default function VoiceNoteTranscription({ file, url, from, to, onWorking, speak }: {
+  file: Blob | null; url: string; from: TLang; to: TLang; onWorking: (working: boolean) => void; speak: (text: string, lang: TLang) => void;
+}) {
+  const [provider, setProvider] = useState<VoiceNoteProvider>("local");
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [text, setText] = useState("");
+  const [target, setTarget] = useState("");
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => { controller.current?.abort(); onWorking(false); }, [onWorking]);
+  useEffect(() => { controller.current?.abort(); setConsent(false); setText(""); setTarget(""); setNotice(""); }, [file, url, from, to, provider]);
+  const run = async () => {
+    if (busy) return;
+    const abort = new AbortController(); controller.current = abort;
+    setBusy(true); onWorking(true); setText(""); setTarget("");
+    try {
+      const input = file ?? await fetchMedia(url, "audio", abort.signal);
+      const original = await transcribeVoiceNote(input, from, provider, consent, abort.signal, setNotice);
+      if (abort.signal.aborted) throw new DOMException("Transcription cancelled", "AbortError");
+      setText(original); setNotice(original ? "Transcription complete. Review the text for mistakes." : "No speech was detected. Try a clearer recording.");
+    } catch (error) { if (!abort.signal.aborted) setNotice((error as Error).message); }
+    finally { if (controller.current === abort) { setBusy(false); onWorking(false); } }
+  };
+  const translateText = async () => {
+    const abort = new AbortController(); controller.current = abort; setBusy(true); onWorking(true);
+    try { const result = await translate(text, from, to, [], abort.signal); if (!abort.signal.aborted) { setTarget(result); setNotice(""); } }
+    catch (error) { if (!abort.signal.aborted) setNotice((error as Error).message); }
+    finally { setBusy(false); onWorking(false); }
+  };
+  return <div className="space-y-3 rounded-xl border p-3">
+    <label className="block text-sm font-medium">Transcription method
+      <select aria-label="Transcription method" disabled={busy} value={provider} onChange={e => setProvider(e.target.value as VoiceNoteProvider)} className="mt-1 w-full rounded-lg border bg-background p-2 text-sm">
+        <option value="local">On-device Whisper · Free, no keys</option>
+        <option value="groq">Groq Whisper · School staff / free-plan confirmation required</option>
+        <option value="google" disabled>Google Speech-to-Text · OFF (prevent charges)</option>
+      </select>
+    </label>
+    <p className="text-xs text-muted-foreground">{provider === "local" ? "Audio stays on this device. First use downloads a speech model (tens of MB); loading and transcription can take seconds or minutes. Tiny Whisper can mishear Tamil—review the transcript." : "Audio is sent to Groq only when you allow it and tap Transcribe. School staff sign-in required. Groq stays off until the owner confirms the saved account is on its Free plan. No automatic retries or fallback."} Google Speech-to-Text is OFF. No Lovable AI is used.</p>
+    {provider === "groq" && <label className="flex items-start gap-2 text-sm"><input type="checkbox" disabled={busy} checked={consent} onChange={e => setConsent(e.target.checked)} />Allow sending this voice note to Groq for transcription</label>}
+    <div className="flex flex-wrap gap-2">
+      <Button disabled={busy || (provider === "groq" && !consent)} onClick={() => void run()}>Transcribe</Button>
+      {busy && <Button variant="outline" onClick={() => controller.current?.abort()}>Cancel transcription</Button>}
+    </div>
+    {notice && <p role="status" className="text-sm">{notice}</p>}
+    {text && <div className="space-y-2"><p className="text-xs font-semibold text-muted-foreground">Original transcript</p><p className="whitespace-pre-wrap text-sm">{text}</p><Pronunciation text={text} lang={from} />
+      <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={() => void translateText()}>Translate transcript</Button><Button size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(text).catch(() => setNotice("Could not copy. Select the transcript text to copy it."))}>Copy transcript</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => { window.speechSynthesis?.cancel(); setText(""); setTarget(""); setNotice(""); }}>Delete transcript</Button></div>
+      <p className="text-xs text-muted-foreground">Translation is separate: school phrases work locally; other sentences need your Google Translation connection and may incur Google charges.</p>
+      {target && <div><p className="text-xs font-semibold text-muted-foreground">Translation</p><p className="whitespace-pre-wrap text-sm">{target}</p><Pronunciation text={target} lang={to} /><Button size="sm" variant="outline" onClick={() => speak(target, to)}>Listen</Button></div>}
+    </div>}
+  </div>;
+}

@@ -7,5 +7,7 @@
 - Use native audio controls plus direct Delete for voice notes, and the shared custom menu for photo/video; deletion pauses playback and releases temporary URLs without deleting school data.
 - Render pronunciation separately from native translation and speech so romanization failure or latency cannot block interpretation; keep cache visit-only.
 
-- Free-only operation must block paid inference in client helpers and both deployed translator endpoints, including automatic pronunciation; explain unsupported general/media translation rather than falling back to AI.
+- Block Lovable AI and unconfirmed paid providers; keep Google speech OFF and Groq server-gated until owner free-plan confirmation, so no automatic transcription fallback can incur charges.
 - Translate in order: offline phrasebook, then Google Cloud Translation through `live-translate` (school key, never Lovable AI); Tanglish via local `tamilTranslit`; photo OCR via in-browser `freeOcr` (tesseract.js), so no step spends AI credits.
+
+- Keep recorded-note transcription in `VoiceNoteTranscription` and on-device ASR in a cancellable Worker through `voiceNoteTranscription`; require explicit cloud sharing and protected staff access for school Groq credentials, so audio stays temporary and provider failure never switches destinations.

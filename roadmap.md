@@ -248,3 +248,10 @@
 # Free-only translator
 - [x] Block all paid translator AI paths, preserve local captions/phrasebook and explain unavailable media translation; deployed endpoints both return 403 without inference.
 - [x] Remove separate voice-note menu, retain direct deletion and native playback controls; 37 tests pass and browser checks at 1280, 798 and 390px confirm no paid requests.
+
+# Custom voice-note transcription
+- [x] Add cancellable on-device Whisper and explicit Transcribe button for recorded/uploaded/direct-link voice notes.
+- [x] Add Groq option with protected access and explicit audio-sharing consent.
+- [ ] Enable Groq only after owner confirms its Free plan (owner answered Not sure; currently safely blocked).
+- [x] Keep Google Speech-to-Text visibly OFF; owner confirmed no Google speech billing.
+- [x] 39 tests pass; real WAV on-device transcription, no cloud calls, cancellation, deletion and desktop/tablet/phone fit pass. Deployed Groq guard rejects unconfirmed Free plan with 403.

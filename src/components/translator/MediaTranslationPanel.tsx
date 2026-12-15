@@ -4,6 +4,7 @@ import { Square } from "lucide-react";
 import { TLang, translate } from "@/lib/liveTranslator";
 import { readPhotoText } from "@/lib/freeOcr";
 import Pronunciation from "./Pronunciation";
+import VoiceNoteTranscription from "./VoiceNoteTranscription";
 import { NOTE_SECONDS, validateMediaFile } from "@/lib/translatorMedia";
 import CameraCapture from "./CameraCapture";
 import TranslatorMediaActions from "./TranslatorMediaActions";
@@ -119,11 +120,12 @@ export default function MediaTranslationPanel({ kind, from, to, speak, onWorking
     {kind === "audio" ? recording && <Button variant="outline" onClick={stopRecording}><Square className="mr-2 h-4 w-4" />Stop recording</Button> : <CameraCapture kind={kind} hideTrigger openRequest={cameraRequest} disabled={busy || recording} onWorking={setCameraWorking} onCapture={(captured, capturedName) => { resetOutput(); setFile(captured); setName(capturedName); setInputMode("record"); }} />}
     <p className="text-xs text-muted-foreground">{kind === "photo" ? "JPG, PNG or WebP · 20 MB maximum." : "Up to 3 minutes · 20 MB maximum."} Direct links must allow browser access; YouTube/social sharing pages are not supported.</p>
     {kind === "photo" && file && <Button className="translator-choice" data-tone="record" aria-pressed="true" disabled={locked} onClick={() => void readPhoto()}>{busy ? "Reading text…" : "Read & translate text (free)"}</Button>}
+    {kind === "audio" && !recording && !cameraWorking && !requestingMic && (inputMode === "url" ? !!url : !!file) && <VoiceNoteTranscription file={inputMode === "url" ? null : file} url={inputMode === "url" ? url : ""} from={from} to={to} onWorking={setBusy} speak={speak} />}
     {source && <div className="grid gap-3 sm:grid-cols-2">
       <div className="rounded-xl border p-3"><p className="text-xs font-semibold text-muted-foreground">Original</p><p className="whitespace-pre-wrap text-sm">{source}</p><Pronunciation text={source} lang={from} /></div>
       <div className="rounded-xl border p-3"><p className="text-xs font-semibold text-muted-foreground">Translation</p>{target ? <><p className="whitespace-pre-wrap text-sm">{target}</p><Pronunciation text={target} lang={to} /><Button size="sm" variant="outline" className="mt-2" onClick={() => speak(target, to)}>Listen</Button></> : <p className="text-sm text-muted-foreground">Not translated.</p>}</div>
     </div>}
-    <p className="text-xs text-muted-foreground">{kind === "photo" ? "Photo text is read on your device for free; any sentence then uses Google translation (no Lovable AI credits)." : "Free-only mode: use Live for speech captions. Recorded-file transcription needs paid AI and stays off."} No media is saved in school storage.</p>
+    <p className="text-xs text-muted-foreground">{kind === "photo" ? "Photo text is read on your device for free; any sentence then uses Google translation (no Lovable AI credits)." : "Use Live for browser captions, or choose Transcribe after recording/uploading a voice note. On-device Whisper uses no API key or Lovable AI credits. Video speech transcription remains off."} No media is saved in school storage.</p>
     {notice && <p role="status" className="rounded-lg bg-muted p-3 text-sm">{notice}</p>}
     </div>
   </section>;
