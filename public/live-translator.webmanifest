@@ -2,7 +2,7 @@
   "id": "/live-translator",
   "name": "Nethaji Live Translator",
   "short_name": "Live Translator",
-  "description": "Live English ⇄ Tamil voice interpreter with captions, by Nethaji Vidhyalayam.",
+  "description": "Multilingual live voice, voice-note, photo and video-speech translator with transcripts, by Nethaji Vidhyalayam.",
   "start_url": "/live-translator",
   "scope": "/live-translator",
   "display": "standalone",

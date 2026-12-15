@@ -12,3 +12,6 @@
 - Fetch staff storage totals through the protected Cloud usage function; never substitute a per-file cap or guessed allowance for total remaining space.
 
 - Validate external photo URLs with the shared `galleryPhotoLink` parser; require a loaded browser preview before saving, and never proxy or copy arbitrary linked images into Cloud storage.
+
+- Share translator language names and validation from `_shared/translatorLanguages`; restrict local phrasebook matching to its actual language pair so other targets always use translation.
+- Keep translator media bounded and temporary in `translatorMedia`; download URLs only in the browser and decode audio to mono WAV, so no school storage or server URL proxy is needed.

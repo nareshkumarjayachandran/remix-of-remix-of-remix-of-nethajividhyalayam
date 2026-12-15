@@ -3,14 +3,17 @@ import { GatewayError, PaymentRequiredError, RateLimitError, streamResponse } fr
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 
+import { translatorLanguageCodes, translatorLanguageName, type TranslatorLanguage } from "../_shared/translatorLanguages.ts";
+const language = z.string().refine(v => translatorLanguageCodes.includes(v as TranslatorLanguage)).transform(v => v as TranslatorLanguage);
+
 const Body = z.object({
-  text: z.string().trim().min(1).max(800),
-  from: z.enum(["en", "ta"]),
-  to: z.enum(["en", "ta"]),
+  text: z.string().trim().min(1).max(16000),
+  from: language,
+  to: language,
   context: z.array(z.string().max(400)).max(4).optional(),
 });
 
-const NAMES = { en: "English", ta: "Tamil" } as const;
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -21,9 +24,9 @@ Deno.serve(async (req) => {
   if (!parsed.success) return json(400, { error: parsed.error.flatten().fieldErrors });
   const { text, from, to, context } = parsed.data;
 
-  const instructions = `You are a live simultaneous interpreter. Translate the speech-recognised ${NAMES[from]} phrase into natural, spoken ${NAMES[to]}.
+  const instructions = `You are a live simultaneous interpreter. Translate the speech-recognised ${translatorLanguageName(from)} phrase into natural, spoken ${translatorLanguageName(to)}.
 Understand intent (NLU): fix obvious speech-recognition errors, keep names, numbers and school terms correct, and keep the speaker's tone.
-${to === "ta" ? "Write colloquial-but-polite Tamil in Tamil script, as spoken in Chennai." : "Write clear, simple Indian English."}
+${to === "ta" ? "Write colloquial-but-polite Tamil in Tamil script, as spoken in Chennai." : to === "en" ? "Write clear, simple Indian English." : "Use the target language’s native script and natural, polite wording."}
 Output ONLY the translation, with no quotes, notes or transliteration.`;
   const ctx = context?.length ? `Earlier phrases (context only, do not translate): ${context.join(" | ")}\n\n` : "";
 

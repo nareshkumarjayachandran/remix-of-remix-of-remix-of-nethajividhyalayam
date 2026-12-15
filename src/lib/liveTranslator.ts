@@ -1,6 +1,8 @@
-export type TLang = "en" | "ta";
-export const SPEECH_LOCALE: Record<TLang, string> = { en: "en-IN", ta: "ta-IN" };
-export const LANG_LABEL: Record<TLang, string> = { en: "English", ta: "தமிழ்" };
+import { TRANSLATOR_LANGUAGES, TranslatorLanguage } from "../../supabase/functions/_shared/translatorLanguages";
+export { TRANSLATOR_LANGUAGES };
+export type TLang = TranslatorLanguage;
+export const SPEECH_LOCALE = Object.fromEntries(TRANSLATOR_LANGUAGES.map(l => [l[0], l[2]])) as Record<TLang, string>;
+export const LANG_LABEL = Object.fromEntries(TRANSLATOR_LANGUAGES.map(l => [l[0], l[1]])) as Record<TLang, string>;
 
 /** Instant local phrasebook (zero-latency NLU layer) for common school conversation. */
 const PHRASES: [string, string][] = [
@@ -17,7 +19,9 @@ const TA_EN = new Map(PHRASES.map(([e, t]) => [norm(t), e.charAt(0).toUpperCase(
 export function localTranslate(text: string, from: TLang, to: TLang): string | null {
   if (from === to) return text;
   const key = norm(text);
-  return (from === "en" ? EN_TA : TA_EN).get(key) ?? null;
+  if (from === "en" && to === "ta") return EN_TA.get(key) ?? null;
+  if (from === "ta" && to === "en") return TA_EN.get(key) ?? null;
+  return null;
 }
 
 /** Extract text deltas from a Responses SSE stream chunk buffer. Returns [deltas, remainingBuffer]. */
@@ -34,6 +38,7 @@ export function parseSseDeltas(buffer: string): [string[], string] {
       const ev = JSON.parse(data);
       if (ev.type === "response.output_text.delta" && typeof ev.delta === "string") out.push(ev.delta);
       if (ev.type === "error") throw new Error(ev.message ?? "Translation error");
+      if (ev.type === "response.failed") throw new Error(ev.response?.error?.message ?? "Translation failed. Please try again later.");
     } catch (e) {
       if (e instanceof Error && e.message !== "Unexpected end of JSON input" && !(e instanceof SyntaxError)) throw e;
     }
@@ -63,6 +68,7 @@ export async function cloudTranslate(text: string, from: TLang, to: TLang, conte
     buf = rest;
     result += d.join("");
   }
+  if (!result.trim()) throw new Error("No translation returned. Please try again later.");
   return result.trim();
 }
 

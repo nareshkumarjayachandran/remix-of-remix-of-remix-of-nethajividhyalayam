@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Headphones, MessagesSquare, Mic, MicOff, Volume2, Copy, Trash2, ArrowLeftRight } from "lucide-react";
+import { Headphones, MessagesSquare, Mic, MicOff, Volume2, Copy, Trash2, ArrowLeftRight, Image, Video, AudioLines } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PWAInstallBanner from "@/components/ui/PWAInstallBanner";
 import { rankVoicesForReader } from "@/lib/speechText";
-import { LANG_LABEL, SPEECH_LOCALE, TLang, translate } from "@/lib/liveTranslator";
+import MediaTranslationPanel from "@/components/translator/MediaTranslationPanel";
+import { TRANSLATOR_LANGUAGES, LANG_LABEL, SPEECH_LOCALE, TLang, translate } from "@/lib/liveTranslator";
 
-type Mode = "interpreter" | "conversation";
+type Mode = "interpreter" | "conversation" | "audio" | "photo" | "video";
 interface Line { id: number; from: TLang; to: TLang; source: string; target: string; pending: boolean; error?: string }
 
 const getRecognition = () => (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
 export default function LiveTranslator() {
   const [mode, setMode] = useState<Mode>("interpreter");
-  const [hearLang, setHearLang] = useState<TLang>("en"); // interpreter: speaker language
+  const [hearLang, setHearLang] = useState<TLang>("en");
+  const [outLang, setOutLang] = useState<TLang>("ta"); // interpreter: speaker language
+  const [mediaWorking, setMediaWorking] = useState(false);
   const [activeLang, setActiveLang] = useState<TLang | null>(null);
   const [interim, setInterim] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
@@ -22,6 +25,7 @@ export default function LiveTranslator() {
   const wantRef = useRef<TLang | null>(null);
   const idRef = useRef(0);
   const ctxRef = useRef<string[]>([]);
+  const requests = useRef(new Set<AbortController>());
   const feedRef = useRef<HTMLDivElement>(null);
   const supported = typeof window !== "undefined" && !!getRecognition();
 
@@ -39,29 +43,36 @@ export default function LiveTranslator() {
     if (!("speechSynthesis" in window) || !text) return;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = SPEECH_LOCALE[lang];
-    const v = rankVoicesForReader(window.speechSynthesis.getVoices(), lang)[0];
+    const voices = window.speechSynthesis.getVoices();
+    const v = (lang === "en" || lang === "ta" ? rankVoicesForReader(voices, lang) : voices.filter(v => v.lang.toLowerCase().split(/[-_]/)[0] === lang))[0];
     if (v) u.voice = v;
-    else if (lang === "ta") setNotice("No Tamil voice found on this device. Install the Tamil voice in your device's speech settings; captions still work.");
+    else { setNotice(`No ${LANG_LABEL[lang]} voice found. Install a matching voice in device speech settings; captions still work.`); return; }
     u.rate = 1.05;
     window.speechSynthesis.speak(u); // queued: phrases play back-to-back
   }, []);
 
   const handleFinal = useCallback((text: string, from: TLang) => {
-    const to: TLang = from === "en" ? "ta" : "en";
+    const to: TLang = from === hearLang ? outLang : hearLang;
+    const abort = new AbortController(); requests.current.add(abort);
     const id = ++idRef.current;
     setLines((l) => [...l, { id, from, to, source: text, target: "", pending: true }]);
-    translate(text, from, to, ctxRef.current)
+    translate(text, from, to, ctxRef.current, abort.signal)
       .then((target) => {
+        if (abort.signal.aborted) return;
         ctxRef.current = [...ctxRef.current, text].slice(-3);
         setLines((l) => l.map((x) => (x.id === id ? { ...x, target, pending: false } : x)));
         if (autoSpeak) speak(target, to);
       })
-      .catch((e) => setLines((l) => l.map((x) => (x.id === id ? { ...x, pending: false, error: e.message } : x))));
-  }, [autoSpeak, speak]);
+      .catch((e) => { if (!abort.signal.aborted) setLines((l) => l.map((x) => (x.id === id ? { ...x, pending: false, error: e.message } : x))); })
+      .finally(() => requests.current.delete(abort));
+  }, [autoSpeak, speak, hearLang, outLang]);
 
   const stop = useCallback(() => {
     wantRef.current = null;
-    recRef.current?.stop();
+    const rec = recRef.current; recRef.current = null; rec?.stop();
+    requests.current.forEach(a => a.abort()); requests.current.clear();
+    setLines(l => l.map(x => x.pending ? { ...x, pending: false, error: "Stopped" } : x));
+    window.speechSynthesis?.cancel();
     recRef.current = null;
     setActiveLang(null);
     setInterim("");
@@ -87,6 +98,7 @@ export default function LiveTranslator() {
       setInterim(live);
     };
     rec.onerror = (e: any) => {
+      if (e.error === "language-not-supported") { wantRef.current = null; setNotice("This browser cannot listen in the selected language. Use voice-note transcription instead."); }
       if (e.error === "not-allowed" || e.error === "service-not-allowed") { setNotice("Microphone permission was blocked. Allow microphone access in your browser and tap again."); wantRef.current = null; }
     };
     rec.onend = () => {
@@ -97,21 +109,21 @@ export default function LiveTranslator() {
     recRef.current = rec;
     wantRef.current = lang;
     setActiveLang(lang);
-    rec.start();
+    try { rec.start(); } catch { wantRef.current = null; recRef.current = null; setActiveLang(null); setNotice("Listening could not start. Try Chrome or Edge and allow microphone access."); }
   }, [handleFinal]);
 
-  useEffect(() => () => { wantRef.current = null; recRef.current?.abort(); window.speechSynthesis?.cancel(); }, []);
+  useEffect(() => () => { wantRef.current = null; recRef.current?.abort(); requests.current.forEach(a => a.abort()); window.speechSynthesis?.cancel(); }, []);
 
   const switchMode = (m: Mode) => { stop(); setMode(m); };
   const listenLang = hearLang;
-  const outLang: TLang = hearLang === "en" ? "ta" : "en";
+
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary/5 to-background">
       <section className="bg-primary text-primary-foreground pt-32 pb-10 lg:pt-40 text-center px-14 sm:px-4">
         <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold mb-3 [text-wrap:balance]">Nethaji Live Translator</h1>
         <p className="text-base sm:text-lg text-primary-foreground/80 max-w-2xl mx-auto [text-wrap:balance]">
-          Speak English, hear Tamil — or talk both ways. Live voice and captions on phone, tablet and PC.
+          Live conversations, voice notes, photos and video speech — translate across languages on phone and PC.
         </p>
       </section>
 
@@ -124,25 +136,29 @@ export default function LiveTranslator() {
           </div>
         )}
 
-        <div role="tablist" aria-label="Translator mode" className="grid grid-cols-2 gap-2 rounded-2xl bg-muted p-1.5">
-          {([["interpreter", "Headphone Interpreter", Headphones], ["conversation", "Two-Way Conversation", MessagesSquare]] as const).map(([m, label, Icon]) => (
-            <button key={m} role="tab" aria-selected={mode === m} onClick={() => switchMode(m)}
-              className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm sm:text-base font-semibold transition ${mode === m ? "bg-background shadow text-primary" : "text-muted-foreground"}`}>
+        <div role="tablist" aria-label="Translator mode" className="grid grid-cols-3 sm:grid-cols-5 gap-1 rounded-2xl bg-muted p-1.5">
+          {([["interpreter", "Headphone Interpreter", Headphones], ["conversation", "Two-Way Conversation", MessagesSquare], ["audio", "Voice notes", AudioLines], ["photo", "Photo", Image], ["video", "Video", Video]] as const).map(([m, label, Icon]) => (
+            <button key={m} role="tab" disabled={mediaWorking} aria-selected={mode === m} onClick={() => switchMode(m)}
+              className={`flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold transition ${mode === m ? "bg-background shadow text-primary" : "text-muted-foreground"}`}>
               <Icon className="h-5 w-5" /> {label}
             </button>
           ))}
         </div>
 
-        {mode === "interpreter" ? (
+        <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2 rounded-xl border bg-card p-3">
+          {(["from", "to"] as const).map((side, i) => <label key={side} className={`min-w-0 text-xs font-medium ${i === 1 ? "col-start-3 row-start-1" : ""}`}>
+            {side === "from" ? "From language" : "To language"}
+            <select aria-label={side === "from" ? "From language" : "To language"} disabled={mediaWorking} value={side === "from" ? hearLang : outLang} onChange={e => { stop(); ctxRef.current = []; const next = e.target.value as TLang; if (side === "from") { if (next === outLang) setOutLang(hearLang); setHearLang(next); } else { if (next === hearLang) setHearLang(outLang); setOutLang(next); } }} className="mt-1 block w-full min-w-0 rounded-lg border bg-background py-2 px-2 text-sm">
+              {(["Indian & regional", "International"] as const).map(group => <optgroup key={group} label={group}>{TRANSLATOR_LANGUAGES.filter(l => l[3] === group).map(l => <option key={l[0]} value={l[0]}>{l[1]}</option>)}</optgroup>)}
+            </select>
+          </label>)}
+          <Button variant="ghost" size="icon" disabled={mediaWorking} className="col-start-2 row-start-1" aria-label="Swap languages" onClick={() => { stop(); setHearLang(outLang); setOutLang(hearLang); ctxRef.current = []; }}><ArrowLeftRight className="h-4 w-4" /></Button>
+        </div>
+
+        {mode === "audio" || mode === "photo" || mode === "video" ? <MediaTranslationPanel key={mode} onWorking={setMediaWorking} kind={mode} from={hearLang} to={outLang} speak={speak} /> : mode === "interpreter" ? (
           <div className="rounded-2xl border bg-card p-5 space-y-4 text-center">
-            <div className="flex items-center justify-center gap-3 text-lg font-semibold">
-              <span>Speaker: {LANG_LABEL[listenLang]}</span>
-              <Button variant="outline" size="icon" aria-label="Swap languages" onClick={() => { stop(); setHearLang(outLang); }}>
-                <ArrowLeftRight className="h-4 w-4" />
-              </Button>
-              <span>You hear: {LANG_LABEL[outLang]}</span>
-            </div>
-            <p className="text-sm text-muted-foreground">Put on earphones and place the phone near the speaker. Translations play only in your earphones, phrase by phrase.</p>
+            <p className="text-sm font-semibold">Speaker: {LANG_LABEL[listenLang]} → You hear: {LANG_LABEL[outLang]}</p>
+            <p className="text-sm text-muted-foreground">Put on earphones and place the phone near the speaker. Choose earphones as your device’s audio output. Translations play phrase by phrase; this app cannot force earphone routing.</p>
             <button disabled={!supported} onClick={() => (activeLang ? stop() : start(listenLang))}
               className={`mx-auto flex h-32 w-32 flex-col items-center justify-center rounded-full text-primary-foreground shadow-xl transition disabled:opacity-50 ${activeLang ? "bg-destructive animate-pulse" : "bg-primary hover:scale-105"}`}>
               {activeLang ? <MicOff className="h-10 w-10" /> : <Mic className="h-10 w-10" />}
@@ -151,14 +167,14 @@ export default function LiveTranslator() {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            {(["en", "ta"] as TLang[]).map((l) => {
+            {([hearLang, outLang] as TLang[]).map((l) => {
               const on = activeLang === l;
               return (
                 <button key={l} disabled={!supported} onClick={() => (on ? stop() : start(l))}
                   className={`rounded-2xl p-5 text-primary-foreground shadow-lg transition disabled:opacity-50 ${l === "en" ? "bg-primary" : "bg-accent text-accent-foreground"} ${on ? "ring-4 ring-destructive animate-pulse" : ""}`}>
                   {on ? <MicOff className="mx-auto h-8 w-8" /> : <Mic className="mx-auto h-8 w-8" />}
-                  <div className="mt-2 font-bold">{l === "en" ? (on ? "Listening… tap to stop" : "Tap & speak English") : (on ? "கேட்கிறது… நிறுத்த தட்டவும்" : "தட்டி தமிழில் பேசவும்")}</div>
-                  <div className="text-xs opacity-80">{l === "en" ? "They hear Tamil" : "அவர்கள் ஆங்கிலம் கேட்பார்கள்"}</div>
+                  <div className="mt-2 font-bold">{on ? "Listening… tap to stop" : `Tap & speak ${LANG_LABEL[l]}`}</div>
+                  <div className="text-xs opacity-80">{`They hear ${LANG_LABEL[l === hearLang ? outLang : hearLang]}`}</div>
                 </button>
               );
             })}
@@ -167,13 +183,15 @@ export default function LiveTranslator() {
 
         {notice && <p role="status" className="rounded-lg bg-accent/15 p-3 text-sm">{notice}</p>}
 
-        <div className="flex items-center justify-between">
+        {(mode === "interpreter" || mode === "conversation") && <>
+        <p className="text-xs text-muted-foreground">Live speech and voices depend on your browser/device’s language support. Choose voice notes if live recognition is unavailable for a language.</p>
+        <div className="flex flex-wrap gap-2 items-center justify-between">
           <h2 className="font-semibold text-lg">Live transcript</h2>
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={autoSpeak} onChange={(e) => setAutoSpeak(e.target.checked)} /> Speak aloud
             </label>
-            <Button variant="ghost" size="sm" onClick={() => { setLines([]); ctxRef.current = []; }} disabled={!lines.length}>
+            <Button variant="ghost" size="sm" onClick={() => { requests.current.forEach(a => a.abort()); requests.current.clear(); setLines([]); ctxRef.current = []; }} disabled={!lines.length}>
               <Trash2 className="h-4 w-4 mr-1" /> Clear
             </Button>
           </div>
@@ -182,7 +200,7 @@ export default function LiveTranslator() {
           {!lines.length && !interim && <p className="text-center text-muted-foreground pt-10">Captions will appear here as people speak.</p>}
           {lines.map((x) => (
             <div key={x.id} className={`rounded-xl p-3 ${x.from === "en" ? "bg-primary/10 mr-8" : "bg-accent/15 ml-8"}`}>
-              <p className="text-xs text-muted-foreground">{LANG_LABEL[x.from]}: {x.source}</p>
+              <p dir="auto" className="text-xs text-muted-foreground">{LANG_LABEL[x.from]}: {x.source}</p>
               <p className="text-base sm:text-lg font-semibold mt-1">
                 {x.pending ? <span className="text-muted-foreground animate-pulse">Translating…</span> : x.error ? <span className="text-destructive">{x.error}</span> : x.target}
               </p>
@@ -196,6 +214,7 @@ export default function LiveTranslator() {
           ))}
           {interim && <p className="italic text-muted-foreground">{interim}…</p>}
         </div>
+        </>}
       </div>
     </div>
   );

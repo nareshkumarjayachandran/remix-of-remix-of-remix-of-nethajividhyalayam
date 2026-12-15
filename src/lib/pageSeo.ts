@@ -26,7 +26,7 @@ const pages: Record<string, [string, string]> = {
   "/contact": ["Contact Our School", "Find the address, phone numbers and contact details for Nethaji Vidhyalayam in Kovilambakkam, Chennai."],
   "/career": ["Careers at Our School", "Explore career opportunities and contact Nethaji Vidhyalayam about joining the school team."],
   "/spoken-english": ["Spoken English & Phonics", "Explore spoken English, phonics and consonant blend learning at Nethaji Vidhyalayam."],
-  "/live-translator": ["Live English–Tamil Translator", "Speak English and hear Tamil instantly, or talk both ways with live captions — free on phone and PC."],
+  "/live-translator": ["Multilingual Voice, Photo & Video Translator", "Translate live conversations, voice notes, photo text and video speech with compact international and Indian language choices on phone and PC."],
   "/worksheet-maker": ["Worksheet Maker", "Create, edit and print classroom worksheets with Nethaji Vidhyalayam's Worksheet Maker."],
   "/question-paper": ["Question Paper Maker", "Prepare classroom question papers and answer keys with Nethaji Vidhyalayam's Question Paper Maker."],
   "/kindle-reader": ["Kindle Reader & School Library", "Open books and worksheets from the school library and read or listen with Nethaji Vidhyalayam's Kindle Reader."],
