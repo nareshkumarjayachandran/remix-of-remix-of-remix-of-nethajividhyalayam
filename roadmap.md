@@ -275,3 +275,7 @@
 # Regional pronunciation guides
 - [x] Add offline Hindi, Marathi, Nepali, Telugu, Kannada and Malayalam English-letter guides, preserving Sanskrit and Tamil.
 - [x] 58 focused tests pass; six-language live transcript/deletion checks and phone layout pass with controlled recognition and translation. Guides are approximate; physical microphone/audio and translation accuracy were not tested.
+
+# Clean caption pronunciation
+- [x] Remove language and pronunciation prefixes; add offline Tamil-letter reading below supported non-Tamil pronunciation guides.
+- [x] 29 focused tests pass; six-language browser checks verify heading-free captions, Tamil-letter reading, deletion and phone fit. Physical phone audio is unchanged and was not tested.

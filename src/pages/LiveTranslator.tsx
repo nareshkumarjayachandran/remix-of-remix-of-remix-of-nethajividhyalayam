@@ -260,7 +260,7 @@ export default function LiveTranslator() {
           {!lines.length && !interim && <p className="text-center text-muted-foreground pt-10">Captions will appear here as people speak.</p>}
           {lines.map((x) => (
             <div key={x.id} className={`rounded-xl p-3 ${x.from === "en" ? "bg-primary/10 mr-8" : "bg-accent/15 ml-8"}`}>
-              <p dir="auto" className="text-xs text-muted-foreground">{LANG_LABEL[x.from]}: {x.source}</p>
+              <p dir="auto" lang={x.from} className="text-xs text-muted-foreground">{x.source}</p>
               <Pronunciation text={x.source} lang={x.from} />
               <p className="text-base sm:text-lg font-semibold mt-1">
                 {x.pending ? <span className="text-muted-foreground animate-pulse">Translating…</span> : x.error ? <span className="text-destructive">{x.error}</span> : x.target}
