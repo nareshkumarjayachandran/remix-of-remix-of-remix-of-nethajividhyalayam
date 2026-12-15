@@ -8,3 +8,4 @@
 - Render pronunciation separately from native translation and speech so romanization failure or latency cannot block interpretation; keep cache visit-only.
 
 - Free-only operation must block paid inference in client helpers and both deployed translator endpoints, including automatic pronunciation; explain unsupported general/media translation rather than falling back to AI.
+- Translate in order: offline phrasebook, then Google Cloud Translation through `live-translate` (school key, never Lovable AI); Tanglish via local `tamilTranslit`; photo OCR via in-browser `freeOcr` (tesseract.js), so no step spends AI credits.

@@ -12,8 +12,8 @@ export default function Pronunciation({ text, lang }: { text: string; lang: TLan
       .catch(() => { if (!abort.signal.aborted) setFailed(true); });
     return () => abort.abort();
   }, [text, lang]);
-  if (!text || lang === "en") return null;
+  if (!text || lang === "en" || (!value && !failed)) return null;
   return <p className="mt-1 text-xs text-muted-foreground break-words" aria-label={`${lang === "ta" ? "Tanglish" : "Pronunciation"} in English letters`}>
-    {lang === "ta" ? "Tanglish" : "Pronunciation"}: {value || (failed ? "Unavailable in free-only mode." : "Unavailable in free-only mode.")}
+    {lang === "ta" ? "Tanglish" : "Pronunciation"}: {value || "Unavailable."}
   </p>;
 }

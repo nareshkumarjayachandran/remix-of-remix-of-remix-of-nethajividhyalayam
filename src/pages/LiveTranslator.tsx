@@ -159,7 +159,7 @@ export default function LiveTranslator() {
           <Button variant="ghost" size="icon" disabled={mediaWorking} className="col-start-2 row-start-1" aria-label="Swap languages" onClick={() => { stop(); setHearLang(outLang); setOutLang(hearLang); ctxRef.current = []; }}><ArrowLeftRight className="h-4 w-4" /></Button>
         </div>
 
-        <p className="text-xs text-muted-foreground">Free-only mode: paid AI is disabled. Translation supports common English–Tamil phrases only; other speech remains as original captions. Tanglish is available for a few built-in Tamil phrases. Browser speech may use your browser provider’s online service; language support varies.</p>
+        <p className="text-xs text-muted-foreground">No Lovable AI credits used: 100+ school phrases translate instantly on your device, Tanglish appears instantly for any Tamil text, and other sentences use Google translation. Browser speech may use your browser provider’s online service; language support varies.</p>
         {(mode === "audio" || mode === "photo" || mode === "video") && <MediaTranslationPanel key={mode} onWorking={setMediaWorking} kind={mode} from={hearLang} to={outLang} speak={speak} liveActive={audioLive} onExitLive={() => { stop(); setAudioLive(false); }} onLiveVoice={() => { stop(); setAudioLive(true); }} />}
         {audioLive && <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Live voice & transcription</h2><Button variant="outline" size="sm" onClick={() => { stop(); setAudioLive(false); }}>Back to voice notes</Button></div>}
         {(mode === "interpreter" || audioLive) ? (

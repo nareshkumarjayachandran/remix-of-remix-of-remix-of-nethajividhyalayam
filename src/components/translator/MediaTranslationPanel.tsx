@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Square } from "lucide-react";
-import { TLang } from "@/lib/liveTranslator";
+import { TLang, translate } from "@/lib/liveTranslator";
+import { readPhotoText } from "@/lib/freeOcr";
+import Pronunciation from "./Pronunciation";
 import { NOTE_SECONDS, validateMediaFile } from "@/lib/translatorMedia";
 import CameraCapture from "./CameraCapture";
 import TranslatorMediaActions from "./TranslatorMediaActions";
@@ -78,6 +80,20 @@ export default function MediaTranslationPanel({ kind, from, to, speak, onWorking
     } catch { streamRef.current?.getTracks().forEach(t => t.stop()); if (alive.current) setNotice("Allow microphone access to record, or upload an existing voice note."); }
     finally { if (alive.current) setRequestingMic(false); }
   };
+  const readPhoto = async () => {
+    if (!file || locked) return;
+    controller.current?.abort(); const abort = new AbortController(); controller.current = abort;
+    resetOutput(); setBusy(true); setNotice("Reading text on your device…");
+    try {
+      const text = await readPhotoText(file, from, abort.signal);
+      if (!alive.current || abort.signal.aborted) return;
+      if (!text) { setNotice("No readable text was found. Try a sharper, well-lit photo."); return; }
+      setSource(text); setNotice("");
+      try { setTarget(await translate(text, from, to, [], abort.signal)); }
+      catch (e) { if (!abort.signal.aborted) setNotice((e as Error).message); }
+    } catch (e) { if (!abort.signal.aborted && alive.current) setNotice("Could not read this photo. Please try another one."); }
+    finally { if (alive.current) setBusy(false); }
+  };
   return <section className="rounded-2xl border bg-card p-4 sm:p-5 space-y-4" aria-label={`${label} translation`}>
     <div className="flex items-center justify-between gap-2 flex-wrap">
       <h2 className="font-semibold">{kind === "audio" ? "Voice notes & transcription" : kind === "photo" ? "Translate text in a photo" : "Translate video speech"}</h2>
@@ -102,7 +118,12 @@ export default function MediaTranslationPanel({ kind, from, to, speak, onWorking
     {inputMode === "url" && url && <Button size="sm" variant="outline" disabled={locked} onClick={deleteMedia}>Delete</Button>}
     {kind === "audio" ? recording && <Button variant="outline" onClick={stopRecording}><Square className="mr-2 h-4 w-4" />Stop recording</Button> : <CameraCapture kind={kind} hideTrigger openRequest={cameraRequest} disabled={busy || recording} onWorking={setCameraWorking} onCapture={(captured, capturedName) => { resetOutput(); setFile(captured); setName(capturedName); setInputMode("record"); }} />}
     <p className="text-xs text-muted-foreground">{kind === "photo" ? "JPG, PNG or WebP · 20 MB maximum." : "Up to 3 minutes · 20 MB maximum."} Direct links must allow browser access; YouTube/social sharing pages are not supported.</p>
-    <p className="text-xs text-muted-foreground">Free-only mode: paid AI is disabled. Recording, uploads and previews remain available, but photo, video and recorded-file transcription/translation are unavailable. No media is saved in school storage.</p>
+    {kind === "photo" && file && <Button className="translator-choice" data-tone="record" aria-pressed="true" disabled={locked} onClick={() => void readPhoto()}>{busy ? "Reading text…" : "Read & translate text (free)"}</Button>}
+    {source && <div className="grid gap-3 sm:grid-cols-2">
+      <div className="rounded-xl border p-3"><p className="text-xs font-semibold text-muted-foreground">Original</p><p className="whitespace-pre-wrap text-sm">{source}</p><Pronunciation text={source} lang={from} /></div>
+      <div className="rounded-xl border p-3"><p className="text-xs font-semibold text-muted-foreground">Translation</p>{target ? <><p className="whitespace-pre-wrap text-sm">{target}</p><Pronunciation text={target} lang={to} /><Button size="sm" variant="outline" className="mt-2" onClick={() => speak(target, to)}>Listen</Button></> : <p className="text-sm text-muted-foreground">Not translated.</p>}</div>
+    </div>}
+    <p className="text-xs text-muted-foreground">{kind === "photo" ? "Photo text is read on your device for free; any sentence then uses Google translation (no Lovable AI credits)." : "Free-only mode: use Live for speech captions. Recorded-file transcription needs paid AI and stays off."} No media is saved in school storage.</p>
     {notice && <p role="status" className="rounded-lg bg-muted p-3 text-sm">{notice}</p>}
     </div>
   </section>;
