@@ -87,9 +87,9 @@ export default function MediaTranslationPanel({ kind, from, to, speak, onWorking
     <div className="flex items-center justify-between gap-2 flex-wrap">
       <h2 className="font-semibold">{kind === "audio" ? "Voice notes & transcription" : kind === "photo" ? "Translate text in a photo" : "Translate video speech"}</h2>
       <div role="group" aria-label={`${label} input options`} className="flex max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1">
+        {kind === "audio" && <Button size="sm" className="px-2 text-xs sm:text-sm" variant="ghost" disabled={locked} onClick={onLiveVoice}>Live voice</Button>}
         <Button size="sm" className="px-2 text-xs sm:text-sm" variant={inputMode === "record" ? "secondary" : "ghost"} aria-pressed={inputMode === "record"} disabled={locked} onClick={() => { setInputMode("record"); resetOutput(); if (kind === "audio") void record(); else setCameraRequest(n => n + 1); }}>{kind === "photo" ? "Take photo" : kind === "video" ? "Record video" : "Record voice note"}</Button>
         {(["upload", "url"] as const).map(m => <Button key={m} size="sm" className="px-2 text-xs sm:text-sm" variant={inputMode === m ? "secondary" : "ghost"} aria-pressed={inputMode === m} disabled={locked} onClick={() => { setInputMode(m); resetOutput(); }}>{m === "upload" ? "Upload" : "URL"}</Button>)}
-        {kind === "audio" && <Button size="sm" className="px-2 text-xs sm:text-sm" variant="ghost" disabled={locked} onClick={onLiveVoice}>Live voice</Button>}
       </div>
     </div>
     {inputMode === "upload" ? <div className="space-y-3">

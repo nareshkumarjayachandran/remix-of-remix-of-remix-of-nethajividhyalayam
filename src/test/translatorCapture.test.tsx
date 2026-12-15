@@ -133,6 +133,12 @@ it("uses the existing live speech pipeline inside Voice notes and stops on retur
   await waitFor(() => expect(screen.getByRole("button", { name: "Record voice note" })).toBeVisible());
 });
 
+it("orders Voice notes choices Live, Record, Upload, URL", () => {
+  render(<MediaTranslationPanel kind="audio" from="en" to="ta" speak={vi.fn()} onWorking={vi.fn()} onLiveVoice={vi.fn()} />);
+  const group = screen.getByRole("group", { name: "Voice note input options" });
+  expect([...group.querySelectorAll("button")].map(b => b.textContent)).toEqual(["Live voice", "Record voice note", "Upload", "URL"]);
+});
+
 it.each(["photo", "video"] as const)("opens %s capture from the header and guards translation without media", async kind => {
   getUserMedia.mockRejectedValue(new Error("denied"));
   render(<MediaTranslationPanel kind={kind} from="en" to="ta" speak={vi.fn()} onWorking={vi.fn()} />);
