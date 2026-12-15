@@ -10,4 +10,4 @@
 - Block Lovable AI and unconfirmed paid providers; keep Google speech OFF and Groq server-gated by the owner-confirmed Free plan setting, so no automatic transcription fallback can incur charges.
 - Translate in order: offline phrasebook, then Google Cloud Translation through `live-translate` (school key, never Lovable AI); Tanglish via local `tamilTranslit`; photo OCR via in-browser `freeOcr` (tesseract.js), so no step spends AI credits.
 
-- Keep recorded-note transcription in `VoiceNoteTranscription` and on-device ASR in a cancellable Worker through `voiceNoteTranscription`; require explicit cloud sharing and protected staff access for school Groq credentials, so audio stays temporary and provider failure never switches destinations.
+- Keep recorded-note transcription in `VoiceNoteTranscription` and on-device ASR in a cancellable Worker through `voiceNoteTranscription`; default automatic mode to one consented, staff-protected Groq attempt then local fallback, skip cloud without consent and stop the whole sequence on cancellation, so fallback cannot widen sharing or incur paid charges.

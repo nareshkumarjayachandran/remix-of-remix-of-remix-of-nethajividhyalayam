@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import VoiceNoteTranscription from "@/components/translator/VoiceNoteTranscription";
-import { recognizeOnDevice, transcribeVoiceNote, validateVoiceProvider, whisperLanguage } from "@/lib/voiceNoteTranscription";
+import { recognizeOnDevice, runTranscriptionSequence, transcribeVoiceNote, validateVoiceProvider, whisperLanguage } from "@/lib/voiceNoteTranscription";
 vi.mock("@/lib/voiceNoteTranscription", async original => ({ ...await original<typeof import("@/lib/voiceNoteTranscription")>(), transcribeVoiceNote: vi.fn(async () => "Good morning") }));
 vi.mock("@/lib/liveTranslator", async original => ({ ...await original<typeof import("@/lib/liveTranslator")>(), translate: vi.fn(async () => "காலை வணக்கம்"), romanize: vi.fn(async () => "Kaalai vanakkam") }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { getSession: vi.fn() } } }));
@@ -9,6 +9,38 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 const file = new Blob(["audio"], { type: "audio/wav" });
 function open() { return render(<VoiceNoteTranscription file={file} url="" from="en" to="ta" onWorking={vi.fn()} speak={vi.fn()} />); }
 describe("free-only voice transcription", () => {
+  it("tries Groq first and never runs local after a successful transcript", async () => {
+    const order: string[] = [];
+    const local = vi.fn(async () => { order.push("local"); return "Local"; });
+    await expect(runTranscriptionSequence(true, new AbortController().signal, vi.fn(), async () => { order.push("groq"); return "Cloud"; }, local)).resolves.toBe("Cloud");
+    expect(order).toEqual(["groq"]); expect(local).not.toHaveBeenCalled();
+  });
+  it.each(["Rate limit", "Network error", "Not signed in", "Timeout"])("falls back once after Groq %s", async message => {
+    const order: string[] = [];
+    const progress = vi.fn();
+    await expect(runTranscriptionSequence(true, new AbortController().signal, progress, async () => { order.push("groq"); throw new Error(message); }, async () => { order.push("local"); return "Local"; })).resolves.toBe("Local");
+    expect(order).toEqual(["groq", "local"]); expect(progress).toHaveBeenCalledWith("Groq unavailable. Trying on-device Whisper…");
+  });
+  it("skips Groq entirely without sharing consent", async () => {
+    const groq = vi.fn();
+    await expect(runTranscriptionSequence(false, new AbortController().signal, vi.fn(), groq, async () => "Private")).resolves.toBe("Private");
+    expect(groq).not.toHaveBeenCalled();
+  });
+  it("tries local when Groq returns an empty transcript", async () => {
+    const local = vi.fn(async () => "Local");
+    await expect(runTranscriptionSequence(true, new AbortController().signal, vi.fn(), async () => "  ", local)).resolves.toBe("Local"); expect(local).toHaveBeenCalledOnce();
+  });
+  it("stops instead of falling back after cancellation", async () => {
+    const abort = new AbortController(), local = vi.fn();
+    await expect(runTranscriptionSequence(true, abort.signal, vi.fn(), async () => { abort.abort(); throw new DOMException("cancelled", "AbortError"); }, local)).rejects.toMatchObject({ name: "AbortError" });
+    expect(local).not.toHaveBeenCalled();
+  });
+  it("reports local failure without retrying Groq or trying a paid provider", async () => {
+    const groq = vi.fn(async () => { throw new Error("Rate limit"); });
+    const local = vi.fn(async () => { throw new Error("Model failed"); });
+    await expect(runTranscriptionSequence(true, new AbortController().signal, vi.fn(), groq, local)).rejects.toThrow("Model failed");
+    expect(groq).toHaveBeenCalledOnce(); expect(local).toHaveBeenCalledOnce();
+  });
   it("always blocks Google, even with sharing consent", () => {
     expect(() => validateVoiceProvider("google", true)).toThrow("off");
   });
@@ -21,12 +53,12 @@ describe("free-only voice transcription", () => {
     expect(whisperLanguage("fil")).toBe("tl"); expect(whisperLanguage("ta")).toBe("ta");
     for (const lang of ["or", "as", "sa"] as const) expect(() => whisperLanguage(lang)).toThrow("does not support");
   });
-  it("defaults to on-device and does not transcribe until clicked; translation stays separate", async () => {
-    open(); expect(screen.getByLabelText("Transcription method")).toHaveValue("local"); expect(transcribeVoiceNote).not.toHaveBeenCalled();
+  it("defaults to automatic and does not transcribe until clicked; translation stays separate", async () => {
+    open(); expect(screen.getByLabelText("Transcription method")).toHaveValue("auto"); expect(transcribeVoiceNote).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Transcribe" }));
     expect(await screen.findByText("Good morning", { exact: true })).toBeInTheDocument();
     expect(screen.queryByText("காலை வணக்கம்", { exact: true })).not.toBeInTheDocument();
-    expect(transcribeVoiceNote).toHaveBeenCalledWith(file, "en", "local", false, expect.any(AbortSignal), expect.any(Function));
+    expect(transcribeVoiceNote).toHaveBeenCalledWith(file, "en", "auto", false, expect.any(AbortSignal), expect.any(Function));
     fireEvent.click(screen.getByRole("button", { name: "Translate transcript" }));
     expect(await screen.findByText("காலை வணக்கம்", { exact: true })).toBeInTheDocument();
   });

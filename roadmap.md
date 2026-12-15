@@ -255,3 +255,7 @@
 - [x] Owner confirmed Groq Free plan only; enabled its server confirmation setting, preserving staff access, explicit sharing consent, on-device default and Google speech OFF.
 - [x] Keep Google Speech-to-Text visibly OFF; owner confirmed no Google speech billing.
 - [x] 39 tests pass; real WAV on-device transcription, no cloud calls, cancellation, deletion and desktop/tablet/phone fit pass. Deployed Groq guard rejects unconfirmed Free plan with 403.
+
+# Automatic voice-note transcription
+- [x] Default to Groq → on-device sequential transcription, preserving consent, cancellation and Google OFF.
+- [x] 22 focused tests pass, including cloud timeout/fallback; browser checks verify default selection, private/no-session fallback with controlled local recognition, consent and desktop/tablet/phone fit. Actual Groq service audio and physical microphone accuracy were not tested.
