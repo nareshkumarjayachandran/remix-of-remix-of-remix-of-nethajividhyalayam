@@ -30,6 +30,16 @@ describe("free-only voice transcription", () => {
     fireEvent.click(screen.getByRole("button", { name: "Translate transcript" }));
     expect(await screen.findByText("காலை வணக்கம்", { exact: true })).toBeInTheDocument();
   });
+  it("uses the confirmed Groq Free plan only after explicit consent while Google stays off", async () => {
+    open(); fireEvent.change(screen.getByLabelText("Transcription method"), { target: { value: "groq" } });
+    expect(screen.getByRole("button", { name: /^Transcribe$/ })).toBeDisabled();
+    expect(screen.getByRole("option", { name: "Google Speech-to-Text · OFF (prevent charges)" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Allow sending this voice note to Groq for transcription" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Transcribe$/ }));
+    expect(await screen.findByText("Good morning", { exact: true })).toBeInTheDocument();
+    expect(transcribeVoiceNote).toHaveBeenCalledWith(file, "en", "groq", true, expect.any(AbortSignal), expect.any(Function));
+    expect(transcribeVoiceNote).toHaveBeenCalledTimes(1);
+  });
   it("locks Groq until sharing consent is checked and never silently retries another provider", async () => {
     open(); fireEvent.change(screen.getByLabelText("Transcription method"), { target: { value: "groq" } });
     expect(screen.getByRole("button", { name: "Transcribe" })).toBeDisabled();

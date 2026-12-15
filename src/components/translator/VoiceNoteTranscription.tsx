@@ -39,11 +39,11 @@ export default function VoiceNoteTranscription({ file, url, from, to, onWorking,
     <label className="block text-sm font-medium">Transcription method
       <select aria-label="Transcription method" disabled={busy} value={provider} onChange={e => setProvider(e.target.value as VoiceNoteProvider)} className="mt-1 w-full rounded-lg border bg-background p-2 text-sm">
         <option value="local">On-device Whisper · Free, no keys</option>
-        <option value="groq">Groq Whisper · School staff / free-plan confirmation required</option>
+        <option value="groq">Groq Whisper · Free plan / school staff</option>
         <option value="google" disabled>Google Speech-to-Text · OFF (prevent charges)</option>
       </select>
     </label>
-    <p className="text-xs text-muted-foreground">{provider === "local" ? "Audio stays on this device. First use downloads a speech model (tens of MB); loading and transcription can take seconds or minutes. Tiny Whisper can mishear Tamil—review the transcript." : "Audio is sent to Groq only when you allow it and tap Transcribe. School staff sign-in required. Groq stays off until the owner confirms the saved account is on its Free plan. No automatic retries or fallback."} Google Speech-to-Text is OFF. No Lovable AI is used.</p>
+    <p className="text-xs text-muted-foreground">{provider === "local" ? "Audio stays on this device. First use downloads a speech model (tens of MB); loading and transcription can take seconds or minutes. Tiny Whisper can mishear Tamil—review the transcript." : "Audio is sent to Groq only when you allow it and tap Transcribe. School staff sign-in required. The owner confirmed the saved account uses Groq’s Free plan. Free-plan limits apply; no automatic retries or fallback."} Google Speech-to-Text is OFF. No Lovable AI is used.</p>
     {provider === "groq" && <label className="flex items-start gap-2 text-sm"><input type="checkbox" disabled={busy} checked={consent} onChange={e => setConsent(e.target.checked)} />Allow sending this voice note to Groq for transcription</label>}
     <div className="flex flex-wrap gap-2">
       <Button disabled={busy || (provider === "groq" && !consent)} onClick={() => void run()}>Transcribe</Button>

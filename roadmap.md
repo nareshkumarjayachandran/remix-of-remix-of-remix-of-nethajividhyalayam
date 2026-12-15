@@ -252,6 +252,6 @@
 # Custom voice-note transcription
 - [x] Add cancellable on-device Whisper and explicit Transcribe button for recorded/uploaded/direct-link voice notes.
 - [x] Add Groq option with protected access and explicit audio-sharing consent.
-- [ ] Enable Groq only after owner confirms its Free plan (owner answered Not sure; currently safely blocked).
+- [x] Owner confirmed Groq Free plan only; enabled its server confirmation setting, preserving staff access, explicit sharing consent, on-device default and Google speech OFF.
 - [x] Keep Google Speech-to-Text visibly OFF; owner confirmed no Google speech billing.
 - [x] 39 tests pass; real WAV on-device transcription, no cloud calls, cancellation, deletion and desktop/tablet/phone fit pass. Deployed Groq guard rejects unconfirmed Free plan with 403.
