@@ -259,3 +259,7 @@
 # Automatic voice-note transcription
 - [x] Default to Groq → on-device sequential transcription, preserving consent, cancellation and Google OFF.
 - [x] 22 focused tests pass, including cloud timeout/fallback; browser checks verify default selection, private/no-session fallback with controlled local recognition, consent and desktop/tablet/phone fit. Actual Groq service audio and physical microphone accuracy were not tested.
+
+# Translator Google/device speech options
+- [x] Add all matching browser voices, prefer Google and preserve Sanskrit without wrong-language fallback or paid Cloud TTS.
+- [x] 13 tests pass; browser checks verify delayed voice loading, selected-voice playback, Sanskrit availability and current 577×476 layout using simulated device voices. Physical phone audio and actual Sanskrit voice availability need a device check.

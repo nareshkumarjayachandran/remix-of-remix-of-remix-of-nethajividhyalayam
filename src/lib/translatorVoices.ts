@@ -1,0 +1,25 @@
+import { TRANSLATOR_LANGUAGES, TLang } from "./liveTranslator";
+
+type DeviceVoice = Pick<SpeechSynthesisVoice, "name" | "lang" | "voiceURI" | "default">;
+const baseLanguage = (locale: string) => locale.trim().toLowerCase().split(/[-_]/)[0];
+const aliases: Record<string, string> = { iw: "he", tl: "fil" };
+
+/** Only match the requested language; never read Sanskrit with a Hindi voice. */
+export function translatorVoices<T extends DeviceVoice>(voices: T[], language: TLang): T[] {
+  const entry = TRANSLATOR_LANGUAGES.find(l => l[0] === language)!;
+  const labels = entry[1].split(" · ").map(s => s.toLowerCase());
+  const score = (v: T) => (/google/i.test(v.name) ? 100 : 0) +
+    (/natural|neural|enhanced/i.test(v.name) ? 20 : 0) + (v.default ? 5 : 0);
+  return voices.filter(v => {
+    const code = baseLanguage(v.lang);
+    if ((aliases[code] || code) === language) return true;
+    // A labelled voice with unknown locale can still be used; a conflicting
+    // explicit locale must not be mistaken for the requested language.
+    return (!code || code === "und") && labels.some(label => v.name.toLowerCase().includes(label));
+  }).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+}
+
+export function selectTranslatorVoice<T extends DeviceVoice>(voices: T[], language: TLang, preferred = ""): T | undefined {
+  const matching = translatorVoices(voices, language);
+  return matching.find(v => v.voiceURI === preferred) || matching[0];
+}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Headphones, MessagesSquare, Mic, MicOff, Volume2, Copy, Trash2, ArrowLeftRight, Image, Video, AudioLines } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PWAInstallBanner from "@/components/ui/PWAInstallBanner";
-import { rankVoicesForReader } from "@/lib/speechText";
+import { selectTranslatorVoice, translatorVoices } from "@/lib/translatorVoices";
 import MediaTranslationPanel from "@/components/translator/MediaTranslationPanel";
 import Pronunciation from "@/components/translator/Pronunciation";
 import OpenInGoogleTranslate from "@/components/translator/OpenInGoogleTranslate";
@@ -25,6 +25,8 @@ export default function LiveTranslator() {
   const [lines, setLines] = useState<Line[]>([]);
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [notice, setNotice] = useState("");
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [preferredVoice, setPreferredVoice] = useState("");
   const recRef = useRef<any>(null);
   const wantRef = useRef<TLang | null>(null);
   const idRef = useRef(0);
@@ -44,17 +46,29 @@ export default function LiveTranslator() {
 
   useEffect(() => { feedRef.current?.scrollTo({ top: feedRef.current.scrollHeight, behavior: "smooth" }); }, [lines, interim]);
 
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) return;
+    const synth = window.speechSynthesis;
+    const update = () => setVoices([...synth.getVoices()]);
+    update();
+    synth.addEventListener("voiceschanged", update);
+    return () => synth.removeEventListener("voiceschanged", update);
+  }, []);
+
+  const outputVoices = translatorVoices(voices, outLang);
+  const outputVoice = selectTranslatorVoice(voices, outLang, preferredVoice);
+
   const speak = useCallback((text: string, lang: TLang) => {
     if (!("speechSynthesis" in window) || !text) return;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = SPEECH_LOCALE[lang];
-    const voices = window.speechSynthesis.getVoices();
-    const v = (lang === "en" || lang === "ta" ? rankVoicesForReader(voices, lang) : voices.filter(v => v.lang.toLowerCase().split(/[-_]/)[0] === lang))[0];
+    const v = selectTranslatorVoice(window.speechSynthesis.getVoices(), lang, preferredVoice);
     if (v) u.voice = v;
     else { setNotice(`No ${LANG_LABEL[lang]} voice found. Install a matching voice in device speech settings; captions still work.`); return; }
     u.rate = 1.05;
+    u.onerror = () => setNotice(`Your browser could not play the ${LANG_LABEL[lang]} voice. Check device voice settings and audio output, then tap Replay.`);
     window.speechSynthesis.speak(u); // queued: phrases play back-to-back
-  }, []);
+  }, [preferredVoice]);
 
   const handleFinal = useCallback((text: string, from: TLang) => {
     const to: TLang = from === hearLang ? outLang : hearLang;
@@ -161,6 +175,16 @@ export default function LiveTranslator() {
           <Button variant="ghost" size="icon" disabled={mediaWorking} className="col-start-2 row-start-1" aria-label="Swap languages" onClick={() => { stop(); setHearLang(outLang); setOutLang(hearLang); ctxRef.current = []; }}><ArrowLeftRight className="h-4 w-4" /></Button>
         </div>
 
+        <div className="rounded-xl border bg-card p-3 space-y-2">
+          <label className="block text-xs font-medium">Speech voice · Google & device voices
+            <select aria-label="Speech voice" disabled={mediaWorking} value={outputVoice?.voiceURI || ""} onChange={e => { window.speechSynthesis?.cancel(); setPreferredVoice(e.target.value); }} className="mt-1 block w-full min-w-0 rounded-lg border bg-background py-2 px-2 text-sm">
+              {!outputVoices.length && <option value="">No matching voice available</option>}
+              {outputVoices.map(v => <option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang}</option>)}
+            </select>
+          </label>
+          <p className="text-xs text-muted-foreground">Shows all voices your browser provides for the To language, with Google voices first. Free device speech only; Google Cloud Text-to-Speech is not enabled.</p>
+          {!outputVoices.length && <p role="status" className="text-xs text-muted-foreground">No {LANG_LABEL[outLang]} voice is available in this browser. Install a matching device voice if offered, then reopen the app. {outLang === "sa" ? "Sanskrit remains selectable, but Hindi is not a Sanskrit voice and will not be substituted. " : ""}Text translation remains available independently of audio.</p>}
+        </div>
         <GoogleSiteTranslator />
         <p className="text-xs text-muted-foreground">No Lovable AI credits used: 100+ school phrases translate instantly on your device, Tanglish appears instantly for any Tamil text, and other sentences use Google translation. Browser speech may use your browser provider’s online service; language support varies.</p>
         {(mode === "audio" || mode === "photo" || mode === "video") && <MediaTranslationPanel key={mode} onWorking={setMediaWorking} kind={mode} from={hearLang} to={outLang} speak={speak} liveActive={audioLive} onExitLive={() => { stop(); setAudioLive(false); }} onLiveVoice={() => { stop(); setAudioLive(true); }} />}

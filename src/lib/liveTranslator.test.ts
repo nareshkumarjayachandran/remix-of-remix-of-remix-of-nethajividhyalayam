@@ -33,12 +33,14 @@ describe("liveTranslator", () => {
     expect(await romanize("Bonjour", "fr")).toBe("");
     expect(fetch).not.toHaveBeenCalled();
   });
-  it("never spends on unsupported translations or direct cloud calls", async () => {
-    const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
+  it("uses only the approved Google translation endpoint outside the phrasebook, without AI fallback", async () => {
+    const fetch = vi.fn().mockResolvedValue({ ok: false, json: async () => ({ error: "Google translation is unavailable" }) }); vi.stubGlobal("fetch", fetch);
     expect(await translate("Hello", "en", "ta", [])).toBe("வணக்கம்");
-    await expect(translate("Where is the office", "en", "ta", [])).rejects.toThrow("Paid AI is disabled");
-    await expect(translate("Hello", "en", "fr", [])).rejects.toThrow("Paid AI is disabled");
-    await expect(cloudTranslate("Hello", "en", "ta", [])).rejects.toThrow("Paid AI is disabled");
     expect(fetch).not.toHaveBeenCalled();
+    await expect(translate("Where is the office", "en", "ta", [])).rejects.toThrow("Google translation is unavailable");
+    await expect(translate("Hello", "en", "fr", [])).rejects.toThrow("Google translation is unavailable");
+    await expect(cloudTranslate("Hello", "en", "ta", [])).rejects.toThrow("Google translation is unavailable");
+    expect(fetch).toHaveBeenCalledTimes(3);
+    for (const [url] of fetch.mock.calls) expect(url).toMatch(/\/functions\/v1\/live-translate$/);
   });
 });
