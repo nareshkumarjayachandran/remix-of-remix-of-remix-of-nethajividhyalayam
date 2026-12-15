@@ -267,3 +267,7 @@
 # Android Sanskrit playback
 - [x] Recognize Sanskrit locale aliases, wait for delayed voices and provide clear text-only guidance.
 - [x] Ten voice tests pass; browser checks cover missing/late Sanskrit voices, cancellation, direct testing and phone/desktop controls with simulated engines. Actual Android audio requires a device check.
+
+# Sanskrit pronunciation
+- [x] Add offline Devanagari pronunciation under Sanskrit translations without changing native text or voice safeguards.
+- [x] 40 pronunciation/voice/capture tests pass; browser checks verify English-to-Sanskrit captions with controlled recognition and translation, small grey pronunciation, unavailable audio without English substitution, phone fit and deletion. Actual phone microphone/audio still requires a device check.

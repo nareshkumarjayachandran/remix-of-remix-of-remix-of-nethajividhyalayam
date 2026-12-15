@@ -17,3 +17,4 @@
 - Keep translator media bounded and temporary in `translatorMedia`; download URLs only in the browser and decode audio to mono WAV, so no school storage or server URL proxy is needed.
 
 - Keep translator voice matching and bounded cancellable loading in `translatorVoices.ts`, including Sanskrit locale aliases; use the selected engine locale and never substitute Hindi.
+- Keep Sanskrit English-letter pronunciation in offline `sanskritTranslit.ts`, preserving inherent vowels and conjuncts; share it through `romanize` so every transcript path stays free and independent of speech availability.
