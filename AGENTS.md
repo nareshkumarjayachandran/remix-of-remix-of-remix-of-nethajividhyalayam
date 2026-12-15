@@ -48,4 +48,4 @@
 
 - Shares use `ShareButtons` with official `.org` URLs; social embeds use platform iframes via `galleryVideoLink`.
 - AI assistant reads build-emitted `ai-knowledge.json` plus live public Cloud data in `school-chat`; no private records.
-- Live Translator: browser speech + phrasebook, then `live-translate` AI stream; own manifest so installs open the translator.
+- Live Translator: free-only; follow `src/components/translator/AGENTS.md`; retain its own install manifest.

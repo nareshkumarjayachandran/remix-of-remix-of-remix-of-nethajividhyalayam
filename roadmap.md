@@ -244,3 +244,7 @@
 - [x] Use exact input names and vibrant selected colours across translator; desktop/tablet/phone selection and contrast checked.
 - [x] Add download, playback speed and delete menus to temporary media, plus individual transcript deletion; real browser media downloads/speed/deletion and recorded-note tests pass.
 - [x] Add small grey pronunciation for all non-English translations; function deployed, real Hindi pronunciation passes, Tamil display and deletion browser-checked with controlled responses; 38 translator tests pass.
+
+# Free-only translator
+- [x] Block all paid translator AI paths, preserve local captions/phrasebook and explain unavailable media translation; deployed endpoints both return 403 without inference.
+- [x] Remove separate voice-note menu, retain direct deletion and native playback controls; 37 tests pass and browser checks at 1280, 798 and 390px confirm no paid requests.

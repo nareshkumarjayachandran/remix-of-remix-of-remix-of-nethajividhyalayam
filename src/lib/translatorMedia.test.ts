@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { encodeMonoWav, MEDIA_LIMIT, validateMediaFile, validateMediaUrl, prepareAudio } from "./translatorMedia";
+import { describe, expect, it, vi } from "vitest";
+import { encodeMonoWav, MEDIA_LIMIT, validateMediaFile, validateMediaUrl, prepareAudio, transcribeMedia } from "./translatorMedia";
 import { TRANSLATOR_LANGUAGES } from "./liveTranslator";
 describe("temporary translator media", () => {
   it("keeps international and Indian language choices unique", () => {
@@ -28,4 +28,13 @@ describe("temporary translator media", () => {
     const file = new Blob(["abc"]); Object.defineProperty(file, "arrayBuffer", { value: async () => new ArrayBuffer(3) });
     try { await expect(prepareAudio(file)).rejects.toThrow("3 minutes"); expect(closed).toBe(true); } finally { globalThis.AudioContext = original; }
   });
+});
+
+it("blocks file transcription before any network request", async () => {
+  const fetch = vi.spyOn(globalThis, "fetch");
+  try {
+    await expect(transcribeMedia(new Blob(["audio"]), "audio", "en", new AbortController().signal)).rejects.toThrow("disabled in free-only mode");
+    await expect(transcribeMedia(new Blob(["photo"]), "photo", "ta", new AbortController().signal)).rejects.toThrow("disabled in free-only mode");
+    expect(fetch).not.toHaveBeenCalled();
+  } finally { fetch.mockRestore(); }
 });

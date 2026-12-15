@@ -14,6 +14,6 @@ export default function Pronunciation({ text, lang }: { text: string; lang: TLan
   }, [text, lang]);
   if (!text || lang === "en") return null;
   return <p className="mt-1 text-xs text-muted-foreground break-words" aria-label={`${lang === "ta" ? "Tanglish" : "Pronunciation"} in English letters`}>
-    {lang === "ta" ? "Tanglish" : "Pronunciation"}: {value || (failed ? "Unavailable. Translation is still ready." : "Preparing pronunciation…")}
+    {lang === "ta" ? "Tanglish" : "Pronunciation"}: {value || (failed ? "Unavailable in free-only mode." : "Unavailable in free-only mode.")}
   </p>;
 }

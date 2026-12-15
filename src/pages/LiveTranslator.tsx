@@ -127,7 +127,7 @@ export default function LiveTranslator() {
       <section className="bg-primary text-primary-foreground pt-32 pb-10 lg:pt-40 text-center px-14 sm:px-4">
         <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold mb-3 [text-wrap:balance]">Nethaji Live Translator</h1>
         <p className="text-base sm:text-lg text-primary-foreground/80 max-w-2xl mx-auto [text-wrap:balance]">
-          Live conversations, voice notes, photos and video speech — translate across languages on phone and PC.
+          Browser speech captions and common English–Tamil phrases, with temporary voice-note, photo and video previews.
         </p>
       </section>
 
@@ -159,13 +159,13 @@ export default function LiveTranslator() {
           <Button variant="ghost" size="icon" disabled={mediaWorking} className="col-start-2 row-start-1" aria-label="Swap languages" onClick={() => { stop(); setHearLang(outLang); setOutLang(hearLang); ctxRef.current = []; }}><ArrowLeftRight className="h-4 w-4" /></Button>
         </div>
 
-        <p className="text-xs text-muted-foreground">Non-English text includes small grey English-letter pronunciation (Tanglish for Tamil). Pronunciation uses additional AI processing; voice plays the native translation.</p>
+        <p className="text-xs text-muted-foreground">Free-only mode: paid AI is disabled. Translation supports common English–Tamil phrases only; other speech remains as original captions. Tanglish is available for a few built-in Tamil phrases. Browser speech may use your browser provider’s online service; language support varies.</p>
         {(mode === "audio" || mode === "photo" || mode === "video") && <MediaTranslationPanel key={mode} onWorking={setMediaWorking} kind={mode} from={hearLang} to={outLang} speak={speak} liveActive={audioLive} onExitLive={() => { stop(); setAudioLive(false); }} onLiveVoice={() => { stop(); setAudioLive(true); }} />}
         {audioLive && <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Live voice & transcription</h2><Button variant="outline" size="sm" onClick={() => { stop(); setAudioLive(false); }}>Back to voice notes</Button></div>}
         {(mode === "interpreter" || audioLive) ? (
           <div className="rounded-2xl border bg-card p-5 space-y-4 text-center">
             <p className="text-sm font-semibold">Speaker: {LANG_LABEL[listenLang]} → You hear: {LANG_LABEL[outLang]}</p>
-            <p className="text-sm text-muted-foreground">{audioLive ? "Speak into your microphone for live captions and phrase-by-phrase translation. No voice recording is saved. Browser speech processing and AI translation may apply." : "Put on earphones and place the phone near the speaker. Choose earphones as your device’s audio output. Translations play phrase by phrase; this app cannot force earphone routing."}</p>
+            <p className="text-sm text-muted-foreground">{audioLive ? "Speak into your microphone for browser captions and supported English–Tamil phrase translations. No voice recording is saved and no paid AI is used." : "Put on earphones and place the phone near the speaker. Choose earphones as your device’s audio output. Translations play phrase by phrase; this app cannot force earphone routing."}</p>
             <button disabled={!supported} onClick={() => (activeLang ? stop() : start(listenLang))}
               className={`mx-auto flex h-32 w-32 flex-col items-center justify-center rounded-full text-primary-foreground shadow-xl transition disabled:opacity-50 ${activeLang ? "bg-destructive animate-pulse" : "bg-primary hover:scale-105"}`}>
               {activeLang ? <MicOff className="h-10 w-10" /> : <Mic className="h-10 w-10" />}

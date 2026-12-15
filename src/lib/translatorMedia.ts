@@ -54,11 +54,5 @@ export async function preparePhoto(file: Blob) {
   } finally { bitmap.close(); }
 }
 export async function transcribeMedia(file: Blob, kind: "photo" | "audio", from: TLang, signal: AbortSignal) {
-  if (file.size < 1024) throw new Error("This recording is too short. Record a longer voice note.");
-  if (file.size > 8 * 1024 * 1024) throw new Error("Prepared media is too large. Use a smaller photo or shorter clip.");
-  const body = new FormData(); body.set("file", file, kind === "photo" ? "photo.png" : "note.wav"); body.set("kind", kind); body.set("from", from);
-  const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/translator-media`, { method: "POST", headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY }, body, signal });
-  const result = await response.json(); if (!response.ok) throw new Error(result.error || "Transcription failed.");
-  if (!result.source?.trim()) throw new Error("No readable text or speech found. Choose a clearer photo or recording.");
-  return result.source as string;
+  throw new Error("Media transcription is disabled in free-only mode. Use Live for browser speech captions.");
 }

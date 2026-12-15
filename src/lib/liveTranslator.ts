@@ -47,44 +47,18 @@ export function parseSseDeltas(buffer: string): [string[], string] {
 }
 
 export async function cloudTranslate(text: string, from: TLang, to: TLang, context: string[], signal?: AbortSignal, purpose: "translate" | "romanize" = "translate"): Promise<string> {
-  const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/live-translate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-    body: JSON.stringify({ text, from, to, context: context.slice(-3), purpose }),
-    signal,
-  });
-  if (!res.ok || !res.body) {
-    const j = await res.json().catch(() => ({}));
-    throw new Error(typeof j.error === "string" ? j.error : "Translation failed");
-  }
-  const reader = res.body.getReader();
-  const dec = new TextDecoder();
-  let buf = "", result = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buf += dec.decode(value, { stream: true });
-    const [d, rest] = parseSseDeltas(buf);
-    buf = rest;
-    result += d.join("");
-  }
-  if (!result.trim()) throw new Error("No translation returned. Please try again later.");
-  return result.trim();
+  throw new Error("Paid AI is disabled. Free mode supports common English–Tamil phrases only; the original transcript is still available.");
 }
 
 export async function translate(text: string, from: TLang, to: TLang, context: string[], signal?: AbortSignal) {
   return localTranslate(text, from, to) ?? cloudTranslate(text, from, to, context, signal);
 }
 
-const pronunciationCache = new Map<string, string>();
+const FREE_PRONUNCIATION: Record<string, string> = {
+  "வணக்கம்": "Vanakkam", "நன்றி": "Nandri", "காலை வணக்கம்": "Kaalai vanakkam",
+  "ஆம்": "Aam", "இல்லை": "Illai", "சரி": "Sari",
+};
 export async function romanize(text: string, lang: TLang, signal?: AbortSignal): Promise<string> {
-  if (lang === "en") return "";
-  const key = `${lang}:${text}`;
-  if (pronunciationCache.has(key)) return pronunciationCache.get(key)!;
-  const result = await cloudTranslate(text, lang, lang, [], signal, "romanize");
-  if (!signal?.aborted) {
-    if (pronunciationCache.size >= 100) pronunciationCache.delete(pronunciationCache.keys().next().value!);
-    pronunciationCache.set(key, result);
-  }
-  return result;
+  if (lang === "en" || signal?.aborted) return "";
+  return lang === "ta" ? FREE_PRONUNCIATION[text.trim()] ?? "" : "";
 }
