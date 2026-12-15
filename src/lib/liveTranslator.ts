@@ -1,5 +1,6 @@
 import { tamilToTanglish } from "./tamilTranslit";
 import { sanskritToLatin } from "./sanskritTranslit";
+import { regionalToLatin } from "./regionalTranslit";
 import { TRANSLATOR_LANGUAGES, TranslatorLanguage } from "../../supabase/functions/_shared/translatorLanguages";
 export { TRANSLATOR_LANGUAGES };
 export type TLang = TranslatorLanguage;
@@ -103,5 +104,6 @@ export async function translate(text: string, from: TLang, to: TLang, context: s
 export async function romanize(text: string, lang: TLang, signal?: AbortSignal): Promise<string> {
   if (lang === "en" || signal?.aborted) return "";
   if (lang === "sa") return sanskritToLatin(text);
+  if (lang === "hi" || lang === "mr" || lang === "ne" || lang === "te" || lang === "kn" || lang === "ml") return regionalToLatin(text, lang);
   return lang === "ta" ? tamilToTanglish(text) : "";
 }

@@ -18,3 +18,4 @@
 
 - Keep translator voice matching and bounded cancellable loading in `translatorVoices.ts`, including Sanskrit locale aliases; use the selected engine locale and never substitute Hindi.
 - Keep Sanskrit English-letter pronunciation in offline `sanskritTranslit.ts`, preserving inherent vowels and conjuncts; share it through `romanize` so every transcript path stays free and independent of speech availability.
+- Keep modern Devanagari and Telugu/Kannada/Malayalam script guides in offline `regionalTranslit.ts` through `romanize`; isolate approximate modern schwa handling from Sanskrit so pronunciation never changes native captions or voice selection.

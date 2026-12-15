@@ -29,7 +29,7 @@ describe("liveTranslator", () => {
   it("keeps pronunciation local without network calls", async () => {
     const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
     expect(await romanize("வணக்கம்", "ta")).toBe("Vanakkam");
-    expect(await romanize("नमस्ते", "hi")).toBe("");
+    expect(await romanize("नमस्ते", "hi")).toBe("namaste");
     expect(await romanize("Bonjour", "fr")).toBe("");
     expect(fetch).not.toHaveBeenCalled();
   });

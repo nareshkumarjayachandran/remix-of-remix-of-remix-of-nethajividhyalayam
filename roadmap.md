@@ -271,3 +271,7 @@
 # Sanskrit pronunciation
 - [x] Add offline Devanagari pronunciation under Sanskrit translations without changing native text or voice safeguards.
 - [x] 40 pronunciation/voice/capture tests pass; browser checks verify English-to-Sanskrit captions with controlled recognition and translation, small grey pronunciation, unavailable audio without English substitution, phone fit and deletion. Actual phone microphone/audio still requires a device check.
+
+# Regional pronunciation guides
+- [x] Add offline Hindi, Marathi, Nepali, Telugu, Kannada and Malayalam English-letter guides, preserving Sanskrit and Tamil.
+- [x] 58 focused tests pass; six-language live transcript/deletion checks and phone layout pass with controlled recognition and translation. Guides are approximate; physical microphone/audio and translation accuracy were not tested.
