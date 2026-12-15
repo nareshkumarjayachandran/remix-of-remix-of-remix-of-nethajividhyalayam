@@ -4,6 +4,7 @@ import { fetchMedia } from "@/lib/translatorMedia";
 import { transcribeVoiceNote, type VoiceNoteProvider } from "@/lib/voiceNoteTranscription";
 import { translate, type TLang } from "@/lib/liveTranslator";
 import Pronunciation from "./Pronunciation";
+import OpenInGoogleTranslate from "./OpenInGoogleTranslate";
 
 export default function VoiceNoteTranscription({ file, url, from, to, onWorking, speak }: {
   file: Blob | null; url: string; from: TLang; to: TLang; onWorking: (working: boolean) => void; speak: (text: string, lang: TLang) => void;
@@ -52,7 +53,7 @@ export default function VoiceNoteTranscription({ file, url, from, to, onWorking,
     </div>
     {notice && <p role="status" className="text-sm">{notice}</p>}
     {text && <div className="space-y-2"><p className="text-xs font-semibold text-muted-foreground">Original transcript</p><p className="whitespace-pre-wrap text-sm">{text}</p><Pronunciation text={text} lang={from} />
-      <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={() => void translateText()}>Translate transcript</Button><Button size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(text).catch(() => setNotice("Could not copy. Select the transcript text to copy it."))}>Copy transcript</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => { window.speechSynthesis?.cancel(); setText(""); setTarget(""); setNotice(""); }}>Delete transcript</Button></div>
+      <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={() => void translateText()}>Translate transcript</Button><Button size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(text).catch(() => setNotice("Could not copy. Select the transcript text to copy it."))}>Copy transcript</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => { window.speechSynthesis?.cancel(); setText(""); setTarget(""); setNotice(""); }}>Delete transcript</Button><OpenInGoogleTranslate text={text} from={from} to={to} /></div>
       <p className="text-xs text-muted-foreground">Translation is separate: school phrases work locally; other sentences need your Google Translation connection and may incur Google charges.</p>
       {target && <div><p className="text-xs font-semibold text-muted-foreground">Translation</p><p className="whitespace-pre-wrap text-sm">{target}</p><Pronunciation text={target} lang={to} /><Button size="sm" variant="outline" onClick={() => speak(target, to)}>Listen</Button></div>}
     </div>}

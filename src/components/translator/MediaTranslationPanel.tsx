@@ -4,6 +4,7 @@ import { Square } from "lucide-react";
 import { TLang, translate } from "@/lib/liveTranslator";
 import { readPhotoText } from "@/lib/freeOcr";
 import Pronunciation from "./Pronunciation";
+import OpenInGoogleTranslate from "./OpenInGoogleTranslate";
 import VoiceNoteTranscription from "./VoiceNoteTranscription";
 import { NOTE_SECONDS, validateMediaFile } from "@/lib/translatorMedia";
 import CameraCapture from "./CameraCapture";
@@ -122,7 +123,7 @@ export default function MediaTranslationPanel({ kind, from, to, speak, onWorking
     {kind === "photo" && file && <Button className="translator-choice" data-tone="record" aria-pressed="true" disabled={locked} onClick={() => void readPhoto()}>{busy ? "Reading text…" : "Read & translate text (free)"}</Button>}
     {kind === "audio" && !recording && !cameraWorking && !requestingMic && (inputMode === "url" ? !!url : !!file) && <VoiceNoteTranscription file={inputMode === "url" ? null : file} url={inputMode === "url" ? url : ""} from={from} to={to} onWorking={setBusy} speak={speak} />}
     {source && <div className="grid gap-3 sm:grid-cols-2">
-      <div className="rounded-xl border p-3"><p className="text-xs font-semibold text-muted-foreground">Original</p><p className="whitespace-pre-wrap text-sm">{source}</p><Pronunciation text={source} lang={from} /></div>
+      <div className="rounded-xl border p-3"><p className="text-xs font-semibold text-muted-foreground">Original</p><p className="whitespace-pre-wrap text-sm">{source}</p><Pronunciation text={source} lang={from} /><OpenInGoogleTranslate text={source} from={from} to={to} /></div>
       <div className="rounded-xl border p-3"><p className="text-xs font-semibold text-muted-foreground">Translation</p>{target ? <><p className="whitespace-pre-wrap text-sm">{target}</p><Pronunciation text={target} lang={to} /><Button size="sm" variant="outline" className="mt-2" onClick={() => speak(target, to)}>Listen</Button></> : <p className="text-sm text-muted-foreground">Not translated.</p>}</div>
     </div>}
     <p className="text-xs text-muted-foreground">{kind === "photo" ? "Photo text is read on your device for free; any sentence then uses Google translation (no Lovable AI credits)." : "Use Live for browser captions, or choose Transcribe after recording/uploading a voice note. On-device Whisper uses no API key or Lovable AI credits. Video speech transcription remains off."} No media is saved in school storage.</p>
