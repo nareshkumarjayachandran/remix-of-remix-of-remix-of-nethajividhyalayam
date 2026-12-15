@@ -263,3 +263,7 @@
 # Translator Google/device speech options
 - [x] Add all matching browser voices, prefer Google and preserve Sanskrit without wrong-language fallback or paid Cloud TTS.
 - [x] 13 tests pass; browser checks verify delayed voice loading, selected-voice playback, Sanskrit availability and current 577×476 layout using simulated device voices. Physical phone audio and actual Sanskrit voice availability need a device check.
+
+# Android Sanskrit playback
+- [x] Recognize Sanskrit locale aliases, wait for delayed voices and provide clear text-only guidance.
+- [x] Ten voice tests pass; browser checks cover missing/late Sanskrit voices, cancellation, direct testing and phone/desktop controls with simulated engines. Actual Android audio requires a device check.

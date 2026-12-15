@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { selectTranslatorVoice, translatorVoices } from "./translatorVoices";
+import { describe, expect, it, vi } from "vitest";
+import { selectTranslatorVoice, translatorVoices, waitForTranslatorVoice } from "./translatorVoices";
 const voice = (name: string, lang: string, voiceURI = name) => ({ name, lang, voiceURI, default: false });
 
 describe("free translator device voices", () => {
@@ -27,5 +27,39 @@ describe("free translator device voices", () => {
   it("picks voices that arrive after the initial empty list", () => {
     expect(selectTranslatorVoice([], "ta")).toBeUndefined();
     expect(selectTranslatorVoice([voice("Google Tamil", "ta-IN")], "ta")?.name).toBe("Google Tamil");
+  });
+});
+
+describe("Android Sanskrit voice loading", () => {
+  it("matches san-IN without selecting Hindi", () => {
+    expect(translatorVoices([voice("Sanskrit", "san_IN"), voice("Hindi", "hi-IN")], "sa").map(v => v.lang)).toEqual(["san_IN"]);
+  });
+  it("waits for late voices even without a voiceschanged event", async () => {
+    vi.useFakeTimers();
+    try {
+      const synth = Object.assign(new EventTarget(), { getVoices: vi.fn().mockReturnValue([]) }) as unknown as SpeechSynthesis;
+      const result = waitForTranslatorVoice(synth, "sa", "", new AbortController().signal);
+      vi.mocked(synth.getVoices).mockReturnValue([voice("Sanskrit", "san-IN") as SpeechSynthesisVoice]);
+      await vi.advanceTimersByTimeAsync(150);
+      expect((await result)?.lang).toBe("san-IN");
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+  it("bounds a missing voice check without Hindi fallback", async () => {
+    vi.useFakeTimers();
+    try {
+      const synth = Object.assign(new EventTarget(), { getVoices: () => [voice("Hindi", "hi-IN")] }) as unknown as SpeechSynthesis;
+      const result = waitForTranslatorVoice(synth, "sa", "", new AbortController().signal);
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(await result).toBeUndefined();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+  it("cancels a pending voice request", async () => {
+    const synth = Object.assign(new EventTarget(), { getVoices: () => [] }) as unknown as SpeechSynthesis;
+    const controller = new AbortController();
+    const result = waitForTranslatorVoice(synth, "sa", "", controller.signal);
+    controller.abort();
+    expect(await result).toBeUndefined();
   });
 });

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Headphones, MessagesSquare, Mic, MicOff, Volume2, Copy, Trash2, ArrowLeftRight, Image, Video, AudioLines } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PWAInstallBanner from "@/components/ui/PWAInstallBanner";
-import { selectTranslatorVoice, translatorVoices } from "@/lib/translatorVoices";
+import { selectTranslatorVoice, translatorVoices, waitForTranslatorVoice } from "@/lib/translatorVoices";
 import MediaTranslationPanel from "@/components/translator/MediaTranslationPanel";
 import Pronunciation from "@/components/translator/Pronunciation";
 import OpenInGoogleTranslate from "@/components/translator/OpenInGoogleTranslate";
@@ -27,6 +27,7 @@ export default function LiveTranslator() {
   const [notice, setNotice] = useState("");
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [preferredVoice, setPreferredVoice] = useState("");
+  const speechRequests = useRef(new Set<AbortController>());
   const recRef = useRef<any>(null);
   const wantRef = useRef<TLang | null>(null);
   const idRef = useRef(0);
@@ -58,16 +59,33 @@ export default function LiveTranslator() {
   const outputVoices = translatorVoices(voices, outLang);
   const outputVoice = selectTranslatorVoice(voices, outLang, preferredVoice);
 
-  const speak = useCallback((text: string, lang: TLang) => {
+  const cancelSpeech = useCallback(() => {
+    speechRequests.current.forEach(controller => controller.abort());
+    speechRequests.current.clear();
+    window.speechSynthesis?.cancel();
+  }, []);
+
+  const speak = useCallback(async (text: string, lang: TLang) => {
     if (!("speechSynthesis" in window) || !text) return;
+    const controller = new AbortController();
+    speechRequests.current.add(controller);
+    const v = await waitForTranslatorVoice(window.speechSynthesis, lang, preferredVoice, controller.signal);
+    speechRequests.current.delete(controller);
+    if (controller.signal.aborted) return;
+    setVoices([...window.speechSynthesis.getVoices()]);
+    if (!v) {
+      setNotice(`No ${LANG_LABEL[lang]} voice is exposed by this browser. Audio is unavailable; captions remain on screen. Check device speech settings for a matching voice, then tap Refresh voices. An installed voice may not be accessible to your browser.`);
+      return;
+    }
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = SPEECH_LOCALE[lang];
-    const v = selectTranslatorVoice(window.speechSynthesis.getVoices(), lang, preferredVoice);
-    if (v) u.voice = v;
-    else { setNotice(`No ${LANG_LABEL[lang]} voice found. Install a matching voice in device speech settings; captions still work.`); return; }
+    u.voice = v;
+    u.lang = v.lang && v.lang !== "und" ? v.lang.replace(/_/g, "-") : SPEECH_LOCALE[lang];
     u.rate = 1.05;
-    u.onerror = () => setNotice(`Your browser could not play the ${LANG_LABEL[lang]} voice. Check device voice settings and audio output, then tap Replay.`);
-    window.speechSynthesis.speak(u); // queued: phrases play back-to-back
+    setNotice("");
+    u.onerror = e => {
+      if (e.error !== "canceled" && e.error !== "interrupted") setNotice(`Your browser could not play the ${LANG_LABEL[lang]} voice. Check media volume and device speech settings, then tap Replay or Test voice. Text remains available.`);
+    };
+    window.speechSynthesis.speak(u);
   }, [preferredVoice]);
 
   const handleFinal = useCallback((text: string, from: TLang) => {
@@ -92,17 +110,17 @@ export default function LiveTranslator() {
     const rec = recRef.current; recRef.current = null; rec?.stop();
     requests.current.forEach(a => a.abort()); requests.current.clear();
     setLines(l => l.map(x => x.pending ? { ...x, pending: false, error: "Stopped" } : x));
-    window.speechSynthesis?.cancel();
+    cancelSpeech();
     recRef.current = null;
     setActiveLang(null);
     setInterim("");
-  }, []);
+  }, [cancelSpeech]);
 
   const start = useCallback((lang: TLang) => {
     const SR = getRecognition();
     if (!SR) return;
     recRef.current?.abort();
-    window.speechSynthesis?.cancel();
+    cancelSpeech();
     setNotice("");
     const rec = new SR();
     rec.lang = SPEECH_LOCALE[lang];
@@ -130,9 +148,9 @@ export default function LiveTranslator() {
     wantRef.current = lang;
     setActiveLang(lang);
     try { rec.start(); } catch { wantRef.current = null; recRef.current = null; setActiveLang(null); setNotice("Listening could not start. Try Chrome or Edge and allow microphone access."); }
-  }, [handleFinal]);
+  }, [handleFinal, cancelSpeech]);
 
-  useEffect(() => () => { wantRef.current = null; recRef.current?.abort(); requests.current.forEach(a => a.abort()); window.speechSynthesis?.cancel(); }, []);
+  useEffect(() => () => { wantRef.current = null; recRef.current?.abort(); requests.current.forEach(a => a.abort()); cancelSpeech(); }, [cancelSpeech]);
 
   const switchMode = (m: Mode) => { stop(); setAudioLive(false); setMode(m); };
   const listenLang = hearLang;
@@ -177,13 +195,21 @@ export default function LiveTranslator() {
 
         <div className="rounded-xl border bg-card p-3 space-y-2">
           <label className="block text-xs font-medium">Speech voice · Google & device voices
-            <select aria-label="Speech voice" disabled={mediaWorking} value={outputVoice?.voiceURI || ""} onChange={e => { window.speechSynthesis?.cancel(); setPreferredVoice(e.target.value); }} className="mt-1 block w-full min-w-0 rounded-lg border bg-background py-2 px-2 text-sm">
+            <select aria-label="Speech voice" disabled={mediaWorking} value={outputVoice?.voiceURI || ""} onChange={e => { cancelSpeech(); setPreferredVoice(e.target.value); }} className="mt-1 block w-full min-w-0 rounded-lg border bg-background py-2 px-2 text-sm">
               {!outputVoices.length && <option value="">No matching voice available</option>}
               {outputVoices.map(v => <option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang}</option>)}
             </select>
           </label>
           <p className="text-xs text-muted-foreground">Shows all voices your browser provides for the To language, with Google voices first. Free device speech only; Google Cloud Text-to-Speech is not enabled.</p>
-          {!outputVoices.length && <p role="status" className="text-xs text-muted-foreground">No {LANG_LABEL[outLang]} voice is available in this browser. Install a matching device voice if offered, then reopen the app. {outLang === "sa" ? "Sanskrit remains selectable, but Hindi is not a Sanskrit voice and will not be substituted. " : ""}Text translation remains available independently of audio.</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" disabled={mediaWorking} onClick={() => { cancelSpeech(); setVoices([...window.speechSynthesis?.getVoices() || []]); setNotice(""); }}>Refresh voices</Button>
+            <Button variant="outline" size="sm" disabled={mediaWorking} onClick={() => { cancelSpeech(); void speak(outLang === "sa" ? "नमस्ते।" : [...lines].reverse().find(x => x.to === outLang && !x.error && x.target)?.target || "", outLang); if (outLang !== "sa" && !lines.some(x => x.to === outLang && !x.error && x.target)) setNotice("Translate a phrase first, then tap Replay to test its voice."); }}>Test voice</Button>
+          </div>
+          {!outputVoices.length && <div role="status" className="text-xs text-muted-foreground space-y-1">
+            <p>No {LANG_LABEL[outLang]} voice is exposed by this browser. Audio is unavailable; text and captions remain available.</p>
+            <p>On Android, search Settings for Text-to-speech output, then check your preferred engine for matching voice data. If offered, install it, reopen Chrome and tap Refresh voices. Installed voices are not always exposed to browsers.</p>
+            {outLang === "sa" && <p>Sanskrit needs an actual Sanskrit voice. Hindi will not be substituted. If your engine does not offer Sanskrit, keep using text and captions.</p>}
+          </div>}
         </div>
         <GoogleSiteTranslator />
         <p className="text-xs text-muted-foreground">No Lovable AI credits used: 100+ school phrases translate instantly on your device, Tanglish appears instantly for any Tamil text, and other sentences use Google translation. Browser speech may use your browser provider’s online service; language support varies.</p>
@@ -240,7 +266,7 @@ export default function LiveTranslator() {
                 {x.pending ? <span className="text-muted-foreground animate-pulse">Translating…</span> : x.error ? <span className="text-destructive">{x.error}</span> : x.target}
               </p>
               {!x.pending && !x.error && <Pronunciation text={x.target} lang={x.to} />}
-              <Button variant="ghost" size="sm" aria-label="Delete transcript" onClick={() => { lineRequests.current.get(x.id)?.abort(); window.speechSynthesis?.cancel(); setLines(current => current.filter(line => line.id !== x.id)); ctxRef.current = []; }}><Trash2 className="h-4 w-4" />Delete</Button>
+              <Button variant="ghost" size="sm" aria-label="Delete transcript" onClick={() => { lineRequests.current.get(x.id)?.abort(); cancelSpeech(); setLines(current => current.filter(line => line.id !== x.id)); ctxRef.current = []; }}><Trash2 className="h-4 w-4" />Delete</Button>
               {!x.pending && !x.error && (
                 <div className="mt-1 flex gap-1">
                   <Button variant="ghost" size="sm" aria-label="Replay" onClick={() => speak(x.target, x.to)}><Volume2 className="h-4 w-4" /></Button>

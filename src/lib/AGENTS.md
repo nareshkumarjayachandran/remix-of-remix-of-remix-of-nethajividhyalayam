@@ -15,3 +15,5 @@
 
 - Share translator language names and validation from `_shared/translatorLanguages`; restrict local phrasebook matching to its actual language pair so other targets always use translation.
 - Keep translator media bounded and temporary in `translatorMedia`; download URLs only in the browser and decode audio to mono WAV, so no school storage or server URL proxy is needed.
+
+- Keep translator voice matching and bounded cancellable loading in `translatorVoices.ts`, including Sanskrit locale aliases; use the selected engine locale and never substitute Hindi.
