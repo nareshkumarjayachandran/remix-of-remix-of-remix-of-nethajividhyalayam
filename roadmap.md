@@ -233,6 +233,7 @@
 - [x] Verify timing rules and phone/tablet/PC controls; 19 timing tests and signed-in selection checks pass. No new MP4 was exported.
 
 # Multilingual media translator
+- [x] Add temporary camera photo/video capture and Live voice inside Voice notes; browser-verified actual photo/video recording with simulated camera, explicit AI handoff with controlled responses, cancellation/released tracks and compact layouts; live speech checked with controlled recognition. Physical camera/microphone/earphone behavior still needs the owner's device test.
 - [x] Expand compact language selectors and retain live interpreter/conversation modes.
 - [x] Add temporary voice-note, photo and video-speech translation with uploads/direct links.
 - [x] Check language rules/media handling and deploy functions; real photo OCR/French and voice ASR/Hindi pass, actual MP4 extraction and direct links checked with controlled responses; phone/desktop fit verified. Physical microphone/earphone playback and third-party link access require the owner’s device test.

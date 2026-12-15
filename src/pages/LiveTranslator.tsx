@@ -16,6 +16,7 @@ export default function LiveTranslator() {
   const [hearLang, setHearLang] = useState<TLang>("en");
   const [outLang, setOutLang] = useState<TLang>("ta"); // interpreter: speaker language
   const [mediaWorking, setMediaWorking] = useState(false);
+  const [audioLive, setAudioLive] = useState(false);
   const [activeLang, setActiveLang] = useState<TLang | null>(null);
   const [interim, setInterim] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
@@ -114,7 +115,7 @@ export default function LiveTranslator() {
 
   useEffect(() => () => { wantRef.current = null; recRef.current?.abort(); requests.current.forEach(a => a.abort()); window.speechSynthesis?.cancel(); }, []);
 
-  const switchMode = (m: Mode) => { stop(); setMode(m); };
+  const switchMode = (m: Mode) => { stop(); setAudioLive(false); setMode(m); };
   const listenLang = hearLang;
 
 
@@ -155,17 +156,19 @@ export default function LiveTranslator() {
           <Button variant="ghost" size="icon" disabled={mediaWorking} className="col-start-2 row-start-1" aria-label="Swap languages" onClick={() => { stop(); setHearLang(outLang); setOutLang(hearLang); ctxRef.current = []; }}><ArrowLeftRight className="h-4 w-4" /></Button>
         </div>
 
-        {mode === "audio" || mode === "photo" || mode === "video" ? <MediaTranslationPanel key={mode} onWorking={setMediaWorking} kind={mode} from={hearLang} to={outLang} speak={speak} /> : mode === "interpreter" ? (
+        {(mode === "audio" || mode === "photo" || mode === "video") && <div hidden={audioLive}><MediaTranslationPanel key={mode} onWorking={setMediaWorking} kind={mode} from={hearLang} to={outLang} speak={speak} onLiveVoice={() => { stop(); setAudioLive(true); }} /></div>}
+        {audioLive && <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Live voice & transcription</h2><Button variant="outline" size="sm" onClick={() => { stop(); setAudioLive(false); }}>Back to voice notes</Button></div>}
+        {(mode === "interpreter" || audioLive) ? (
           <div className="rounded-2xl border bg-card p-5 space-y-4 text-center">
             <p className="text-sm font-semibold">Speaker: {LANG_LABEL[listenLang]} → You hear: {LANG_LABEL[outLang]}</p>
-            <p className="text-sm text-muted-foreground">Put on earphones and place the phone near the speaker. Choose earphones as your device’s audio output. Translations play phrase by phrase; this app cannot force earphone routing.</p>
+            <p className="text-sm text-muted-foreground">{audioLive ? "Speak into your microphone for live captions and phrase-by-phrase translation. No voice recording is saved. Browser speech processing and AI translation may apply." : "Put on earphones and place the phone near the speaker. Choose earphones as your device’s audio output. Translations play phrase by phrase; this app cannot force earphone routing."}</p>
             <button disabled={!supported} onClick={() => (activeLang ? stop() : start(listenLang))}
               className={`mx-auto flex h-32 w-32 flex-col items-center justify-center rounded-full text-primary-foreground shadow-xl transition disabled:opacity-50 ${activeLang ? "bg-destructive animate-pulse" : "bg-primary hover:scale-105"}`}>
               {activeLang ? <MicOff className="h-10 w-10" /> : <Mic className="h-10 w-10" />}
               <span className="mt-1 text-sm font-semibold">{activeLang ? "Stop" : "Start listening"}</span>
             </button>
           </div>
-        ) : (
+        ) : mode === "conversation" ? (
           <div className="grid grid-cols-2 gap-3">
             {([hearLang, outLang] as TLang[]).map((l) => {
               const on = activeLang === l;
@@ -179,11 +182,11 @@ export default function LiveTranslator() {
               );
             })}
           </div>
-        )}
+        ) : null}
 
         {notice && <p role="status" className="rounded-lg bg-accent/15 p-3 text-sm">{notice}</p>}
 
-        {(mode === "interpreter" || mode === "conversation") && <>
+        {(mode === "interpreter" || mode === "conversation" || audioLive) && <>
         <p className="text-xs text-muted-foreground">Live speech and voices depend on your browser/device’s language support. Choose voice notes if live recognition is unavailable for a language.</p>
         <div className="flex flex-wrap gap-2 items-center justify-between">
           <h2 className="font-semibold text-lg">Live transcript</h2>
