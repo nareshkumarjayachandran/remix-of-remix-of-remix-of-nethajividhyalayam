@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import PWAInstallBanner from "@/components/ui/PWAInstallBanner";
 import { rankVoicesForReader } from "@/lib/speechText";
 import MediaTranslationPanel from "@/components/translator/MediaTranslationPanel";
+import Pronunciation from "@/components/translator/Pronunciation";
 import { TRANSLATOR_LANGUAGES, LANG_LABEL, SPEECH_LOCALE, TLang, translate } from "@/lib/liveTranslator";
 
 type Mode = "interpreter" | "conversation" | "audio" | "photo" | "video";
@@ -27,6 +28,7 @@ export default function LiveTranslator() {
   const idRef = useRef(0);
   const ctxRef = useRef<string[]>([]);
   const requests = useRef(new Set<AbortController>());
+  const lineRequests = useRef(new Map<number, AbortController>());
   const feedRef = useRef<HTMLDivElement>(null);
   const supported = typeof window !== "undefined" && !!getRecognition();
 
@@ -56,6 +58,7 @@ export default function LiveTranslator() {
     const to: TLang = from === hearLang ? outLang : hearLang;
     const abort = new AbortController(); requests.current.add(abort);
     const id = ++idRef.current;
+    lineRequests.current.set(id, abort);
     setLines((l) => [...l, { id, from, to, source: text, target: "", pending: true }]);
     translate(text, from, to, ctxRef.current, abort.signal)
       .then((target) => {
@@ -65,7 +68,7 @@ export default function LiveTranslator() {
         if (autoSpeak) speak(target, to);
       })
       .catch((e) => { if (!abort.signal.aborted) setLines((l) => l.map((x) => (x.id === id ? { ...x, pending: false, error: e.message } : x))); })
-      .finally(() => requests.current.delete(abort));
+      .finally(() => { requests.current.delete(abort); lineRequests.current.delete(id); });
   }, [autoSpeak, speak, hearLang, outLang]);
 
   const stop = useCallback(() => {
@@ -120,7 +123,7 @@ export default function LiveTranslator() {
 
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary/5 to-background">
+    <div className="translator-app min-h-screen bg-gradient-to-b from-primary/5 to-background">
       <section className="bg-primary text-primary-foreground pt-32 pb-10 lg:pt-40 text-center px-14 sm:px-4">
         <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold mb-3 [text-wrap:balance]">Nethaji Live Translator</h1>
         <p className="text-base sm:text-lg text-primary-foreground/80 max-w-2xl mx-auto [text-wrap:balance]">
@@ -140,7 +143,7 @@ export default function LiveTranslator() {
         <div role="tablist" aria-label="Translator mode" className="grid grid-cols-3 sm:grid-cols-5 gap-1 rounded-2xl bg-muted p-1.5">
           {([["interpreter", "Headphone Interpreter", Headphones], ["conversation", "Two-Way Conversation", MessagesSquare], ["audio", "Voice notes", AudioLines], ["photo", "Photo", Image], ["video", "Video", Video]] as const).map(([m, label, Icon]) => (
             <button key={m} role="tab" disabled={mediaWorking} aria-selected={mode === m} onClick={() => switchMode(m)}
-              className={`flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold transition ${mode === m ? "bg-background shadow text-primary" : "text-muted-foreground"}`}>
+              data-tone={m} className="translator-choice flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold transition text-muted-foreground">
               <Icon className="h-5 w-5" /> {label}
             </button>
           ))}
@@ -156,7 +159,8 @@ export default function LiveTranslator() {
           <Button variant="ghost" size="icon" disabled={mediaWorking} className="col-start-2 row-start-1" aria-label="Swap languages" onClick={() => { stop(); setHearLang(outLang); setOutLang(hearLang); ctxRef.current = []; }}><ArrowLeftRight className="h-4 w-4" /></Button>
         </div>
 
-        {(mode === "audio" || mode === "photo" || mode === "video") && <div hidden={audioLive}><MediaTranslationPanel key={mode} onWorking={setMediaWorking} kind={mode} from={hearLang} to={outLang} speak={speak} onLiveVoice={() => { stop(); setAudioLive(true); }} /></div>}
+        <p className="text-xs text-muted-foreground">Non-English text includes small grey English-letter pronunciation (Tanglish for Tamil). Pronunciation uses additional AI processing; voice plays the native translation.</p>
+        {(mode === "audio" || mode === "photo" || mode === "video") && <MediaTranslationPanel key={mode} onWorking={setMediaWorking} kind={mode} from={hearLang} to={outLang} speak={speak} liveActive={audioLive} onExitLive={() => { stop(); setAudioLive(false); }} onLiveVoice={() => { stop(); setAudioLive(true); }} />}
         {audioLive && <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Live voice & transcription</h2><Button variant="outline" size="sm" onClick={() => { stop(); setAudioLive(false); }}>Back to voice notes</Button></div>}
         {(mode === "interpreter" || audioLive) ? (
           <div className="rounded-2xl border bg-card p-5 space-y-4 text-center">
@@ -204,9 +208,12 @@ export default function LiveTranslator() {
           {lines.map((x) => (
             <div key={x.id} className={`rounded-xl p-3 ${x.from === "en" ? "bg-primary/10 mr-8" : "bg-accent/15 ml-8"}`}>
               <p dir="auto" className="text-xs text-muted-foreground">{LANG_LABEL[x.from]}: {x.source}</p>
+              <Pronunciation text={x.source} lang={x.from} />
               <p className="text-base sm:text-lg font-semibold mt-1">
                 {x.pending ? <span className="text-muted-foreground animate-pulse">Translating…</span> : x.error ? <span className="text-destructive">{x.error}</span> : x.target}
               </p>
+              {!x.pending && !x.error && <Pronunciation text={x.target} lang={x.to} />}
+              <Button variant="ghost" size="sm" aria-label="Delete transcript" onClick={() => { lineRequests.current.get(x.id)?.abort(); window.speechSynthesis?.cancel(); setLines(current => current.filter(line => line.id !== x.id)); ctxRef.current = []; }}><Trash2 className="h-4 w-4" />Delete</Button>
               {!x.pending && !x.error && (
                 <div className="mt-1 flex gap-1">
                   <Button variant="ghost" size="sm" aria-label="Replay" onClick={() => speak(x.target, x.to)}><Volume2 className="h-4 w-4" /></Button>

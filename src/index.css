@@ -5,6 +5,23 @@
 @tailwind utilities;
 
 @layer components {
+  .translator-app {
+    --translator-blue: 220 88% 52%;
+    --translator-purple: 270 78% 48%;
+    --translator-teal: 173 86% 29%;
+    --translator-orange: 22 92% 44%;
+  }
+  .translator-choice { --choice: var(--translator-blue); --choice-end: var(--translator-purple); }
+  .translator-choice[data-tone="record"], .translator-choice[data-tone="photo"] { --choice: var(--translator-orange); --choice-end: var(--translator-purple); }
+  .translator-choice[data-tone="upload"], .translator-choice[data-tone="conversation"] { --choice: var(--translator-teal); --choice-end: var(--translator-blue); }
+  .translator-choice[data-tone="url"], .translator-choice[data-tone="video"] { --choice: var(--translator-purple); --choice-end: var(--translator-blue); }
+  .translator-app .translator-choice[aria-pressed="true"], .translator-app .translator-choice[aria-selected="true"] {
+    color: white;
+    background: linear-gradient(120deg, hsl(var(--choice)), hsl(var(--choice-end)));
+    box-shadow: 0 3px 10px hsl(var(--choice) / .3), inset 0 1px 0 hsl(0 0% 100% / .25);
+  }
+  .translator-app select { border-color: hsl(var(--translator-blue) / .5); background-color: hsl(var(--translator-blue) / .06); }
+  .translator-app input[type="checkbox"] { accent-color: hsl(var(--translator-purple)); }
   .event-title-timing[aria-pressed="true"] {
     --timing-gold: 38 95% 52%;
     --timing-amber: 27 95% 44%;

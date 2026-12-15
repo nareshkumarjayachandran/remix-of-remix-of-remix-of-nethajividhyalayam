@@ -46,11 +46,11 @@ export function parseSseDeltas(buffer: string): [string[], string] {
   return [out, rest];
 }
 
-export async function cloudTranslate(text: string, from: TLang, to: TLang, context: string[], signal?: AbortSignal): Promise<string> {
+export async function cloudTranslate(text: string, from: TLang, to: TLang, context: string[], signal?: AbortSignal, purpose: "translate" | "romanize" = "translate"): Promise<string> {
   const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/live-translate`, {
     method: "POST",
     headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-    body: JSON.stringify({ text, from, to, context: context.slice(-3) }),
+    body: JSON.stringify({ text, from, to, context: context.slice(-3), purpose }),
     signal,
   });
   if (!res.ok || !res.body) {
@@ -74,4 +74,17 @@ export async function cloudTranslate(text: string, from: TLang, to: TLang, conte
 
 export async function translate(text: string, from: TLang, to: TLang, context: string[], signal?: AbortSignal) {
   return localTranslate(text, from, to) ?? cloudTranslate(text, from, to, context, signal);
+}
+
+const pronunciationCache = new Map<string, string>();
+export async function romanize(text: string, lang: TLang, signal?: AbortSignal): Promise<string> {
+  if (lang === "en") return "";
+  const key = `${lang}:${text}`;
+  if (pronunciationCache.has(key)) return pronunciationCache.get(key)!;
+  const result = await cloudTranslate(text, lang, lang, [], signal, "romanize");
+  if (!signal?.aborted) {
+    if (pronunciationCache.size >= 100) pronunciationCache.delete(pronunciationCache.keys().next().value!);
+    pronunciationCache.set(key, result);
+  }
+  return result;
 }

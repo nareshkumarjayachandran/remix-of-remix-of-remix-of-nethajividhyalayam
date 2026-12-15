@@ -1,5 +1,7 @@
-import { describe, it, expect } from "vitest";
-import { localTranslate, parseSseDeltas } from "./liveTranslator";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { localTranslate, parseSseDeltas, romanize } from "./liveTranslator";
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("liveTranslator", () => {
   it("translates common phrases instantly both ways", () => {
@@ -19,5 +21,16 @@ describe("liveTranslator", () => {
     const [d, rest] = parseSseDeltas('data: {"type":"response.output_text.delta","delta":"நான்"}\ndata: {"type":"x"}\ndata: {"ty');
     expect(d).toEqual(["நான்"]);
     expect(rest).toBe('data: {"ty');
+  });
+  it("does not request pronunciation for English", async () => {
+    const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
+    expect(await romanize("Hello", "en")).toBe(""); expect(fetch).not.toHaveBeenCalled();
+  });
+  it.each([["ta", "வணக்கம்", "Vanakkam"], ["hi", "नमस्ते", "Namaste"], ["fr", "Bonjour", "Bohn-zhoor"]] as const)("requests English-letter pronunciation for %s without translating the meaning", async (lang, text, expected) => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(`data: ${JSON.stringify({type: "response.output_text.delta", delta: expected})}\n`, {status: 200}));
+    vi.stubGlobal("fetch", fetch);
+    expect(await romanize(text, lang)).toBe(expected);
+    expect(JSON.parse(fetch.mock.calls[0][1]!.body as string)).toEqual({text, from: lang, to: lang, context: [], purpose: "romanize"});
+    expect(await romanize(text, lang)).toBe(expected); expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

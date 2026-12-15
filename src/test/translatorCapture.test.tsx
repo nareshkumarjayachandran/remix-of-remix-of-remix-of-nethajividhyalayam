@@ -4,9 +4,10 @@ import CameraCapture from "@/components/translator/CameraCapture";
 import MediaTranslationPanel from "@/components/translator/MediaTranslationPanel";
 import LiveTranslator from "@/pages/LiveTranslator";
 import { MEDIA_LIMIT, NOTE_SECONDS } from "@/lib/translatorMedia";
+import { translate } from "@/lib/liveTranslator";
 
 vi.mock("@/lib/liveTranslator", async importOriginal => ({
-  ...await importOriginal<typeof import("@/lib/liveTranslator")>(), translate: vi.fn(async () => "வணக்கம்"),
+  ...await importOriginal<typeof import("@/lib/liveTranslator")>(), translate: vi.fn(async () => "வணக்கம்"), romanize: vi.fn(async () => "Vanakkam"),
 }));
 const stopTrack = vi.fn();
 const stream = { getTracks: () => [{ stop: stopTrack }] } as unknown as MediaStream;
@@ -122,27 +123,30 @@ it("uses the existing live speech pipeline inside Voice notes and stops on retur
   vi.stubGlobal("SpeechRecognition", Recognition);
   render(<LiveTranslator />);
   fireEvent.click(screen.getByRole("tab", { name: "Voice notes" }));
-  fireEvent.click(screen.getByRole("button", { name: "Live voice" }));
+  fireEvent.click(screen.getByRole("button", { name: "Live" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "Speak aloud" }));
   fireEvent.click(screen.getByRole("button", { name: "Start listening" }));
   expect(Recognition.last.lang).toBe("en-IN");
   act(() => Recognition.last.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: "Hello" }, isFinal: true }] }));
   await screen.findByText("வணக்கம்");
+  expect(await screen.findByText("Tanglish: Vanakkam")).toHaveClass("text-xs", "text-muted-foreground");
+  fireEvent.click(screen.getByRole("button", { name: "Delete transcript" }));
+  expect(screen.queryByText("வணக்கம்")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Back to voice notes" }));
   expect(Recognition.last.stop).toHaveBeenCalled();
-  await waitFor(() => expect(screen.getByRole("button", { name: "Record voice note" })).toBeVisible());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Record" })).toBeVisible());
 });
 
 it("orders Voice notes choices Live, Record, Upload, URL", () => {
   render(<MediaTranslationPanel kind="audio" from="en" to="ta" speak={vi.fn()} onWorking={vi.fn()} onLiveVoice={vi.fn()} />);
   const group = screen.getByRole("group", { name: "Voice note input options" });
-  expect([...group.querySelectorAll("button")].map(b => b.textContent)).toEqual(["Live voice", "Record voice note", "Upload", "URL"]);
+  expect([...group.querySelectorAll("button")].map(b => b.textContent)).toEqual(["Live", "Record", "Upload", "URL"]);
 });
 
 it.each(["photo", "video"] as const)("opens %s capture from the header and guards translation without media", async kind => {
   getUserMedia.mockRejectedValue(new Error("denied"));
   render(<MediaTranslationPanel kind={kind} from="en" to="ta" speak={vi.fn()} onWorking={vi.fn()} />);
-  fireEvent.click(screen.getByRole("button", { name: kind === "photo" ? "Take photo" : "Record video" }));
+  fireEvent.click(screen.getByRole("button", { name: "Record" }));
   await screen.findByText(kind === "photo" ? "Allow camera access, or use Upload instead." : "Allow camera and microphone access, or use Upload instead.");
   fireEvent.click(screen.getByRole("button", { name: "Transcribe & translate with AI" }));
   expect(screen.getByText(`Choose a ${kind} or paste a direct media link first.`)).toBeVisible();
@@ -150,4 +154,74 @@ it.each(["photo", "video"] as const)("opens %s capture from the header and guard
   expect(screen.getByLabelText(`Direct ${kind} URL`)).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Upload" }));
   expect(screen.getByLabelText(`${kind === "photo" ? "Photo" : "Video"} file`)).toBeVisible();
+});
+
+
+it.each(["audio", "photo", "video"] as const)("deletes a temporary %s file and allows the same file to be selected again", async kind => {
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:test-media"), revokeObjectURL: vi.fn() }));
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  const label = kind === "audio" ? "Voice note" : kind === "photo" ? "Photo" : "Video";
+  const type = kind === "audio" ? "audio/wav" : kind === "photo" ? "image/png" : "video/mp4";
+  render(<MediaTranslationPanel kind={kind} from="en" to="ta" speak={vi.fn()} onWorking={vi.fn()} />);
+  const file = new File(["test media"], "sample", { type });
+  fireEvent.change(screen.getByLabelText(`${label} file`), { target: { files: [file] } });
+  expect(screen.getByText("sample")).toBeVisible();
+  fireEvent.keyDown(screen.getByRole("button", { name: "Media options" }), { key: "ArrowDown" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+  expect(screen.queryByText("sample")).not.toBeInTheDocument();
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:test-media");
+  fireEvent.click(screen.getByRole("button", { name: "Transcribe & translate with AI" }));
+  expect(screen.getByText(`Choose a ${label.toLowerCase()} or paste a direct media link first.`)).toBeVisible();
+  fireEvent.change(screen.getByLabelText(`${label} file`), { target: { files: [file] } });
+  expect(screen.getByText("sample")).toBeVisible();
+});
+
+it("changes the audio playback speed from the media menu", async () => {
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:speed"), revokeObjectURL: vi.fn() }));
+  const { container } = render(<MediaTranslationPanel kind="audio" from="en" to="ta" speak={vi.fn()} onWorking={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText("Voice note file"), { target: { files: [new File(["test"], "voice.wav", { type: "audio/wav" })] } });
+  fireEvent.keyDown(screen.getByRole("button", { name: "Media options" }), { key: "ArrowDown" });
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: /^1\.5×$/ }));
+  expect(container.querySelector("audio")?.playbackRate).toBe(1.5);
+});
+
+it("shows a recorded voice note with a deletable file menu", async () => {
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:recorded"), revokeObjectURL: vi.fn() }));
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  render(<MediaTranslationPanel kind="audio" from="en" to="ta" speak={vi.fn()} onWorking={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: /^Record$/ }));
+  await screen.findByRole("button", { name: "Stop recording" });
+  Recorder.last.mimeType = "audio/webm";
+  Recorder.last.stop = function () {
+    this.state = "inactive"; this.ondataavailable?.({ data: new Blob([new Uint8Array(2048)], { type: this.mimeType }) }); this.onstop?.();
+  };
+  fireEvent.click(screen.getByRole("button", { name: "Stop recording" }));
+  expect(screen.getByText("Recorded voice note")).toBeVisible();
+  fireEvent.keyDown(screen.getByRole("button", { name: "Media options" }), { key: "ArrowDown" });
+  expect(await screen.findByRole("menuitem", { name: "Download" })).toBeVisible();
+  expect(screen.getByText("Playback speed")).toBeVisible();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+  expect(screen.queryByText("Recorded voice note")).not.toBeInTheDocument();
+  expect(stopTrack).toHaveBeenCalled();
+});
+
+it("cancels a deleted pending transcript without replaying or restoring it", async () => {
+  let resolve!: (text: string) => void;
+  let signal: AbortSignal | undefined;
+  vi.mocked(translate).mockImplementationOnce((_text, _from, _to, _context, abort) => { signal = abort; return new Promise(r => { resolve = r; }); });
+  class Recognition {
+    static last: Recognition;
+    onresult?: (event: unknown) => void;
+    start() {} stop() {} abort() {}
+    constructor() { Recognition.last = this; }
+  }
+  vi.stubGlobal("SpeechRecognition", Recognition);
+  render(<LiveTranslator />);
+  fireEvent.click(screen.getByRole("button", { name: "Start listening" }));
+  act(() => Recognition.last.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: "Test phrase" }, isFinal: true }] }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete transcript" }));
+  expect(signal?.aborted).toBe(true);
+  await act(async () => resolve("வணக்கம்"));
+  expect(screen.queryByText("வணக்கம்")).not.toBeInTheDocument();
+  expect(window.speechSynthesis.speak).not.toHaveBeenCalled();
 });

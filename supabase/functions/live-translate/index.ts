@@ -11,6 +11,7 @@ const Body = z.object({
   from: language,
   to: language,
   context: z.array(z.string().max(400)).max(4).optional(),
+  purpose: z.enum(["translate", "romanize"]).default("translate"),
 });
 
 
@@ -22,7 +23,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(405, { error: "Method not allowed" });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json(400, { error: parsed.error.flatten().fieldErrors });
-  const { text, from, to, context } = parsed.data;
+  const { text, from, to, context, purpose } = parsed.data;
 
   const instructions = `You are a live simultaneous interpreter. Translate the speech-recognised ${translatorLanguageName(from)} phrase into natural, spoken ${translatorLanguageName(to)}.
 Understand intent (NLU): fix obvious speech-recognition errors, keep names, numbers and school terms correct, and keep the speaker's tone.
@@ -33,8 +34,8 @@ Output ONLY the translation, with no quotes, notes or transliteration.`;
   try {
     const stream = await streamResponse({
       model: "openai/gpt-6.1-sol",
-      instructions,
-      input: `${ctx}Translate: ${text}`,
+      instructions: purpose === "romanize" ? `Write the pronunciation of this ${translatorLanguageName(from)} text using simple English letters for an English reader. For Tamil use familiar Tanglish. For languages already written in Latin letters, give a readable phonetic pronunciation rather than copying the spelling. Preserve names and numbers. Do not translate its meaning into English. Output only the pronunciation, without explanations, quotes or native-script text.` : instructions,
+      input: purpose === "romanize" ? `Pronounce: ${text}` : `${ctx}Translate: ${text}`,
       reasoning: { effort: "low" },
     });
     return stream.toResponse({ headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
