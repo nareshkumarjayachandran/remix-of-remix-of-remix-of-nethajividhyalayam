@@ -3,6 +3,7 @@ import { Headphones, MessagesSquare, Mic, MicOff, Volume2, Copy, Trash2, ArrowLe
 import { Button } from "@/components/ui/button";
 import PWAInstallBanner from "@/components/ui/PWAInstallBanner";
 import { DEFAULT_SANSKRIT_FALLBACK, SanskritFallback, translatorSpeechLanguage, translatorSpeechText, selectTranslatorVoice, translatorVoices, waitForTranslatorVoice } from "@/lib/translatorVoices";
+import { TranslatorSpeechQueue } from "@/lib/translatorSpeechQueue";
 import MediaTranslationPanel from "@/components/translator/MediaTranslationPanel";
 import Pronunciation from "@/components/translator/Pronunciation";
 import OpenInGoogleTranslate from "@/components/translator/OpenInGoogleTranslate";
@@ -30,6 +31,7 @@ export default function LiveTranslator() {
   const [sanskritFallback, setSanskritFallback] = useState<SanskritFallback>(DEFAULT_SANSKRIT_FALLBACK);
   const [smartFallback, setSmartFallback] = useState(true);
   const speechRequests = useRef(new Set<AbortController>());
+  const speechQueue = useRef<TranslatorSpeechQueue | null>(null);
   const recRef = useRef<any>(null);
   const wantRef = useRef<TLang | null>(null);
   const idRef = useRef(0);
@@ -65,7 +67,8 @@ export default function LiveTranslator() {
   const cancelSpeech = useCallback(() => {
     speechRequests.current.forEach(controller => controller.abort());
     speechRequests.current.clear();
-    window.speechSynthesis?.cancel();
+    if (speechQueue.current) speechQueue.current.cancel();
+    else window.speechSynthesis?.cancel();
   }, []);
 
   const speak = useCallback(async (text: string, lang: TLang) => {
@@ -90,10 +93,10 @@ export default function LiveTranslator() {
     u.lang = v.lang && v.lang !== "und" ? v.lang.replace(/_/g, "-") : SPEECH_LOCALE[engineLanguage];
     u.rate = 1.05;
     setNotice(engineLanguage !== lang ? `Speaking ${LANG_LABEL[lang]} using ${engineLanguage === "ta" ? "Tamil phonetics" : "a Hindi voice"}. Pronunciation is approximate, not a native voice.` : "");
-    u.onerror = e => {
-      if (e.error !== "canceled" && e.error !== "interrupted") setNotice(`Your browser could not play the ${LANG_LABEL[lang]} voice. Check media volume and device speech settings, then tap Replay or Test voice. Text remains available.`);
-    };
-    window.speechSynthesis.speak(u);
+    speechQueue.current ??= new TranslatorSpeechQueue(window.speechSynthesis);
+    speechQueue.current.enqueue(u, () => {
+      setNotice(`Your browser could not finish the ${LANG_LABEL[lang]} voice. Check media volume and device speech settings, then tap Replay or Test voice. Text remains available.`);
+    });
   }, [preferredVoice, sanskritFallback, smartFallback]);
 
   const handleFinal = useCallback((text: string, from: TLang) => {

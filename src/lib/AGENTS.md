@@ -17,6 +17,7 @@
 - Keep translator media bounded and temporary in `translatorMedia`; download URLs only in the browser and decode audio to mono WAV, so no school storage or server URL proxy is needed.
 
 - Keep native-first voice matching and bounded cancellable loading in `translatorVoices.ts`; use owner-approved Hindi for missing Devanagari voices and Tamil phonetics for supported South Indian scripts, retain Sanskrit overrides and mute, and label approximate speech so captions stay unchanged and unsupported scripts never use guessed voices.
+- Own Live Translator utterances in `translatorSpeechQueue.ts` until completion; serialize playback, resume paused engines, bound stalls and clear timers on cancellation without replaying started phrases, so Chrome recovery cannot duplicate speech.
 - Keep Sanskrit English-letter pronunciation in offline `sanskritTranslit.ts`, preserving inherent vowels and conjuncts; share it through `romanize` so every transcript path stays free and independent of speech availability.
 - Keep modern Devanagari and Telugu/Kannada/Malayalam script guides in offline `regionalTranslit.ts` through `romanize`; isolate approximate modern schwa handling from Sanskrit so pronunciation never changes native captions or voice selection.
 - Derive approximate Tamil-script reading from existing Latin guides in `tamilPronunciation.ts` through shared `Pronunciation`; omit duplicate Tamil readings for Tamil text, so every transcript path stays offline and native translations remain unchanged.
