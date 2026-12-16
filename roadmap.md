@@ -304,3 +304,10 @@
 # Translator desktop four-tab view
 - [x] Add compact desktop header, four grouped tabs, tucked-away settings and paired source/translation captions without changing the phone dock or speech behavior.
 - [x] Browser checks pass at 1280px for all four tabs, interpreter selection, paired captions and settings, and at 390/678/820px for the unchanged dock and all modes. Speech/voice regression tests pass; physical phone audio is not tested.
+
+# Translator activity history and compact PC view
+- [x] Add private three-day automatic text history, saved items and individual/bulk deletion across supported result paths.
+- [x] Compact desktop controls, explanations and caption area while preserving phone/tablet navigation.
+- [x] Verify retention/access rules with 47 tests; real private original uploads/downloads, save/unsave/reload, individual/bulk deletion, guest denial and layouts at 1280/678/390px passed.
+- [x] Include owner-requested private original media in three-day history, with protected playback/download and matching expiry/deletion; all temporary check records and files removed.
+- [x] Hourly protected cleanup configured; expiry is hidden at three days, with original-file removal up to one hour later (bounded batches for heavy backlogs).

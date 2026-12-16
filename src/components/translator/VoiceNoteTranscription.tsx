@@ -4,9 +4,11 @@ import { fetchMedia } from "@/lib/translatorMedia";
 import { transcribeVoiceNote, type VoiceNoteProvider } from "@/lib/voiceNoteTranscription";
 import { translate, type TLang } from "@/lib/liveTranslator";
 import Pronunciation from "./Pronunciation";
+import type { HistoryInput } from "@/lib/translatorHistory";
 import OpenInGoogleTranslate from "./OpenInGoogleTranslate";
 
-export default function VoiceNoteTranscription({ file, url, from, to, onWorking, speak }: {
+export default function VoiceNoteTranscription({ file, url, from, to, onWorking, speak, onResult }: {
+  onResult?: (input: HistoryInput) => void;
   file: Blob | null; url: string; from: TLang; to: TLang; onWorking: (working: boolean) => void; speak: (text: string, lang: TLang) => void;
 }) {
   const [provider, setProvider] = useState<VoiceNoteProvider>("auto");
@@ -26,13 +28,14 @@ export default function VoiceNoteTranscription({ file, url, from, to, onWorking,
       const input = file ?? await fetchMedia(url, "audio", abort.signal);
       const original = await transcribeVoiceNote(input, from, provider, consent, abort.signal, setNotice);
       if (abort.signal.aborted) throw new DOMException("Transcription cancelled", "AbortError");
+      if (original) onResult?.({ mode: "audio", from, to, source: original });
       setText(original); setNotice(original ? "Transcription complete. Review the text for mistakes." : "No speech was detected. Try a clearer recording.");
     } catch (error) { if (!abort.signal.aborted) setNotice((error as Error).message); }
     finally { if (controller.current === abort) { setBusy(false); onWorking(false); } }
   };
   const translateText = async () => {
     const abort = new AbortController(); controller.current = abort; setBusy(true); onWorking(true);
-    try { const result = await translate(text, from, to, [], abort.signal); if (!abort.signal.aborted) { setTarget(result); setNotice(""); } }
+    try { const result = await translate(text, from, to, [], abort.signal); if (!abort.signal.aborted) { setTarget(result); onResult?.({ mode: "audio", from, to, source: text, target: result }); setNotice(""); } }
     catch (error) { if (!abort.signal.aborted) setNotice((error as Error).message); }
     finally { setBusy(false); onWorking(false); }
   };
@@ -45,7 +48,7 @@ export default function VoiceNoteTranscription({ file, url, from, to, onWorking,
         <option value="google" disabled>Google Speech-to-Text · OFF (prevent charges)</option>
       </select>
     </label>
-    <p className="text-xs text-muted-foreground">{provider === "auto" ? "Tries Groq first with your sharing permission and school staff access; if unavailable, timed out, or empty, tries on-device Whisper. Without permission, uses on-device only. No cloud retries. First local use downloads a model; processing takes time and results need review." : provider === "local" ? "Audio stays on this device. First use downloads a speech model (tens of MB); loading and transcription can take seconds or minutes. Tiny Whisper can mishear Tamil—review the transcript." : "Audio is sent to Groq only when you allow it and tap Transcribe. School staff sign-in required. The owner confirmed the saved account uses Groq’s Free plan. Free-plan limits apply; no automatic retries or fallback."} Google Speech-to-Text is OFF. No Lovable AI is used.</p>
+    <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Transcription method information</summary><p className="mt-2">{provider === "auto" ? "Tries Groq first with your sharing permission and school staff access; if unavailable, timed out, or empty, tries on-device Whisper. Without permission, uses on-device only. No cloud retries. First local use downloads a model; processing takes time and results need review." : provider === "local" ? "Audio stays on this device. First use downloads a speech model (tens of MB); loading and transcription can take seconds or minutes. Tiny Whisper can mishear Tamil—review the transcript." : "Audio is sent to Groq only when you allow it and tap Transcribe. School staff sign-in required. The owner confirmed the saved account uses Groq’s Free plan. Free-plan limits apply; no automatic retries or fallback."} Google Speech-to-Text is OFF. No Lovable AI is used.</p></details>
     {(provider === "groq" || provider === "auto") && <label className="flex items-start gap-2 text-sm"><input type="checkbox" disabled={busy} checked={consent} onChange={e => setConsent(e.target.checked)} />Allow sending this voice note to Groq for transcription</label>}
     <div className="flex flex-wrap gap-2">
       <Button disabled={busy || (provider === "groq" && !consent)} onClick={() => void run()}>Transcribe</Button>

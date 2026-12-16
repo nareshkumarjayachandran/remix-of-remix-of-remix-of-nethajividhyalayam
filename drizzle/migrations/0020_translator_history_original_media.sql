@@ -1,0 +1,6 @@
+ALTER TABLE public.translator_history ADD COLUMN media_path text, ADD COLUMN media_name text;
+ALTER TABLE public.translator_history ADD CONSTRAINT translator_history_owner_path CHECK (media_path IS NULL OR (media_path LIKE user_id::text || '/' || id::text || '/%'));
+SELECT cron.unschedule('translator-history-expiry');
+CREATE POLICY "Upload private translator originals" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id='translator-history' AND (storage.foldername(name))[1]=(select auth.uid())::text AND EXISTS (SELECT 1 FROM public.translator_history h WHERE h.media_path=name AND h.user_id=(select auth.uid())));
+CREATE POLICY "Read private translator originals" ON storage.objects FOR SELECT TO authenticated USING (bucket_id='translator-history' AND (storage.foldername(name))[1]=(select auth.uid())::text AND EXISTS (SELECT 1 FROM public.translator_history h WHERE h.media_path=name AND h.user_id=(select auth.uid()) AND (h.is_saved OR h.created_at > now()-interval '3 days')));
+CREATE POLICY "Delete private translator originals" ON storage.objects FOR DELETE TO authenticated USING (bucket_id='translator-history' AND (storage.foldername(name))[1]=(select auth.uid())::text);

@@ -1,5 +1,5 @@
 # Media translator
-- Keep voice-note, photo and video speech processing explicit and temporary; disable paid AI processing and never save media to school storage.
+- Keep voice-note, photo and video processing explicit and free-only; persist originals only in the owner-approved private translator history, never public school galleries.
 - Preserve selected uploads when language choices change; lock navigation during recording/processing and release microphone tracks/object URLs on stop or unmount so media cannot leak across modes.
 - Keep camera capture in CameraCapture with cancellable permission requests, bounded video recording without paid AI submission; reuse the page's speech pipeline for Live Voice to avoid competing microphone sessions.
 - Keep media source actions together in the panel header; use CameraCapture's explicit open request to preserve cancellation and cleanup independently of header presentation.
@@ -14,3 +14,4 @@
 - Google Translate is reached only by outbound links (`googleTranslateLink`, %20-encoded) and an on-demand website widget loaded after a tap; the link tap also copies the sentence because the Android app can open empty; never embed or proxy Google pages, so nothing loads or shares text without user action.
 
 - Keep the phone/tablet three-action dock and desktop four grouped tabs using existing mode controls; retain interpreter/conversation selection and shared settings sheets, and hide school chrome only on this route so other pages remain unchanged.
+- Keep signed-in translator activity in private Cloud history, including original uploads/recordings; ordinary entries expire after three days and saved entries persist until deletion, while guests and live microphone captions do not silently record audio.

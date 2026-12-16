@@ -1022,6 +1022,49 @@ export type Database = {
         }
         Relationships: []
       }
+      translator_history: {
+        Row: {
+          created_at: string
+          from_language: string
+          id: string
+          is_saved: boolean
+          media_name: string | null
+          media_path: string | null
+          mode: string
+          source_text: string
+          target_text: string
+          to_language: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          from_language: string
+          id?: string
+          is_saved?: boolean
+          media_name?: string | null
+          media_path?: string | null
+          mode: string
+          source_text: string
+          target_text?: string
+          to_language: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          from_language?: string
+          id?: string
+          is_saved?: boolean
+          media_name?: string | null
+          media_path?: string | null
+          mode?: string
+          source_text?: string
+          target_text?: string
+          to_language?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string

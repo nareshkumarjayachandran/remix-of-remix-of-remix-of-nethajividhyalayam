@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Headphones, MessagesSquare, Mic, MicOff, Volume2, Copy, Trash2, ArrowLeftRight, Image, Video, AudioLines, Settings, MoreHorizontal, Camera, ArrowLeft } from "lucide-react";
+import { Headphones, MessagesSquare, Mic, MicOff, Volume2, Copy, Trash2, ArrowLeftRight, Image, Video, AudioLines, Settings, MoreHorizontal, Camera, ArrowLeft, History } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,8 @@ import MediaTranslationPanel from "@/components/translator/MediaTranslationPanel
 import Pronunciation from "@/components/translator/Pronunciation";
 import OpenInGoogleTranslate from "@/components/translator/OpenInGoogleTranslate";
 import GoogleSiteTranslator from "@/components/translator/GoogleSiteTranslator";
+import TranslatorHistoryPanel from "@/components/translator/TranslatorHistoryPanel";
+import { useTranslatorHistory } from "@/hooks/useTranslatorHistory";
 import { TRANSLATOR_LANGUAGES, LANG_LABEL, SPEECH_LOCALE, TLang, translate } from "@/lib/liveTranslator";
 
 type Mode = "interpreter" | "conversation" | "audio" | "photo" | "video";
@@ -19,6 +21,10 @@ const getRecognition = () => (window as any).SpeechRecognition || (window as any
 
 export default function LiveTranslator() {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const activity = useTranslatorHistory();
+  const recordResult = activity.record;
+  const recordOriginal = useCallback((file: Blob, name: string, kind: "audio" | "photo" | "video", from: TLang, to: TLang) => { recordResult({ mode: kind, from, to, source: name || `Original ${kind}` }, file, name); }, [recordResult]);
   const [moreOpen, setMoreOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("interpreter");
   const [hearLang, setHearLang] = useState<TLang>("en");
@@ -114,11 +120,12 @@ export default function LiveTranslator() {
         if (abort.signal.aborted) return;
         ctxRef.current = [...ctxRef.current, text].slice(-3);
         setLines((l) => l.map((x) => (x.id === id ? { ...x, target, pending: false } : x)));
+        recordResult({ mode: audioLive ? "audio" : mode === "conversation" ? "conversation" : "interpreter", from, to, source: text, target });
         if (autoSpeak) speak(target, to);
       })
       .catch((e) => { if (!abort.signal.aborted) setLines((l) => l.map((x) => (x.id === id ? { ...x, pending: false, error: e.message } : x))); })
       .finally(() => { requests.current.delete(abort); lineRequests.current.delete(id); });
-  }, [autoSpeak, speak, hearLang, outLang]);
+  }, [autoSpeak, speak, hearLang, outLang, recordResult, audioLive, mode]);
 
   const stop = useCallback(() => {
     wantRef.current = null;
@@ -206,6 +213,7 @@ export default function LiveTranslator() {
             {outLang === "sa" && <p>Choose Tamil phonetics or Hindi reading above if you want approximate fallback speech. No other language is used without your choice.</p>}
           </div>}
         </div>
+        <details className="rounded-xl border p-3 text-xs text-muted-foreground"><summary className="cursor-pointer font-medium">Translation and listening information</summary><p className="mt-2">No Lovable AI credits used. School phrases translate on your device; other sentences use Google Translation and its provider limits. Live listening and voices depend on browser/device language support. Choose voice-note transcription if live recognition is unavailable. Put on earphones and select them in your device audio settings; the app cannot force audio routing. Live captions do not record the microphone.</p></details>
         <GoogleSiteTranslator />
       <div><PWAInstallBanner appName="Live Translator" appEmoji="🎧" appColor="from-primary to-accent" description="Install on Android or Windows as its own app — no app store needed." /></div>
     </>);
@@ -215,6 +223,7 @@ export default function LiveTranslator() {
       <header className="translator-mobile-header">
         <Link to="/" aria-label="Back to school website" className="translator-header-icon"><ArrowLeft className="h-5 w-5" /></Link>
         <h1 className="flex-1 font-sans text-lg font-medium tracking-tight">Nethaji Translator</h1>
+        <button aria-label="Activity history" onClick={() => setHistoryOpen(true)} className="translator-header-icon"><History className="h-5 w-5" /></button>
         <button disabled={mediaWorking} aria-label="More translation modes" onClick={() => setMoreOpen(true)} className="translator-header-icon"><MoreHorizontal className="h-6 w-6" /></button>
         <button disabled={mediaWorking} aria-label="Translator settings" onClick={() => setSettingsOpen(true)} className="translator-header-icon"><Settings className="h-5 w-5" /></button>
       </header>
@@ -248,17 +257,17 @@ export default function LiveTranslator() {
         {(mode === "conversation" || mode === "interpreter") && <div aria-label="Conversation style" className="hidden lg:flex gap-2">
           {([["interpreter", "Headphone Interpreter"], ["conversation", "Two-Way Conversation"]] as const).map(([m, label]) => <button key={m} disabled={mediaWorking} aria-pressed={mode === m} data-tone={m} onClick={() => switchMode(m)} className="translator-choice rounded-full border px-4 py-2 text-sm font-medium">{label}</button>)}
         </div>}
-        <p className="hidden lg:block text-xs text-muted-foreground">No Lovable AI credits used: 100+ school phrases translate instantly on your device, Tanglish appears instantly for any Tamil text, and other sentences use Google translation. Browser speech may use your browser provider’s online service; language support varies.</p>
-        {(mode === "audio" || mode === "photo" || mode === "video") && <MediaTranslationPanel key={mode} onWorking={setMediaWorking} kind={mode} from={hearLang} to={outLang} speak={speak} liveActive={audioLive} onExitLive={() => { stop(); setAudioLive(false); }} onLiveVoice={() => { stop(); setAudioLive(true); }} />}
+        {activity.notice && <p role="status" className="text-xs text-destructive">{activity.notice}</p>}
+        {(mode === "audio" || mode === "photo" || mode === "video") && <MediaTranslationPanel key={mode} onResult={recordResult} onOriginal={recordOriginal} signedIn={!!activity.userId} onWorking={setMediaWorking} kind={mode} from={hearLang} to={outLang} speak={speak} liveActive={audioLive} onExitLive={() => { stop(); setAudioLive(false); }} onLiveVoice={() => { stop(); setAudioLive(true); }} />}
         {audioLive && <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Live voice & transcription</h2><Button variant="outline" size="sm" onClick={() => { stop(); setAudioLive(false); }}>Back to voice notes</Button></div>}
         {(mode === "interpreter" || audioLive) ? (
-          <div className="hidden lg:block rounded-2xl border bg-card p-5 space-y-4 text-center">
+          <div className="translator-listen-controls hidden lg:flex rounded-xl border bg-card p-3 items-center gap-4">
             <p className="text-sm font-semibold">Speaker: {LANG_LABEL[listenLang]} → You hear: {LANG_LABEL[outLang]}</p>
-            <p className="text-sm text-muted-foreground">{audioLive ? "Speak into your microphone for browser captions and supported English–Tamil phrase translations. No voice recording is saved and no paid AI is used." : "Put on earphones and place the phone near the speaker. Choose earphones as your device’s audio output. Translations play phrase by phrase; this app cannot force earphone routing."}</p>
+
             <button disabled={!supported} onClick={() => (activeLang ? stop() : start(listenLang))}
-              className={`mx-auto flex h-32 w-32 flex-col items-center justify-center rounded-full text-primary-foreground shadow-xl transition disabled:opacity-50 ${activeLang ? "bg-destructive animate-pulse" : "bg-primary hover:scale-105"}`}>
-              {activeLang ? <MicOff className="h-10 w-10" /> : <Mic className="h-10 w-10" />}
-              <span className="mt-1 text-sm font-semibold">{activeLang ? "Stop" : "Start listening"}</span>
+              className={`ml-auto flex h-16 min-w-32 flex-row gap-2 items-center justify-center rounded-full px-4 text-primary-foreground shadow-xl transition disabled:opacity-50 ${activeLang ? "bg-destructive animate-pulse" : "bg-primary hover:scale-105"}`}>
+              {activeLang ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+              <span className="text-sm font-semibold">{activeLang ? "Stop" : "Start listening"}</span>
             </button>
           </div>
         ) : mode === "conversation" ? (
@@ -267,7 +276,7 @@ export default function LiveTranslator() {
               const on = activeLang === l;
               return (
                 <button key={l} disabled={!supported} onClick={() => (on ? stop() : start(l))}
-                  className={`rounded-2xl p-5 text-primary-foreground shadow-lg transition disabled:opacity-50 ${l === "en" ? "bg-primary" : "bg-accent text-accent-foreground"} ${on ? "ring-4 ring-destructive animate-pulse" : ""}`}>
+                  className={`translator-conversation-mic rounded-xl p-3 text-primary-foreground shadow-lg transition disabled:opacity-50 ${l === "en" ? "bg-primary" : "bg-accent text-accent-foreground"} ${on ? "ring-4 ring-destructive animate-pulse" : ""}`}>
                   {on ? <MicOff className="mx-auto h-8 w-8" /> : <Mic className="mx-auto h-8 w-8" />}
                   <div className="mt-2 font-bold">{on ? "Listening… tap to stop" : `Tap & speak ${LANG_LABEL[l]}`}</div>
                   <div className="text-xs opacity-80">{`They hear ${LANG_LABEL[l === hearLang ? outLang : hearLang]}`}</div>
@@ -280,7 +289,7 @@ export default function LiveTranslator() {
         {notice && <p role="status" className="rounded-lg bg-accent/15 p-3 text-sm">{notice}</p>}
 
         {(mode === "interpreter" || mode === "conversation" || audioLive) && <>
-        <p className="hidden lg:block text-xs text-muted-foreground">Live speech and voices depend on your browser/device’s language support. Choose voice notes if live recognition is unavailable for a language.</p>
+
         <div className="flex flex-wrap gap-2 items-center justify-between">
           <h2 className="font-semibold text-lg">Live transcript</h2>
           <div className="flex items-center gap-3">
@@ -288,7 +297,7 @@ export default function LiveTranslator() {
               <input type="checkbox" checked={autoSpeak} onChange={(e) => setAutoSpeak(e.target.checked)} /> Speak aloud
             </label>
             <Button variant="ghost" size="sm" onClick={() => { requests.current.forEach(a => a.abort()); requests.current.clear(); setLines([]); ctxRef.current = []; }} disabled={!lines.length}>
-              <Trash2 className="h-4 w-4 mr-1" /> Clear
+              <Trash2 className="h-4 w-4 mr-1" /> Clear view
             </Button>
           </div>
         </div>
@@ -323,6 +332,12 @@ export default function LiveTranslator() {
         <button disabled={mediaWorking || !supported} aria-label={activeLang ? "Stop listening" : "Start listening"} aria-pressed={!!activeLang} onClick={() => { if (activeLang) stop(); else if (mode === "interpreter" || audioLive) start(hearLang); else switchMode("interpreter"); }} className="translator-dock-mic">{activeLang ? <MicOff className="h-8 w-8" /> : <Mic className="h-8 w-8" />}</button>
         <button disabled={mediaWorking} aria-pressed={mode === "photo"} onClick={() => switchMode("photo")} className="translator-dock-side"><Camera className="h-6 w-6" /><span>Camera</span></button>
       </nav>
+      <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+        <SheetContent side="right" className="translator-app w-full sm:max-w-xl overflow-y-auto">
+          <SheetHeader className="mb-5"><SheetTitle>Activity history</SheetTitle><SheetDescription>Private history across all translation modes.</SheetDescription></SheetHeader>
+          <TranslatorHistoryPanel controller={activity} speak={speak} />
+        </SheetContent>
+      </Sheet>
       <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
         <SheetContent side="bottom" className="translator-app max-h-[85dvh] overflow-y-auto rounded-t-3xl">
           <SheetHeader className="mb-5"><SheetTitle>Translator settings</SheetTitle><SheetDescription>Voice choices, fallback speech and app installation.</SheetDescription></SheetHeader>

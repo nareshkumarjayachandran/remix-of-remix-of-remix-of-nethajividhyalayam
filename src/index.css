@@ -43,18 +43,31 @@
     .translator-mobile-dock button:disabled { opacity: .5; }
   }
   @media (min-width: 1024px) {
-    .translator-mobile-header { display: flex; align-items: center; gap: 12px; padding: 16px 32px; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--background)); }
+    .translator-mobile-header { display: flex; align-items: center; gap: 12px; padding: 8px 24px; border-bottom: 1px solid hsl(var(--border)); background: hsl(var(--background)); }
     .translator-header-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
     .translator-header-icon:hover { background: hsl(var(--muted)); }
-    .translator-app .translator-language-bar { border: 0; background: transparent; padding: 8px 0; gap: 24px; }
-    .translator-app .translator-language-bar select { border-radius: 30px; padding: 14px 18px; }
+    .translator-app .translator-workspace { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; padding-bottom: 20px; }
+    .translator-app.translator-app .translator-workspace > * { margin-top: 0; margin-bottom: 0; }
+    .translator-app.translator-app .translator-workspace > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
+    .translator-app .translator-listen-controls { padding: 10px 12px; }
+    .translator-app .translator-listen-controls > button { height: 44px; }
+    .translator-app [role="tablist"] { padding: 4px; border-radius: 12px; }
+    .translator-app [role="tab"] { flex-direction: row; gap: 8px; padding: 9px 12px; }
+    .translator-app .translator-language-bar { border: 0; background: transparent; padding: 0; gap: 12px; }
+    .translator-app .translator-language-bar label > span { display: none; }
+    .translator-app .translator-conversation-mic { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .translator-app .translator-conversation-mic svg { width: 20px; height: 20px; margin: 0; }
+    .translator-app .translator-conversation-mic .mt-2 { margin-top: 0; }
+    .translator-app .translator-conversation-mic .text-xs { width: 100%; }
+    .translator-app .translator-language-bar select { border-radius: 24px; margin-top: 0; padding: 10px 14px; }
     .translator-app .translator-caption { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-left: 0; margin-right: 0; padding: 0; overflow: hidden; }
-    .translator-source, .translator-target { padding: 24px; min-width: 0; overflow-wrap: anywhere; }
+    .translator-source, .translator-target { padding: 16px; min-width: 0; overflow-wrap: anywhere; }
     .translator-source { background: hsl(var(--background)); }
     .translator-target { border-left: 1px solid hsl(var(--border)); background: hsl(var(--translator-blue) / .05); }
     .translator-source > p:first-child { font-size: 22px; color: hsl(var(--foreground)); }
     .translator-target > p.font-semibold { font-size: 24px; color: hsl(var(--translator-blue)); }
-    .translator-app .translator-feed { height: 50vh; min-height: 320px; }
+    .translator-app .translator-feed { height: clamp(180px, calc(100dvh - 330px), 440px); min-height: 180px; padding: 12px; }
+    .translator-app .translator-empty { padding-top: 32px; }
   }
   .translator-choice { --choice: var(--translator-blue); --choice-end: var(--translator-purple); }
   .translator-choice[data-tone="record"], .translator-choice[data-tone="photo"] { --choice: var(--translator-orange); --choice-end: var(--translator-purple); }

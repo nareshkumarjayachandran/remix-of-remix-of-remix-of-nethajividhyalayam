@@ -134,6 +134,20 @@
       "when": 1797167730185,
       "tag": "0018_gallery_external_photo_links",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797435808797,
+      "tag": "0019_private_translator_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797435866588,
+      "tag": "0020_translator_history_original_media",
+      "breakpoints": true
     }
   ]
 }
