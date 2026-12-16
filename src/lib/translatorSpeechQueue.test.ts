@@ -59,4 +59,12 @@ describe("translator speech ownership and recovery", () => {
     const failed = vi.fn(); queue.enqueue(phrase(), failed); queue.enqueue(phrase(), vi.fn());
     expect(failed).toHaveBeenCalledOnce(); expect(synth.speak).toHaveBeenCalledTimes(2);
   });
+  it("releases automatic microphone waiters on completion and cancellation", () => {
+    const ended = vi.fn(), canceled = vi.fn(), u = phrase();
+    queue.enqueue(u, vi.fn(), ended); queue.enqueue(phrase(), vi.fn(), canceled);
+    u.onend!(new Event("end") as SpeechSynthesisEvent);
+    expect(ended).toHaveBeenCalledOnce(); queue.cancel();
+    expect(canceled).toHaveBeenCalledOnce();
+  });
+
 });

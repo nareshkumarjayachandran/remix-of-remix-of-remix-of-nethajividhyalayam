@@ -12,6 +12,8 @@ import OpenInGoogleTranslate from "@/components/translator/OpenInGoogleTranslate
 import GoogleSiteTranslator from "@/components/translator/GoogleSiteTranslator";
 import TranslatorHistoryPanel from "@/components/translator/TranslatorHistoryPanel";
 import { useTranslatorHistory } from "@/hooks/useTranslatorHistory";
+import { useStaffPublishingAccess } from "@/hooks/useStaffPublishingAccess";
+import { AutoConversationListener } from "@/lib/autoConversation";
 import { TRANSLATOR_LANGUAGES, LANG_LABEL, SPEECH_LOCALE, TLang, translate } from "@/lib/liveTranslator";
 
 type Mode = "interpreter" | "conversation" | "audio" | "photo" | "video";
@@ -20,6 +22,11 @@ interface Line { id: number; from: TLang; to: TLang; source: string; target: str
 const getRecognition = () => (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
 export default function LiveTranslator() {
+  const staffAccess = useStaffPublishingAccess();
+  const [autoOpen, setAutoOpen] = useState(false);
+  const [autoConsent, setAutoConsent] = useState(false);
+  const [autoActive, setAutoActive] = useState(false);
+  const autoListener = useRef<AutoConversationListener | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const activity = useTranslatorHistory();
@@ -104,30 +111,31 @@ export default function LiveTranslator() {
     u.rate = 1.05;
     setNotice(engineLanguage !== lang ? `Speaking ${LANG_LABEL[lang]} using ${engineLanguage === "ta" ? "Tamil phonetics" : "a Hindi voice"}. Pronunciation is approximate, not a native voice.` : "");
     speechQueue.current ??= new TranslatorSpeechQueue(window.speechSynthesis);
-    speechQueue.current.enqueue(u, () => {
+    await new Promise<void>(resolve => speechQueue.current!.enqueue(u, () => {
       setNotice(`Your browser could not finish the ${LANG_LABEL[lang]} voice. Check media volume and device speech settings, then tap Replay or Test voice. Text remains available.`);
-    });
+    }, resolve));
   }, [preferredVoice, sanskritFallback, smartFallback]);
 
-  const handleFinal = useCallback((text: string, from: TLang) => {
+  const handleFinal = useCallback((text: string, from: TLang, waitForSpeech = false, historyMode?: Mode) => {
     const to: TLang = from === hearLang ? outLang : hearLang;
     const abort = new AbortController(); requests.current.add(abort);
     const id = ++idRef.current;
     lineRequests.current.set(id, abort);
     setLines((l) => [...l, { id, from, to, source: text, target: "", pending: true }]);
-    translate(text, from, to, ctxRef.current, abort.signal)
-      .then((target) => {
+    return translate(text, from, to, ctxRef.current, abort.signal)
+      .then(async (target) => {
         if (abort.signal.aborted) return;
         ctxRef.current = [...ctxRef.current, text].slice(-3);
         setLines((l) => l.map((x) => (x.id === id ? { ...x, target, pending: false } : x)));
-        recordResult({ mode: audioLive ? "audio" : mode === "conversation" ? "conversation" : "interpreter", from, to, source: text, target });
-        if (autoSpeak) speak(target, to);
+        recordResult({ mode: historyMode || (audioLive ? "audio" : mode === "conversation" ? "conversation" : "interpreter"), from, to, source: text, target });
+        if (autoSpeak) { if (waitForSpeech) await speak(target, to); else void speak(target, to); }
       })
       .catch((e) => { if (!abort.signal.aborted) setLines((l) => l.map((x) => (x.id === id ? { ...x, pending: false, error: e.message } : x))); })
       .finally(() => { requests.current.delete(abort); lineRequests.current.delete(id); });
   }, [autoSpeak, speak, hearLang, outLang, recordResult, audioLive, mode]);
 
   const stop = useCallback(() => {
+    autoListener.current?.stop(); autoListener.current = null; setAutoActive(false);
     wantRef.current = null;
     const rec = recRef.current; recRef.current = null; rec?.stop();
     requests.current.forEach(a => a.abort()); requests.current.clear();
@@ -139,6 +147,7 @@ export default function LiveTranslator() {
   }, [cancelSpeech]);
 
   const start = useCallback((lang: TLang) => {
+    autoListener.current?.stop(); autoListener.current = null; setAutoActive(false);
     const SR = getRecognition();
     if (!SR) return;
     recRef.current?.abort();
@@ -172,7 +181,20 @@ export default function LiveTranslator() {
     try { rec.start(); } catch { wantRef.current = null; recRef.current = null; setActiveLang(null); setNotice("Listening could not start. Try Chrome or Edge and allow microphone access."); }
   }, [handleFinal, cancelSpeech]);
 
-  useEffect(() => () => { wantRef.current = null; recRef.current?.abort(); requests.current.forEach(a => a.abort()); cancelSpeech(); }, [cancelSpeech]);
+  useEffect(() => () => { autoListener.current?.stop(); wantRef.current = null; recRef.current?.abort(); requests.current.forEach(a => a.abort()); cancelSpeech(); }, [cancelSpeech]);
+
+  useEffect(() => { if (!staffAccess.isStaff && autoListener.current) stop(); }, [staffAccess.isStaff, staffAccess.user?.id, stop]);
+
+  useEffect(() => { const hidden = () => { if (document.hidden && autoListener.current) { stop(); setNotice("Auto stopped because the app moved to the background."); } }; document.addEventListener("visibilitychange", hidden); return () => document.removeEventListener("visibilitychange", hidden); }, [stop]);
+
+  const beginAuto = async () => {
+    if (!autoConsent || !staffAccess.isStaff || mediaWorking) return;
+    stop(); setMode("conversation"); setAudioLive(false); setAutoOpen(false); setAutoActive(true);
+    setNotice("Opening microphone for Auto listening…");
+    const listener = new AutoConversationListener([hearLang, outLang], (text, from) => handleFinal(text, from, true, "conversation"), setNotice, message => { setAutoActive(false); setNotice(message); });
+    autoListener.current = listener;
+    try { await listener.start(); } catch { listener.stop(); if (autoListener.current === listener) { autoListener.current = null; setAutoActive(false); setNotice("Auto could not open the microphone. Allow microphone access and use Chrome or Edge."); } }
+  };
 
   const switchMode = (m: Mode) => { stop(); setAudioLive(false); setMode(m); };
   const listenLang = hearLang;
@@ -222,7 +244,8 @@ export default function LiveTranslator() {
     <div className="translator-app min-h-screen bg-gradient-to-b from-primary/5 to-background">
       <header className="translator-mobile-header">
         <Link to="/" aria-label="Back to school website" className="translator-header-icon"><ArrowLeft className="h-5 w-5" /></Link>
-        <h1 className="flex-1 font-sans text-lg font-medium tracking-tight">Nethaji Translator</h1>
+        <h1 className="min-w-0 flex-1 font-sans text-base sm:text-lg font-medium tracking-tight">Nethaji Translator</h1>
+        <button aria-label="Automatic listening" aria-pressed={autoActive} disabled={mediaWorking} onClick={() => { if (autoActive) { stop(); setNotice("Auto listening stopped."); } else { setAutoConsent(false); setAutoOpen(true); } }} className={`shrink-0 rounded-full border px-2.5 py-1.5 text-xs font-semibold ${autoActive ? "bg-primary text-primary-foreground animate-pulse" : "bg-muted text-foreground"}`}>Auto</button>
         <button aria-label="Activity history" onClick={() => setHistoryOpen(true)} className="translator-header-icon"><History className="h-5 w-5" /></button>
         <button disabled={mediaWorking} aria-label="More translation modes" onClick={() => setMoreOpen(true)} className="translator-header-icon"><MoreHorizontal className="h-6 w-6" /></button>
         <button disabled={mediaWorking} aria-label="Translator settings" onClick={() => setSettingsOpen(true)} className="translator-header-icon"><Settings className="h-5 w-5" /></button>
@@ -270,7 +293,7 @@ export default function LiveTranslator() {
               <span className="text-sm font-semibold">{activeLang ? "Stop" : "Start listening"}</span>
             </button>
           </div>
-        ) : mode === "conversation" ? (
+        ) : mode === "conversation" && !autoActive ? (
           <div className="grid grid-cols-2 gap-3">
             {([hearLang, outLang] as TLang[]).map((l) => {
               const on = activeLang === l;
@@ -329,9 +352,23 @@ export default function LiveTranslator() {
       </div>
       <nav aria-label="Translation actions" className="translator-mobile-dock lg:hidden">
         <button disabled={mediaWorking} aria-pressed={mode === "conversation"} onClick={() => switchMode("conversation")} className="translator-dock-side"><MessagesSquare className="h-6 w-6" /><span>Conversation</span></button>
-        <button disabled={mediaWorking || !supported} aria-label={activeLang ? "Stop listening" : "Start listening"} aria-pressed={!!activeLang} onClick={() => { if (activeLang) stop(); else if (mode === "interpreter" || audioLive) start(hearLang); else switchMode("interpreter"); }} className="translator-dock-mic">{activeLang ? <MicOff className="h-8 w-8" /> : <Mic className="h-8 w-8" />}</button>
+        <button disabled={mediaWorking || (!supported && !autoActive)} aria-label={activeLang || autoActive ? "Stop listening" : "Start listening"} aria-pressed={!!activeLang || autoActive} onClick={() => { if (activeLang || autoActive) stop(); else if (mode === "interpreter" || audioLive) start(hearLang); else switchMode("interpreter"); }} className="translator-dock-mic">{activeLang || autoActive ? <MicOff className="h-8 w-8" /> : <Mic className="h-8 w-8" />}</button>
         <button disabled={mediaWorking} aria-pressed={mode === "photo"} onClick={() => switchMode("photo")} className="translator-dock-side"><Camera className="h-6 w-6" /><span>Camera</span></button>
       </nav>
+      <Sheet open={autoOpen} onOpenChange={setAutoOpen}>
+        <SheetContent side="bottom" className="translator-app rounded-t-3xl max-h-[85dvh] overflow-y-auto">
+          <SheetHeader className="mb-4"><SheetTitle>Automatic two-way listening</SheetTitle><SheetDescription>{LANG_LABEL[hearLang]} ↔ {LANG_LABEL[outLang]}</SheetDescription></SheetHeader>
+          <div className="space-y-3 text-sm">
+            <p>Recognizes either selected language with Groq Whisper, then translates to the other. Speak one language per phrase; pause for the translation before replying. Not simultaneous overlapping speech or guaranteed instant streaming.</p>
+            <p className="text-muted-foreground">Short microphone clips (up to 12 seconds) go to Groq using the school's confirmed Free plan. Free-plan limits apply. No Lovable AI calls. Clips are temporary and are not saved to history; translated text follows your private history settings.</p>
+            <p className="font-medium">Google Speech fallback OFF · Delays never send audio to Google.</p>
+            {staffAccess.checking ? <p role="status">Checking staff access…</p> : !staffAccess.isStaff ? <p role="status">Sign in as school staff to use Auto. Manual listening remains available.</p> : <>
+              <label className="flex items-start gap-2"><input type="checkbox" checked={autoConsent} onChange={e => setAutoConsent(e.target.checked)} />I agree to send microphone phrases to Groq for this Auto listening session.</label>
+              <Button disabled={!autoConsent} onClick={() => void beginAuto()}>Start Auto listening</Button>
+            </>}
+          </div>
+        </SheetContent>
+      </Sheet>
       <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
         <SheetContent side="right" className="translator-app w-full sm:max-w-xl overflow-y-auto">
           <SheetHeader className="mb-5"><SheetTitle>Activity history</SheetTitle><SheetDescription>Private history across all translation modes.</SheetDescription></SheetHeader>

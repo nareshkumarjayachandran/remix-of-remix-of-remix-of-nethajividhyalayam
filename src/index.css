@@ -21,8 +21,8 @@
       background: hsl(var(--translator-surface));
       color: hsl(var(--translator-ink));
     }
-    .translator-mobile-header { display: flex; align-items: center; gap: 8px; height: 68px; padding: 8px 16px; }
-    .translator-header-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; }
+    .translator-mobile-header { display: flex; align-items: center; gap: 4px; height: 68px; padding: 8px 10px; }
+    .translator-header-icon { display: grid; place-items: center; width: 32px; height: 40px; flex-shrink: 0; border-radius: 50%; }
     .translator-header-icon:hover { background: hsl(var(--translator-pill)); }
     .translator-app .translator-workspace { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
     .translator-app .translator-workspace > * { margin-top: 0; margin-bottom: 0; }

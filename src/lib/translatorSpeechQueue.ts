@@ -1,17 +1,18 @@
 /** Own utterances until completion; submit one at a time to avoid native queue stalls. */
 export class TranslatorSpeechQueue {
-  private pending: { utterance: SpeechSynthesisUtterance; failed: () => void }[] = [];
+  private pending: { utterance: SpeechSynthesisUtterance; failed: () => void; settled?: () => void }[] = [];
   private active: SpeechSynthesisUtterance | null = null;
   private clearActive: (() => void) | null = null;
 
   constructor(private synth: SpeechSynthesis) {}
 
-  enqueue(utterance: SpeechSynthesisUtterance, failed: () => void) {
-    this.pending.push({ utterance, failed });
+  enqueue(utterance: SpeechSynthesisUtterance, failed: () => void, settled?: () => void) {
+    this.pending.push({ utterance, failed, settled });
     if (!this.active) this.next();
   }
 
   cancel() {
+    this.pending.forEach(item => item.settled?.());
     this.pending = [];
     this.clearActive?.();
     this.synth.cancel();
@@ -20,7 +21,7 @@ export class TranslatorSpeechQueue {
   private next() {
     const item = this.pending.shift();
     if (!item) return;
-    const { utterance, failed } = item;
+    const { utterance, failed, settled } = item;
     this.active = utterance; // Strong reference survives Chrome garbage collection.
     let started = false;
     let finished = false;
@@ -37,6 +38,7 @@ export class TranslatorSpeechQueue {
       utterance.onstart = utterance.onend = utterance.onerror = null;
       this.active = null;
       this.clearActive = null;
+      settled?.();
     };
     this.clearActive = cleanup;
     const finish = (error: boolean, reset = false) => {

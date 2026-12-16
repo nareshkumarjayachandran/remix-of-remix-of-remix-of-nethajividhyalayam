@@ -311,3 +311,8 @@
 - [x] Verify retention/access rules with 47 tests; real private original uploads/downloads, save/unsave/reload, individual/bulk deletion, guest denial and layouts at 1280/678/390px passed.
 - [x] Include owner-requested private original media in three-day history, with protected playback/download and matching expiry/deletion; all temporary check records and files removed.
 - [x] Hourly protected cleanup configured; expiry is hidden at three days, with original-file removal up to one hour later (bounded batches for heavy backlogs).
+
+# Automatic two-language conversation
+- [x] Add compact Auto toggle, explicit audio-sharing consent and bounded hands-free phrase detection using staff-protected Groq.
+- [x] Verify selected-language direction, sequential results, cancellation, provider guards and phone/PC fit; simulated audio/provider browser checks passed, physical phone audio and actual Groq transcription remain untested.
+- [x] Owner confirmed Google fallback OFF; no Google Speech integration or audio sharing.

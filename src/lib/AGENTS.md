@@ -22,3 +22,5 @@
 - Keep modern Devanagari and Telugu/Kannada/Malayalam script guides in offline `regionalTranslit.ts` through `romanize`; isolate approximate modern schwa handling from Sanskrit so pronunciation never changes native captions or voice selection.
 - Derive approximate Tamil-script reading from existing Latin guides in `tamilPronunciation.ts` through shared `Pronunciation`; omit duplicate Tamil readings for Tamil text, so every transcript path stays offline and native translations remain unchanged.
 - Keep translator history retention and delete ordering in `translatorHistory.ts`; delete original media before its row and retain failures for retry, so private files never lose their cleanup reference.
+
+- Keep Auto conversation phrase detection and temporary PCM capture in `autoConversation.ts`, with staff/consent checks in `auto-conversation`; serialize capture through translation and speech, cancel on navigation/background/account changes, and never send automatic clips to Google while the owner requires it OFF.
