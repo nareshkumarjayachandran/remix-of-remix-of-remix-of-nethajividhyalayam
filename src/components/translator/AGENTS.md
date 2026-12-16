@@ -18,4 +18,4 @@
 - Keep language-role badges compact and avoid duplicate manual-language badges; Auto starts within each live mode, while media-only modes open Conversation, so shared listening retains the correct activity mode without occupying extra space.
 - Keep signed-in translator activity in private Cloud history, including original uploads/recordings; ordinary entries expire after three days and saved entries persist until deletion, while guests and live microphone captions do not silently record audio.
 
-- Bound the translator workspace and language bar widths and let idle transcripts size to content; retain dock clearance so compact layouts never obscure captions.
+- Bound the translator workspace and align the language bar and transcript to its shared inner edges; let idle transcripts size to content; retain dock clearance so compact layouts never obscure captions.

@@ -12,7 +12,7 @@
     --translator-orange: 22 92% 44%;
   }
   .translator-app .translator-workspace { max-width: 768px; }
-  .translator-app .translator-language-bar { width: 100%; max-width: 520px; align-self: center; }
+  .translator-app .translator-language-bar { width: 100%; align-self: stretch; }
   .translator-app .translator-empty > span { font-size: 20px; margin-bottom: 6px; }
   @media (max-width: 1023px) {
     .translator-app.translator-app {
@@ -56,7 +56,7 @@
     .translator-app .translator-listen-controls { padding: 0; }
     .translator-app .translator-listen-controls > button { height: 44px; }
     .translator-app [role="tablist"] { padding: 4px; border-radius: 12px; }
-    .translator-app [role="tab"] { flex-direction: row; gap: 8px; padding: 9px 12px; }
+    .translator-app [role="tab"] { flex-direction: row; gap: 6px; padding: 9px 8px; white-space: nowrap; }
     .translator-app .translator-language-bar { border: 0; background: transparent; padding: 0; gap: 12px; }
     .translator-app .translator-conversation-mic { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
     .translator-app .translator-conversation-mic svg { width: 20px; height: 20px; margin: 0; }

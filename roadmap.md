@@ -324,3 +324,6 @@
 
 # Translator clear compact view
 - [x] Bound desktop/tablet widths, remove oversized empty transcript heights and tighten the phone dock; browser checks passed at 1280, 820, 678, 393 and 320px for compact sizes, visible roles, swap, menus and no overflow.
+
+# Translator straight alignment
+- [x] Align language controls with the transcript edges; six screen-size checks passed for edge alignment, swapping and no overflow.
