@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Headphones, MessagesSquare, Mic, MicOff, Volume2, Copy, Trash2, ArrowLeftRight, Image, Video, AudioLines } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PWAInstallBanner from "@/components/ui/PWAInstallBanner";
-import { SanskritFallback, translatorSpeechLanguage, translatorSpeechText, selectTranslatorVoice, translatorVoices, waitForTranslatorVoice } from "@/lib/translatorVoices";
+import { DEFAULT_SANSKRIT_FALLBACK, SanskritFallback, translatorSpeechLanguage, translatorSpeechText, selectTranslatorVoice, translatorVoices, waitForTranslatorVoice } from "@/lib/translatorVoices";
 import MediaTranslationPanel from "@/components/translator/MediaTranslationPanel";
 import Pronunciation from "@/components/translator/Pronunciation";
 import OpenInGoogleTranslate from "@/components/translator/OpenInGoogleTranslate";
@@ -27,7 +27,7 @@ export default function LiveTranslator() {
   const [notice, setNotice] = useState("");
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [preferredVoice, setPreferredVoice] = useState("");
-  const [sanskritFallback, setSanskritFallback] = useState<SanskritFallback>("off");
+  const [sanskritFallback, setSanskritFallback] = useState<SanskritFallback>(DEFAULT_SANSKRIT_FALLBACK);
   const speechRequests = useRef(new Set<AbortController>());
   const recRef = useRef<any>(null);
   const wantRef = useRef<TLang | null>(null);
@@ -203,9 +203,9 @@ export default function LiveTranslator() {
         <div className="rounded-xl border bg-card p-3 space-y-2">
           {outLang === "sa" && <label className="block text-xs font-medium">If Sanskrit voice is missing
             <select aria-label="Sanskrit voice fallback" disabled={mediaWorking} value={sanskritFallback} onChange={e => { cancelSpeech(); setPreferredVoice(""); setNotice(""); setSanskritFallback(e.target.value as SanskritFallback); }} className="mt-1 block w-full min-w-0 rounded-lg border bg-background py-2 px-2 text-sm">
-              <option value="off">Off · Native Sanskrit voice only</option>
+              <option value="off">Mute if missing · Native Sanskrit voice only</option>
               <option value="ta">Tamil voice · Tamil phonetics (approximate)</option>
-              <option value="hi">Hindi voice · Devanagari reading (approximate)</option>
+              <option value="hi">Automatic Hindi voice · Devanagari reading (approximate)</option>
             </select>
           </label>}
           <label className="block text-xs font-medium">Speech voice · Google & device voices
@@ -215,7 +215,7 @@ export default function LiveTranslator() {
             </select>
           </label>
           <p className="text-xs text-muted-foreground">Shows all voices your browser provides for the To language, with Google voices first. Free device speech only; Google Cloud Text-to-Speech is not enabled.</p>
-          {outLang === "sa" && <p className="text-xs text-muted-foreground">Native Sanskrit takes priority. A selected fallback needs a matching Tamil or Hindi device voice; it changes audio only, not the Sanskrit captions. Fallback pronunciation is approximate.</p>}
+          {outLang === "sa" && <p className="text-xs text-muted-foreground">Native Sanskrit takes priority. By default, missing Sanskrit uses Hindi Devanagari reading. Choose Tamil phonetics or mute if missing above. A fallback needs a matching device voice; it changes audio only, not the Sanskrit captions. Fallback pronunciation is approximate.</p>}
           {speechLanguage !== outLang && outputVoices.length > 0 && <p role="status" className="text-xs text-muted-foreground">Sanskrit audio will use {speechLanguage === "ta" ? "Tamil phonetics" : "a Hindi voice"} (approximate).</p>}
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" disabled={mediaWorking} onClick={() => { cancelSpeech(); setVoices([...window.speechSynthesis?.getVoices() || []]); setNotice(""); }}>Refresh voices</Button>

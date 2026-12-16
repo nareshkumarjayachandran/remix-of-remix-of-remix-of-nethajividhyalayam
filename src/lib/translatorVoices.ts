@@ -3,6 +3,7 @@ import { sanskritToLatin } from "./sanskritTranslit";
 import { latinToTamilPronunciation } from "./tamilPronunciation";
 
 export type SanskritFallback = "off" | "ta" | "hi";
+export const DEFAULT_SANSKRIT_FALLBACK: SanskritFallback = "hi";
 
 /** Only an explicitly chosen Sanskrit fallback may change the speech language. */
 export function translatorSpeechLanguage(voices: DeviceVoice[], language: TLang, fallback: SanskritFallback): TLang {

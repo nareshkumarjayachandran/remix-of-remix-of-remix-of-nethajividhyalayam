@@ -283,3 +283,7 @@
 # Optional Sanskrit speech fallback
 - [x] Add Off, Tamil phonetics and Hindi reading choices; preserve native Sanskrit priority, captions and free device speech.
 - [x] 49 focused tests pass; simulated browser voices verify both fallback texts/engines, native Sanskrit priority, Off/missing-voice behavior and phone fit. Physical Realme audio remains untested.
+
+# Automatic Sanskrit speech fallback
+- [x] Default missing native Sanskrit to Hindi Devanagari reading; retain Tamil and explicit mute overrides.
+- [x] 52 focused tests and simulated browser checks pass for default Hindi playback, native priority, mute, missing Hindi guidance and phone fit. Physical Realme audio remains untested.

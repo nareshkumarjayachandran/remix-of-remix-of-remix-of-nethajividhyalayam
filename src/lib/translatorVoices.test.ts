@@ -1,11 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
-import { translatorSpeechLanguage, translatorSpeechText, selectTranslatorVoice, translatorVoices, waitForTranslatorVoice } from "./translatorVoices";
+import { DEFAULT_SANSKRIT_FALLBACK, translatorSpeechLanguage, translatorSpeechText, selectTranslatorVoice, translatorVoices, waitForTranslatorVoice } from "./translatorVoices";
 const voice = (name: string, lang: string, voiceURI = name) => ({ name, lang, voiceURI, default: false });
 
 describe("explicit Sanskrit speech fallback", () => {
   const voices = [voice("Tamil", "ta-IN"), voice("Hindi", "hi-IN")];
-  it("keeps fallback off until selected", () => {
+  it("respects an explicit mute-if-missing selection", () => {
     expect(translatorSpeechLanguage(voices, "sa", "off")).toBe("sa");
+  });
+  it("automatically uses Hindi by default when Sanskrit is missing", () => {
+    expect(DEFAULT_SANSKRIT_FALLBACK).toBe("hi");
+    expect(translatorSpeechLanguage(voices, "sa", DEFAULT_SANSKRIT_FALLBACK)).toBe("hi");
+    expect(translatorSpeechText("मृदुतया वद", "sa", "hi")).toBe("मृदुतया वद");
+  });
+  it("keeps native Sanskrit ahead of the automatic default", () => {
+    expect(translatorSpeechLanguage([...voices, voice("Sanskrit", "sa-IN")], "sa", DEFAULT_SANSKRIT_FALLBACK)).toBe("sa");
+  });
+  it("does not substitute Tamil when automatic Hindi is unavailable", () => {
+    const available = [voice("Tamil", "ta-IN")];
+    expect(selectTranslatorVoice(available, translatorSpeechLanguage(available, "sa", DEFAULT_SANSKRIT_FALLBACK))).toBeUndefined();
   });
   it("uses Tamil phonetics only when selected", () => {
     expect(translatorSpeechLanguage(voices, "sa", "ta")).toBe("ta");

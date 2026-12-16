@@ -16,7 +16,7 @@
 - Share translator language names and validation from `_shared/translatorLanguages`; restrict local phrasebook matching to its actual language pair so other targets always use translation.
 - Keep translator media bounded and temporary in `translatorMedia`; download URLs only in the browser and decode audio to mono WAV, so no school storage or server URL proxy is needed.
 
-- Keep translator voice matching and bounded cancellable loading in `translatorVoices.ts`; prefer native Sanskrit, permit Tamil-phonetic or Hindi reading only with explicit fallback selection, and label approximate speech so captions stay unchanged and no unselected language is used.
+- Keep translator voice matching and bounded cancellable loading in `translatorVoices.ts`; prefer native Sanskrit, default to owner-authorised Hindi reading when Sanskrit is missing, retain explicit Tamil-phonetic and mute overrides, and label approximate speech so captions stay unchanged and no unselected language is used.
 - Keep Sanskrit English-letter pronunciation in offline `sanskritTranslit.ts`, preserving inherent vowels and conjuncts; share it through `romanize` so every transcript path stays free and independent of speech availability.
 - Keep modern Devanagari and Telugu/Kannada/Malayalam script guides in offline `regionalTranslit.ts` through `romanize`; isolate approximate modern schwa handling from Sanskrit so pronunciation never changes native captions or voice selection.
 - Derive approximate Tamil-script reading from existing Latin guides in `tamilPronunciation.ts` through shared `Pronunciation`; omit duplicate Tamil readings for Tamil text, so every transcript path stays offline and native translations remain unchanged.
