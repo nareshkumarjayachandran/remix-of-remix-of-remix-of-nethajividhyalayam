@@ -316,3 +316,8 @@
 - [x] Add compact Auto toggle, explicit audio-sharing consent and bounded hands-free phrase detection using staff-protected Groq.
 - [x] Verify selected-language direction, sequential results, cancellation, provider guards and phone/PC fit; simulated audio/provider browser checks passed, physical phone audio and actual Groq transcription remain untested.
 - [x] Owner confirmed Google fallback OFF; no Google Speech integration or audio sharing.
+
+# Compact translator and shared live Auto
+- [x] Shrink language roles and remove duplicate manual-language badges.
+- [x] Start two-way Auto in Conversation, Interpreter and Live Voice without forcing Conversation.
+- [x] 53 focused tests and signed-in simulated two-direction browser checks pass; compact roles fit at 1280/678/390/320px, retaining consent and Google OFF. Actual Groq service and physical phone audio remain untested.

@@ -13,7 +13,7 @@ import GoogleSiteTranslator from "@/components/translator/GoogleSiteTranslator";
 import TranslatorHistoryPanel from "@/components/translator/TranslatorHistoryPanel";
 import { useTranslatorHistory } from "@/hooks/useTranslatorHistory";
 import { useStaffPublishingAccess } from "@/hooks/useStaffPublishingAccess";
-import { AutoConversationListener } from "@/lib/autoConversation";
+import { AutoConversationListener, autoLiveMode } from "@/lib/autoConversation";
 import { TRANSLATOR_LANGUAGES, LANG_LABEL, SPEECH_LOCALE, TLang, translate } from "@/lib/liveTranslator";
 
 type Mode = "interpreter" | "conversation" | "audio" | "photo" | "video";
@@ -189,9 +189,10 @@ export default function LiveTranslator() {
 
   const beginAuto = async () => {
     if (!autoConsent || !staffAccess.isStaff || mediaWorking) return;
-    stop(); setMode("conversation"); setAudioLive(false); setAutoOpen(false); setAutoActive(true);
+    const liveMode = autoLiveMode(mode);
+    stop(); setMode(liveMode); setAudioLive(liveMode === "audio"); setAutoOpen(false); setAutoActive(true);
     setNotice("Opening microphone for Auto listening…");
-    const listener = new AutoConversationListener([hearLang, outLang], (text, from) => handleFinal(text, from, true, "conversation"), setNotice, message => { setAutoActive(false); setNotice(message); });
+    const listener = new AutoConversationListener([hearLang, outLang], (text, from) => handleFinal(text, from, true, liveMode), setNotice, message => { setAutoActive(false); setNotice(message); });
     autoListener.current = listener;
     try { await listener.start(); } catch { listener.stop(); if (autoListener.current === listener) { autoListener.current = null; setAutoActive(false); setNotice("Auto could not open the microphone. Allow microphone access and use Chrome or Edge."); } }
   };
@@ -286,13 +287,8 @@ export default function LiveTranslator() {
         {activity.notice && <p role="status" className="text-xs text-destructive">{activity.notice}</p>}
         {(mode === "audio" || mode === "photo" || mode === "video") && <MediaTranslationPanel key={mode} onResult={recordResult} onOriginal={recordOriginal} signedIn={!!activity.userId} onWorking={setMediaWorking} kind={mode} from={hearLang} to={outLang} speak={speak} liveActive={audioLive} onExitLive={() => { stop(); setAudioLive(false); }} onLiveVoice={() => { stop(); setAudioLive(true); }} />}
         {audioLive && <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Live voice & transcription</h2><Button variant="outline" size="sm" onClick={() => { stop(); setAudioLive(false); }}>Back to voice notes</Button></div>}
-        {(mode === "interpreter" || audioLive) ? (
-          <div className="translator-listen-controls hidden lg:flex rounded-xl border bg-card p-3 items-center gap-4">
-            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-              <span className="translator-role-chip" data-side="from"><Mic aria-hidden="true" />{LANG_LABEL[listenLang]} (Speaker)</span>
-              <ArrowLeftRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <span className="translator-role-chip" data-side="to"><Headphones aria-hidden="true" />{LANG_LABEL[outLang]} (You hear)</span>
-            </div>
+        {(mode === "interpreter" || audioLive) && !autoActive ? (
+          <div className="translator-listen-controls hidden lg:flex items-center justify-end">
 
             <button disabled={!supported} onClick={() => (activeLang ? stop() : start(listenLang))}
               className={`ml-auto flex h-16 min-w-32 flex-row gap-2 items-center justify-center rounded-full px-4 text-primary-foreground shadow-xl transition disabled:opacity-50 ${activeLang ? "bg-destructive animate-pulse" : "bg-primary hover:scale-105"}`}>
@@ -316,7 +312,7 @@ export default function LiveTranslator() {
           </div>
         ) : null}
 
-        {notice && <p role="status" className="rounded-lg bg-accent/15 p-3 text-sm">{notice}</p>}
+        {notice && <p role="status" className="rounded-lg bg-accent/15 px-2 py-1 text-xs">{notice}</p>}
 
         {(mode === "interpreter" || mode === "conversation" || audioLive) && <>
 
@@ -367,6 +363,7 @@ export default function LiveTranslator() {
           <SheetHeader className="mb-4"><SheetTitle>Automatic two-way listening</SheetTitle><SheetDescription>{LANG_LABEL[hearLang]} ↔ {LANG_LABEL[outLang]}</SheetDescription></SheetHeader>
           <div className="space-y-3 text-sm">
             <p>Recognizes either selected language with Groq Whisper, then translates to the other. Speak one language per phrase; pause for the translation before replying. Not simultaneous overlapping speech or guaranteed instant streaming.</p>
+            <p className="text-muted-foreground">Available in Conversation, Headphone Interpreter and Live Voice. Starting from Photo or Video opens Conversation. Changing modes stops Auto; tap Auto to start a new session.</p>
             <p className="text-muted-foreground">Short microphone clips (up to 12 seconds) go to Groq using the school's confirmed Free plan. Free-plan limits apply. No Lovable AI calls. Clips are temporary and are not saved to history; translated text follows your private history settings.</p>
             <p className="font-medium">Google Speech fallback OFF · Delays never send audio to Google.</p>
             {staffAccess.checking ? <p role="status">Checking staff access…</p> : !staffAccess.isStaff ? <p role="status">Sign in as school staff to use Auto. Manual listening remains available.</p> : <>

@@ -24,8 +24,9 @@
     .translator-mobile-header { display: flex; align-items: center; gap: 4px; height: 68px; padding: 8px 10px; }
     .translator-header-icon { display: grid; place-items: center; width: 32px; height: 40px; flex-shrink: 0; border-radius: 50%; }
     .translator-header-icon:hover { background: hsl(var(--translator-pill)); }
-    .translator-app .translator-workspace { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
+    .translator-app .translator-workspace { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
     .translator-app .translator-workspace > * { margin-top: 0; margin-bottom: 0; }
+    .translator-app.translator-app .translator-workspace > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
     .translator-app .translator-language-bar { position: sticky; top: 0; z-index: 20; border: 0; background: hsl(var(--translator-surface)); padding: 8px 0; }
     .translator-app .translator-language-bar select { margin: 0; border: 0; border-radius: 30px; background: hsl(var(--translator-pill)); padding: 15px 12px; font-size: 14px; font-weight: 600; color: hsl(var(--translator-ink)); }
     .translator-app .translator-language-bar > button { align-self: center; }
@@ -49,7 +50,7 @@
     .translator-app .translator-workspace { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; padding-bottom: 20px; }
     .translator-app.translator-app .translator-workspace > * { margin-top: 0; margin-bottom: 0; }
     .translator-app.translator-app .translator-workspace > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
-    .translator-app .translator-listen-controls { padding: 10px 12px; }
+    .translator-app .translator-listen-controls { padding: 0; }
     .translator-app .translator-listen-controls > button { height: 44px; }
     .translator-app [role="tablist"] { padding: 4px; border-radius: 12px; }
     .translator-app [role="tab"] { flex-direction: row; gap: 8px; padding: 9px 12px; }
@@ -70,11 +71,11 @@
   }
   .translator-app .translator-language-choice, .translator-role-chip { --role-tone: var(--translator-teal); --role-end: var(--translator-blue); }
   .translator-app .translator-language-choice[data-side="to"], .translator-role-chip[data-side="to"] { --role-tone: var(--translator-purple); --role-end: var(--translator-orange); }
-  .translator-app .translator-language-choice { border-radius: 20px; padding: 8px; background: hsl(var(--role-tone) / .09); border: 1px solid hsl(var(--role-tone) / .28); }
+  .translator-app .translator-language-choice { border-radius: 12px; padding: 4px; background: hsl(var(--role-tone) / .09); border: 1px solid hsl(var(--role-tone) / .28); }
   .translator-language-role, .translator-role-chip { display: flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; border-radius: 20px; padding: 5px 10px; color: hsl(0 0% 100%); background: linear-gradient(115deg, hsl(var(--role-tone)), hsl(var(--role-end))); font-size: 12px; font-weight: 700; line-height: 1.25; }
-  .translator-language-role { margin-bottom: 6px; }
+  .translator-language-role { margin-bottom: 2px; gap: 4px; padding: 2px 6px; font-size: 11px; }
   .translator-language-role svg, .translator-role-chip svg { width: 15px; height: 15px; flex-shrink: 0; }
-  .translator-app .translator-language-bar .translator-language-choice select { background: hsl(var(--background)); color: hsl(var(--foreground)); padding: 10px 8px; font-size: 14px; border-radius: 12px; }
+  .translator-app .translator-language-bar .translator-language-choice select { margin-top: 0; background: hsl(var(--background)); color: hsl(var(--foreground)); padding: 6px; font-size: 14px; border-radius: 8px; }
   .translator-app .translator-language-choice:focus-within { outline: 2px solid hsl(var(--role-tone)); outline-offset: 2px; }
   .translator-choice { --choice: var(--translator-blue); --choice-end: var(--translator-purple); }
   .translator-choice[data-tone="record"], .translator-choice[data-tone="photo"] { --choice: var(--translator-orange); --choice-end: var(--translator-purple); }

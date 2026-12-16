@@ -2,10 +2,23 @@ import { Blob as NodeBlob } from "node:buffer";
 import { describe, expect, it, vi, afterEach } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke: vi.fn() } } }));
 import { supabase } from "@/integrations/supabase/client";
-import { PhraseDetector, resample16k, conversationDirection, transcribeAuto, AutoConversationListener } from "./autoConversation";
+import { PhraseDetector, resample16k, conversationDirection, transcribeAuto, AutoConversationListener, autoLiveMode } from "./autoConversation";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.clearAllMocks(); vi.useRealTimers(); });
 describe("automatic selected-language conversation", () => {
+  it("keeps Auto in Headphone Interpreter", () => {
+    expect(autoLiveMode("interpreter")).toBe("interpreter");
+  });
+  it("keeps Auto in Live Voice with audio history", () => {
+    expect(autoLiveMode("audio")).toBe("audio");
+  });
+  it("keeps Auto in Conversation", () => {
+    expect(autoLiveMode("conversation")).toBe("conversation");
+  });
+  it("opens a live feed when Auto starts from photo or video tools", () => {
+    expect(autoLiveMode("photo")).toBe("conversation");
+    expect(autoLiveMode("video")).toBe("conversation");
+  });
   it("routes English to Tamil and Tamil to English without flipping expectations", () => {
     expect(conversationDirection("english", ["en", "ta"])).toEqual({ from: "en", to: "ta" });
     expect(conversationDirection("tamil", ["en", "ta"])).toEqual({ from: "ta", to: "en" });

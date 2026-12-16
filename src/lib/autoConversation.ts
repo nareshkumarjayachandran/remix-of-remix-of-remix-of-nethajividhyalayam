@@ -3,6 +3,11 @@ import { encodeMonoWav } from "./translatorMedia";
 import type { TLang } from "./liveTranslator";
 export { conversationDirection } from "../../supabase/functions/auto-conversation/rules";
 
+/** Media tools have no live feed; starting Auto there opens Conversation. */
+export function autoLiveMode(mode: "interpreter" | "conversation" | "audio" | "photo" | "video") {
+  return mode === "interpreter" || mode === "audio" ? mode : "conversation";
+}
+
 /** One bounded turn at a time. Silence and playback never become cloud uploads. */
 export class PhraseDetector {
   private frames: Float32Array[] = [];
