@@ -207,26 +207,18 @@ export default function LiveTranslator() {
           </div>}
         </div>
         <GoogleSiteTranslator />
-      <div className="lg:hidden"><PWAInstallBanner appName="Live Translator" appEmoji="🎧" appColor="from-primary to-accent" description="Install on Android or Windows as its own app — no app store needed." /></div>
+      <div><PWAInstallBanner appName="Live Translator" appEmoji="🎧" appColor="from-primary to-accent" description="Install on Android or Windows as its own app — no app store needed." /></div>
     </>);
 
   return (
     <div className="translator-app min-h-screen bg-gradient-to-b from-primary/5 to-background">
-      <header className="translator-mobile-header lg:hidden">
+      <header className="translator-mobile-header">
         <Link to="/" aria-label="Back to school website" className="translator-header-icon"><ArrowLeft className="h-5 w-5" /></Link>
         <h1 className="flex-1 font-sans text-lg font-medium tracking-tight">Nethaji Translator</h1>
         <button disabled={mediaWorking} aria-label="More translation modes" onClick={() => setMoreOpen(true)} className="translator-header-icon"><MoreHorizontal className="h-6 w-6" /></button>
         <button disabled={mediaWorking} aria-label="Translator settings" onClick={() => setSettingsOpen(true)} className="translator-header-icon"><Settings className="h-5 w-5" /></button>
       </header>
-      <section className="hidden lg:block bg-primary text-primary-foreground pt-32 pb-10 lg:pt-40 text-center px-14 sm:px-4">
-        <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold mb-3 [text-wrap:balance]">Nethaji Live Translator</h1>
-        <p className="text-base sm:text-lg text-primary-foreground/80 max-w-2xl mx-auto [text-wrap:balance]">
-          Browser speech captions and common English–Tamil phrases, with temporary voice-note, photo and video previews.
-        </p>
-      </section>
-
-      <div className="translator-workspace container max-w-4xl mx-auto px-4 py-6 space-y-5">
-        <div className="hidden lg:block"><PWAInstallBanner appName="Live Translator" appEmoji="🎧" appColor="from-primary to-accent" description="Install on Android or Windows as its own app — no app store needed." /></div>
+      <div className="translator-workspace container max-w-4xl lg:max-w-6xl mx-auto px-4 py-6 space-y-5">
 
         {!supported && (
           <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
@@ -234,9 +226,9 @@ export default function LiveTranslator() {
           </div>
         )}
 
-        <div role="tablist" aria-label="Translator mode" className="hidden lg:grid grid-cols-3 sm:grid-cols-5 gap-1 rounded-2xl bg-muted p-1.5">
-          {([["interpreter", "Headphone Interpreter", Headphones], ["conversation", "Two-Way Conversation", MessagesSquare], ["audio", "Voice notes", AudioLines], ["photo", "Photo", Image], ["video", "Video", Video]] as const).map(([m, label, Icon]) => (
-            <button key={m} role="tab" disabled={mediaWorking} aria-selected={mode === m} onClick={() => switchMode(m)}
+        <div role="tablist" aria-label="Translator mode" className="hidden lg:grid grid-cols-4 gap-1 rounded-2xl bg-muted p-1.5">
+          {([["conversation", "Conversation", MessagesSquare], ["audio", "Live Voice & Notes", AudioLines], ["photo", "Photo", Image], ["video", "Video", Video]] as const).map(([m, label, Icon]) => (
+            <button key={m} role="tab" disabled={mediaWorking} aria-selected={mode === m || (m === "conversation" && mode === "interpreter")} onClick={() => switchMode(m)}
               data-tone={m} className="translator-choice flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs sm:text-sm font-semibold transition text-muted-foreground">
               <Icon className="h-5 w-5" /> {label}
             </button>
@@ -253,7 +245,9 @@ export default function LiveTranslator() {
           <Button variant="ghost" size="icon" disabled={mediaWorking} className="col-start-2 row-start-1" aria-label="Swap languages" onClick={() => { stop(); setHearLang(outLang); setOutLang(hearLang); ctxRef.current = []; }}><ArrowLeftRight className="h-4 w-4" /></Button>
         </div>
 
-        <div className="hidden lg:block">{settingsPanel}</div>
+        {(mode === "conversation" || mode === "interpreter") && <div aria-label="Conversation style" className="hidden lg:flex gap-2">
+          {([["interpreter", "Headphone Interpreter"], ["conversation", "Two-Way Conversation"]] as const).map(([m, label]) => <button key={m} disabled={mediaWorking} aria-pressed={mode === m} data-tone={m} onClick={() => switchMode(m)} className="translator-choice rounded-full border px-4 py-2 text-sm font-medium">{label}</button>)}
+        </div>}
         <p className="hidden lg:block text-xs text-muted-foreground">No Lovable AI credits used: 100+ school phrases translate instantly on your device, Tanglish appears instantly for any Tamil text, and other sentences use Google translation. Browser speech may use your browser provider’s online service; language support varies.</p>
         {(mode === "audio" || mode === "photo" || mode === "video") && <MediaTranslationPanel key={mode} onWorking={setMediaWorking} kind={mode} from={hearLang} to={outLang} speak={speak} liveActive={audioLive} onExitLive={() => { stop(); setAudioLive(false); }} onLiveVoice={() => { stop(); setAudioLive(true); }} />}
         {audioLive && <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Live voice & transcription</h2><Button variant="outline" size="sm" onClick={() => { stop(); setAudioLive(false); }}>Back to voice notes</Button></div>}
@@ -302,8 +296,9 @@ export default function LiveTranslator() {
           {!lines.length && !interim && <p className="translator-empty text-center text-muted-foreground pt-10"><span className="block text-2xl font-normal mb-3">Speak to translate</span>Captions will appear here as people speak.</p>}
           {lines.map((x) => (
             <div key={x.id} className={`translator-caption rounded-xl p-3 ${x.from === "en" ? "bg-primary/10 mr-8" : "bg-accent/15 ml-8"}`}>
-              <p dir="auto" lang={x.from} className="text-xs text-muted-foreground">{x.source}</p>
-              <Pronunciation text={x.source} lang={x.from} />
+              <div className="translator-source"><p dir="auto" lang={x.from} className="text-xs text-muted-foreground">{x.source}</p>
+              <Pronunciation text={x.source} lang={x.from} /></div>
+              <div className="translator-target">
               <p className="text-base sm:text-lg font-semibold mt-1">
                 {x.pending ? <span className="text-muted-foreground animate-pulse">Translating…</span> : x.error ? <span className="text-destructive">{x.error}</span> : x.target}
               </p>
@@ -316,6 +311,7 @@ export default function LiveTranslator() {
                   <OpenInGoogleTranslate text={x.source} from={x.from} to={x.to} />
                 </div>
               )}
+              </div>
             </div>
           ))}
           {interim && <p className="italic text-muted-foreground">{interim}…</p>}

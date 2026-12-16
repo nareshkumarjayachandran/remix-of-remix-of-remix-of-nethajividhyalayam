@@ -13,4 +13,4 @@
 - Keep recorded-note transcription in `VoiceNoteTranscription` and on-device ASR in a cancellable Worker through `voiceNoteTranscription`; default automatic mode to one consented, staff-protected Groq attempt then local fallback, skip cloud without consent and stop the whole sequence on cancellation, so fallback cannot widen sharing or incur paid charges.
 - Google Translate is reached only by outbound links (`googleTranslateLink`, %20-encoded) and an on-demand website widget loaded after a tap; the link tap also copies the sentence because the Android app can open empty; never embed or proxy Google pages, so nothing loads or shares text without user action.
 
-- Keep translator phone/tablet chrome scoped below the desktop breakpoint, with the three-action dock and sheets reusing existing translation controls; hide school chrome only on this route so other pages and desktop remain unchanged.
+- Keep the phone/tablet three-action dock and desktop four grouped tabs using existing mode controls; retain interpreter/conversation selection and shared settings sheets, and hide school chrome only on this route so other pages remain unchanged.

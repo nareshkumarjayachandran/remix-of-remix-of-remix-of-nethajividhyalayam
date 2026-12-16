@@ -300,3 +300,7 @@
 # Translator phone and tablet app view
 - [x] Add compact app header, pill language selectors, three-action dock and tucked-away voice settings; preserve all modes and desktop behavior.
 - [x] Browser checks at 390, 678, 820 and 1280px pass for all modes, settings, simulated speech captions, microphone Stop and screen fit. Physical phone audio remains untested.
+
+# Translator desktop four-tab view
+- [x] Add compact desktop header, four grouped tabs, tucked-away settings and paired source/translation captions without changing the phone dock or speech behavior.
+- [x] Browser checks pass at 1280px for all four tabs, interpreter selection, paired captions and settings, and at 390/678/820px for the unchanged dock and all modes. Speech/voice regression tests pass; physical phone audio is not tested.

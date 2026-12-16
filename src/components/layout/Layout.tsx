@@ -25,7 +25,7 @@ const Layout = ({ children }: LayoutProps) => {
   const { pathname } = useLocation();
   const shouldHide = autoHide && isScrolled;
   const showHighlights = !["/career", "/contact"].includes(pathname);
-  const translatorChrome = pathname === "/live-translator" ? "hidden lg:block" : "";
+  const translatorChrome = pathname === "/live-translator" ? "hidden" : "";
 
   return (
     <div className="min-h-screen flex flex-col w-full overflow-x-hidden">
