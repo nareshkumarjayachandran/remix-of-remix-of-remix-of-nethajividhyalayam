@@ -268,11 +268,8 @@ export default function LiveTranslator() {
         </div>
 
         <div className="translator-language-bar grid grid-cols-[1fr_auto_1fr] items-end gap-2 rounded-xl border bg-card p-3">
-          {(["from", "to"] as const).map((side, i) => <label key={side} data-side={side} className={`translator-language-choice min-w-0 text-xs font-medium ${i === 1 ? "col-start-3 row-start-1" : ""}`}>
-            <span className="translator-language-role">
-              {side === "from" ? <Mic aria-hidden="true" /> : <Headphones aria-hidden="true" />}
-              {side === "from" ? "Speaker" : "You hear"}
-            </span>
+          {(["from", "to"] as const).map((side, i) => <label key={side} className={`min-w-0 text-xs font-medium ${i === 1 ? "col-start-3 row-start-1" : ""}`}>
+            <span className="hidden lg:inline">{side === "from" ? "From language" : "To language"}</span>
             <select aria-label={side === "from" ? "From language" : "To language"} disabled={mediaWorking} value={side === "from" ? hearLang : outLang} onChange={e => { stop(); ctxRef.current = []; const next = e.target.value as TLang; if (side === "from") { if (next === outLang) setOutLang(hearLang); setHearLang(next); } else { if (next === hearLang) setHearLang(outLang); setOutLang(next); } }} className="mt-1 block w-full min-w-0 rounded-lg border bg-background py-2 px-2 text-sm">
               {(["Indian & regional", "International"] as const).map(group => <optgroup key={group} label={group}>{TRANSLATOR_LANGUAGES.filter(l => l[3] === group).map(l => <option key={l[0]} value={l[0]}>{l[1]}</option>)}</optgroup>)}
             </select>
@@ -288,11 +285,7 @@ export default function LiveTranslator() {
         {audioLive && <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Live voice & transcription</h2><Button variant="outline" size="sm" onClick={() => { stop(); setAudioLive(false); }}>Back to voice notes</Button></div>}
         {(mode === "interpreter" || audioLive) ? (
           <div className="translator-listen-controls hidden lg:flex rounded-xl border bg-card p-3 items-center gap-4">
-            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-              <span className="translator-role-chip" data-side="from"><Mic aria-hidden="true" />{LANG_LABEL[listenLang]} (Speaker)</span>
-              <ArrowLeftRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <span className="translator-role-chip" data-side="to"><Headphones aria-hidden="true" />{LANG_LABEL[outLang]} (You hear)</span>
-            </div>
+            <p className="text-sm font-semibold">Speaker: {LANG_LABEL[listenLang]} → You hear: {LANG_LABEL[outLang]}</p>
 
             <button disabled={!supported} onClick={() => (activeLang ? stop() : start(listenLang))}
               className={`ml-auto flex h-16 min-w-32 flex-row gap-2 items-center justify-center rounded-full px-4 text-primary-foreground shadow-xl transition disabled:opacity-50 ${activeLang ? "bg-destructive animate-pulse" : "bg-primary hover:scale-105"}`}>
@@ -309,7 +302,7 @@ export default function LiveTranslator() {
                   className={`translator-conversation-mic rounded-xl p-3 text-primary-foreground shadow-lg transition disabled:opacity-50 ${l === "en" ? "bg-primary" : "bg-accent text-accent-foreground"} ${on ? "ring-4 ring-destructive animate-pulse" : ""}`}>
                   {on ? <MicOff className="mx-auto h-8 w-8" /> : <Mic className="mx-auto h-8 w-8" />}
                   <div className="mt-2 font-bold">{on ? "Listening… tap to stop" : `Tap & speak ${LANG_LABEL[l]}`}</div>
-                  <div className="text-xs opacity-90 flex items-center justify-center gap-1"><Headphones className="h-4 w-4" aria-hidden="true" />{`${LANG_LABEL[l === hearLang ? outLang : hearLang]} (You hear)`}</div>
+                  <div className="text-xs opacity-80">{`They hear ${LANG_LABEL[l === hearLang ? outLang : hearLang]}`}</div>
                 </button>
               );
             })}

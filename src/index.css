@@ -54,6 +54,7 @@
     .translator-app [role="tablist"] { padding: 4px; border-radius: 12px; }
     .translator-app [role="tab"] { flex-direction: row; gap: 8px; padding: 9px 12px; }
     .translator-app .translator-language-bar { border: 0; background: transparent; padding: 0; gap: 12px; }
+    .translator-app .translator-language-bar label > span { display: none; }
     .translator-app .translator-conversation-mic { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
     .translator-app .translator-conversation-mic svg { width: 20px; height: 20px; margin: 0; }
     .translator-app .translator-conversation-mic .mt-2 { margin-top: 0; }
@@ -68,14 +69,6 @@
     .translator-app .translator-feed { height: clamp(180px, calc(100dvh - 330px), 440px); min-height: 180px; padding: 12px; }
     .translator-app .translator-empty { padding-top: 32px; }
   }
-  .translator-app .translator-language-choice, .translator-role-chip { --role-tone: var(--translator-teal); --role-end: var(--translator-blue); }
-  .translator-app .translator-language-choice[data-side="to"], .translator-role-chip[data-side="to"] { --role-tone: var(--translator-purple); --role-end: var(--translator-orange); }
-  .translator-app .translator-language-choice { border-radius: 20px; padding: 8px; background: hsl(var(--role-tone) / .09); border: 1px solid hsl(var(--role-tone) / .28); }
-  .translator-language-role, .translator-role-chip { display: flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; border-radius: 20px; padding: 5px 10px; color: hsl(0 0% 100%); background: linear-gradient(115deg, hsl(var(--role-tone)), hsl(var(--role-end))); font-size: 12px; font-weight: 700; line-height: 1.25; }
-  .translator-language-role { margin-bottom: 6px; }
-  .translator-language-role svg, .translator-role-chip svg { width: 15px; height: 15px; flex-shrink: 0; }
-  .translator-app .translator-language-bar .translator-language-choice select { background: hsl(var(--background)); color: hsl(var(--foreground)); padding: 10px 8px; font-size: 14px; border-radius: 12px; }
-  .translator-app .translator-language-choice:focus-within { outline: 2px solid hsl(var(--role-tone)); outline-offset: 2px; }
   .translator-choice { --choice: var(--translator-blue); --choice-end: var(--translator-purple); }
   .translator-choice[data-tone="record"], .translator-choice[data-tone="photo"] { --choice: var(--translator-orange); --choice-end: var(--translator-purple); }
   .translator-choice[data-tone="upload"], .translator-choice[data-tone="conversation"] { --choice: var(--translator-teal); --choice-end: var(--translator-blue); }

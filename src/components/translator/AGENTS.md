@@ -14,5 +14,4 @@
 - Google Translate is reached only by outbound links (`googleTranslateLink`, %20-encoded) and an on-demand website widget loaded after a tap; the link tap also copies the sentence because the Android app can open empty; never embed or proxy Google pages, so nothing loads or shares text without user action.
 
 - Keep the phone/tablet three-action dock and desktop four grouped tabs using existing mode controls; retain interpreter/conversation selection and shared settings sheets, and hide school chrome only on this route so other pages remain unchanged.
-- Keep language-role colours scoped to the translator and Speaker/You hear labels visible at every breakpoint; retain the existing language controls and speech routing so presentation cannot alter translation direction.
 - Keep signed-in translator activity in private Cloud history, including original uploads/recordings; ordinary entries expire after three days and saved entries persist until deletion, while guests and live microphone captions do not silently record audio.
