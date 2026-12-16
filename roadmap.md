@@ -296,3 +296,7 @@
 - [x] Retain speech utterances, serialize native playback and recover paused or stalled queues with cancellation cleanup.
 - [x] Verify 38 speech/voice tests and simulated desktop/phone playback, including paused recovery, repeated testing, tab cancellation and stalled-start guidance; physical Realme audio remains untested.
 - [x] Research Google Cloud TTS and Sarvam regional voices; do not enable either because free-only operation does not authorise billable services.
+
+# Translator phone and tablet app view
+- [x] Add compact app header, pill language selectors, three-action dock and tucked-away voice settings; preserve all modes and desktop behavior.
+- [x] Browser checks at 390, 678, 820 and 1280px pass for all modes, settings, simulated speech captions, microphone Stop and screen fit. Physical phone audio remains untested.
