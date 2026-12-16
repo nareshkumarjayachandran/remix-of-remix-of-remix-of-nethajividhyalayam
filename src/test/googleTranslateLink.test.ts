@@ -13,4 +13,13 @@ describe("googleTranslateUrl", () => {
     expect(u.searchParams.get("sl")).toBe("iw");
     expect(u.searchParams.get("tl")).toBe("tl");
   });
+  it("carries spaces as %20, never as +", () => {
+    const url = googleTranslateUrl("can you hear my voice", "en", "ta");
+    expect(url).toContain("text=can%20you%20hear%20my%20voice");
+    expect(url).not.toContain("+");
+  });
+  it("carries Tamil and symbols intact", () => {
+    const text = "புரியுதா இல்லையா? 1+1 & more";
+    expect(new URL(googleTranslateUrl(text, "ta", "sa")).searchParams.get("text")).toBe(text);
+  });
 });

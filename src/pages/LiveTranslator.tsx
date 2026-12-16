@@ -292,7 +292,7 @@ export default function LiveTranslator() {
               {!x.pending && !x.error && <Pronunciation text={x.target} lang={x.to} />}
               <Button variant="ghost" size="sm" aria-label="Delete transcript" onClick={() => { lineRequests.current.get(x.id)?.abort(); cancelSpeech(); setLines(current => current.filter(line => line.id !== x.id)); ctxRef.current = []; }}><Trash2 className="h-4 w-4" />Delete</Button>
               {!x.pending && !x.error && (
-                <div className="mt-1 flex gap-1">
+                <div className="mt-1 flex flex-wrap gap-1">
                   <Button variant="ghost" size="sm" aria-label="Replay" onClick={() => speak(x.target, x.to)}><Volume2 className="h-4 w-4" /></Button>
                   <Button variant="ghost" size="sm" aria-label="Copy" onClick={() => navigator.clipboard?.writeText(x.target)}><Copy className="h-4 w-4" /></Button>
                   <OpenInGoogleTranslate text={x.source} from={x.from} to={x.to} />

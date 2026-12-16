@@ -11,4 +11,4 @@
 - Translate in order: offline phrasebook, then Google Cloud Translation through `live-translate` (school key, never Lovable AI); Tanglish via local `tamilTranslit`; photo OCR via in-browser `freeOcr` (tesseract.js), so no step spends AI credits.
 
 - Keep recorded-note transcription in `VoiceNoteTranscription` and on-device ASR in a cancellable Worker through `voiceNoteTranscription`; default automatic mode to one consented, staff-protected Groq attempt then local fallback, skip cloud without consent and stop the whole sequence on cancellation, so fallback cannot widen sharing or incur paid charges.
-- Google Translate is reached only by outbound links (`googleTranslateLink`) and an on-demand website widget loaded after a tap; never embed or proxy Google pages, so nothing loads or shares text without user action.
+- Google Translate is reached only by outbound links (`googleTranslateLink`, %20-encoded) and an on-demand website widget loaded after a tap; the link tap also copies the sentence because the Android app can open empty; never embed or proxy Google pages, so nothing loads or shares text without user action.
