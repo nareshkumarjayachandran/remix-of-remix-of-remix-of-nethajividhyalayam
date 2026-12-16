@@ -2,6 +2,34 @@ import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_SANSKRIT_FALLBACK, translatorSpeechLanguage, translatorSpeechText, selectTranslatorVoice, translatorVoices, waitForTranslatorVoice } from "./translatorVoices";
 const voice = (name: string, lang: string, voiceURI = name) => ({ name, lang, voiceURI, default: false });
 
+describe("smart script fallback", () => {
+  const voices = [voice("Tamil", "ta-IN"), voice("Hindi", "hi-IN")];
+  it.each(["mr", "ne"] as const)("uses Hindi for missing %s without changing the text", language => {
+    expect(translatorSpeechLanguage(voices, language, "hi")).toBe("hi");
+    expect(translatorSpeechText("नमस्ते", language, "hi")).toBe("नमस्ते");
+  });
+  it.each([
+    ["te", "నమస్కారం", "நமஸ்காரம்"],
+    ["kn", "ನಮಸ್ಕಾರ", "நமஸ்கார"],
+    ["ml", "നമസ്കാരം", "நமஸ்காரம்"],
+  ] as const)("uses Tamil phonetics for missing %s", (language, text, expected) => {
+    expect(translatorSpeechLanguage(voices, language, "hi")).toBe("ta");
+    expect(translatorSpeechText(text, language, "ta")).toBe(expected);
+  });
+  it.each(["mr", "ne", "te", "kn", "ml"] as const)("keeps native %s first and respects mute", language => {
+    expect(translatorSpeechLanguage([...voices, voice("Native", language)], language, "hi")).toBe(language);
+    expect(translatorSpeechLanguage(voices, language, "hi", false)).toBe(language);
+  });
+  it("does not invent fallback pronunciation for unsupported languages", () => {
+    for (const language of ["bn", "or", "as", "ja", "ar", "fr"] as const) {
+      expect(translatorSpeechLanguage(voices, language, "hi")).toBe(language);
+    }
+  });
+  it("cannot speak if the required fallback voice is missing", () => {
+    expect(selectTranslatorVoice([], translatorSpeechLanguage([], "ml", "hi"))).toBeUndefined();
+  });
+});
+
 describe("explicit Sanskrit speech fallback", () => {
   const voices = [voice("Tamil", "ta-IN"), voice("Hindi", "hi-IN")];
   it("respects an explicit mute-if-missing selection", () => {

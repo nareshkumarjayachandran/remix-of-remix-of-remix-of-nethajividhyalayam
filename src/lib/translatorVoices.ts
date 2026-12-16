@@ -1,17 +1,27 @@
 import { TRANSLATOR_LANGUAGES, TLang } from "./liveTranslator";
 import { sanskritToLatin } from "./sanskritTranslit";
 import { latinToTamilPronunciation } from "./tamilPronunciation";
+import { regionalToLatin } from "./regionalTranslit";
 
 export type SanskritFallback = "off" | "ta" | "hi";
 export const DEFAULT_SANSKRIT_FALLBACK: SanskritFallback = "hi";
 
-/** Only an explicitly chosen Sanskrit fallback may change the speech language. */
-export function translatorSpeechLanguage(voices: DeviceVoice[], language: TLang, fallback: SanskritFallback): TLang {
-  return language === "sa" && fallback !== "off" && !selectTranslatorVoice(voices, "sa") ? fallback : language;
+/** Native first; only owner-approved scripts may use approximate fallback speech. */
+export function translatorSpeechLanguage(voices: DeviceVoice[], language: TLang, fallback: SanskritFallback, smartFallback = true): TLang {
+  if (selectTranslatorVoice(voices, language)) return language;
+  if (language === "sa") return fallback !== "off" ? fallback : language;
+  if (!smartFallback) return language;
+  if (language === "mr" || language === "ne") return "hi";
+  if (language === "te" || language === "kn" || language === "ml") return "ta";
+  return language;
 }
 
 export function translatorSpeechText(text: string, language: TLang, speechLanguage: TLang): string {
-  return language === "sa" && speechLanguage === "ta" ? latinToTamilPronunciation(sanskritToLatin(text)) : text;
+  if (speechLanguage === "ta") {
+    if (language === "sa") return latinToTamilPronunciation(sanskritToLatin(text));
+    if (language === "te" || language === "kn" || language === "ml") return latinToTamilPronunciation(regionalToLatin(text, language));
+  }
+  return text;
 }
 
 type DeviceVoice = Pick<SpeechSynthesisVoice, "name" | "lang" | "voiceURI" | "default">;
