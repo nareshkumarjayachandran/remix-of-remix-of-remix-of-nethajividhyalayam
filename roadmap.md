@@ -321,3 +321,6 @@
 - [x] Shrink language roles and remove duplicate manual-language badges.
 - [x] Start two-way Auto in Conversation, Interpreter and Live Voice without forcing Conversation.
 - [x] 53 focused tests and signed-in simulated two-direction browser checks pass; compact roles fit at 1280/678/390/320px, retaining consent and Google OFF. Actual Groq service and physical phone audio remain untested.
+
+# Translator clear compact view
+- [x] Bound desktop/tablet widths, remove oversized empty transcript heights and tighten the phone dock; browser checks passed at 1280, 820, 678, 393 and 320px for compact sizes, visible roles, swap, menus and no overflow.
