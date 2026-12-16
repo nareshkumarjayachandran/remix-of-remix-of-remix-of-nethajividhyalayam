@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Headphones, MessagesSquare, Mic, MicOff, Volume2, Copy, Trash2, ArrowLeftRight, Image, Video, AudioLines } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PWAInstallBanner from "@/components/ui/PWAInstallBanner";
-import { selectTranslatorVoice, translatorVoices, waitForTranslatorVoice } from "@/lib/translatorVoices";
+import { SanskritFallback, translatorSpeechLanguage, translatorSpeechText, selectTranslatorVoice, translatorVoices, waitForTranslatorVoice } from "@/lib/translatorVoices";
 import MediaTranslationPanel from "@/components/translator/MediaTranslationPanel";
 import Pronunciation from "@/components/translator/Pronunciation";
 import OpenInGoogleTranslate from "@/components/translator/OpenInGoogleTranslate";
@@ -27,6 +27,7 @@ export default function LiveTranslator() {
   const [notice, setNotice] = useState("");
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [preferredVoice, setPreferredVoice] = useState("");
+  const [sanskritFallback, setSanskritFallback] = useState<SanskritFallback>("off");
   const speechRequests = useRef(new Set<AbortController>());
   const recRef = useRef<any>(null);
   const wantRef = useRef<TLang | null>(null);
@@ -56,8 +57,9 @@ export default function LiveTranslator() {
     return () => synth.removeEventListener("voiceschanged", update);
   }, []);
 
-  const outputVoices = translatorVoices(voices, outLang);
-  const outputVoice = selectTranslatorVoice(voices, outLang, preferredVoice);
+  const speechLanguage = translatorSpeechLanguage(voices, outLang, sanskritFallback);
+  const outputVoices = translatorVoices(voices, speechLanguage);
+  const outputVoice = selectTranslatorVoice(voices, speechLanguage, preferredVoice);
 
   const cancelSpeech = useCallback(() => {
     speechRequests.current.forEach(controller => controller.abort());
@@ -69,24 +71,29 @@ export default function LiveTranslator() {
     if (!("speechSynthesis" in window) || !text) return;
     const controller = new AbortController();
     speechRequests.current.add(controller);
-    const v = await waitForTranslatorVoice(window.speechSynthesis, lang, preferredVoice, controller.signal);
+    let v = await waitForTranslatorVoice(window.speechSynthesis, lang, preferredVoice, controller.signal);
+    let engineLanguage = lang;
+    if (!v && !controller.signal.aborted) {
+      engineLanguage = translatorSpeechLanguage(window.speechSynthesis.getVoices(), lang, sanskritFallback);
+      if (engineLanguage !== lang) v = await waitForTranslatorVoice(window.speechSynthesis, engineLanguage, preferredVoice, controller.signal);
+    }
     speechRequests.current.delete(controller);
     if (controller.signal.aborted) return;
     setVoices([...window.speechSynthesis.getVoices()]);
     if (!v) {
-      setNotice(`No ${LANG_LABEL[lang]} voice is exposed by this browser. Audio is unavailable; captions remain on screen. Check device speech settings for a matching voice, then tap Refresh voices. An installed voice may not be accessible to your browser.`);
+      setNotice(`No ${LANG_LABEL[engineLanguage]} voice is exposed by this browser${engineLanguage !== lang ? " for the selected Sanskrit fallback" : ""}. Audio is unavailable; captions remain on screen. Check device speech settings for a matching voice, then tap Refresh voices. An installed voice may not be accessible to your browser.`);
       return;
     }
-    const u = new SpeechSynthesisUtterance(text);
+    const u = new SpeechSynthesisUtterance(translatorSpeechText(text, lang, engineLanguage));
     u.voice = v;
-    u.lang = v.lang && v.lang !== "und" ? v.lang.replace(/_/g, "-") : SPEECH_LOCALE[lang];
+    u.lang = v.lang && v.lang !== "und" ? v.lang.replace(/_/g, "-") : SPEECH_LOCALE[engineLanguage];
     u.rate = 1.05;
-    setNotice("");
+    setNotice(engineLanguage !== lang ? `Speaking Sanskrit using ${engineLanguage === "ta" ? "Tamil phonetics" : "a Hindi voice"}. Pronunciation is approximate, not a native Sanskrit voice.` : "");
     u.onerror = e => {
       if (e.error !== "canceled" && e.error !== "interrupted") setNotice(`Your browser could not play the ${LANG_LABEL[lang]} voice. Check media volume and device speech settings, then tap Replay or Test voice. Text remains available.`);
     };
     window.speechSynthesis.speak(u);
-  }, [preferredVoice]);
+  }, [preferredVoice, sanskritFallback]);
 
   const handleFinal = useCallback((text: string, from: TLang) => {
     const to: TLang = from === hearLang ? outLang : hearLang;
@@ -194,6 +201,13 @@ export default function LiveTranslator() {
         </div>
 
         <div className="rounded-xl border bg-card p-3 space-y-2">
+          {outLang === "sa" && <label className="block text-xs font-medium">If Sanskrit voice is missing
+            <select aria-label="Sanskrit voice fallback" disabled={mediaWorking} value={sanskritFallback} onChange={e => { cancelSpeech(); setPreferredVoice(""); setNotice(""); setSanskritFallback(e.target.value as SanskritFallback); }} className="mt-1 block w-full min-w-0 rounded-lg border bg-background py-2 px-2 text-sm">
+              <option value="off">Off · Native Sanskrit voice only</option>
+              <option value="ta">Tamil voice · Tamil phonetics (approximate)</option>
+              <option value="hi">Hindi voice · Devanagari reading (approximate)</option>
+            </select>
+          </label>}
           <label className="block text-xs font-medium">Speech voice · Google & device voices
             <select aria-label="Speech voice" disabled={mediaWorking} value={outputVoice?.voiceURI || ""} onChange={e => { cancelSpeech(); setPreferredVoice(e.target.value); }} className="mt-1 block w-full min-w-0 rounded-lg border bg-background py-2 px-2 text-sm">
               {!outputVoices.length && <option value="">No matching voice available</option>}
@@ -201,14 +215,16 @@ export default function LiveTranslator() {
             </select>
           </label>
           <p className="text-xs text-muted-foreground">Shows all voices your browser provides for the To language, with Google voices first. Free device speech only; Google Cloud Text-to-Speech is not enabled.</p>
+          {outLang === "sa" && <p className="text-xs text-muted-foreground">Native Sanskrit takes priority. A selected fallback needs a matching Tamil or Hindi device voice; it changes audio only, not the Sanskrit captions. Fallback pronunciation is approximate.</p>}
+          {speechLanguage !== outLang && outputVoices.length > 0 && <p role="status" className="text-xs text-muted-foreground">Sanskrit audio will use {speechLanguage === "ta" ? "Tamil phonetics" : "a Hindi voice"} (approximate).</p>}
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" disabled={mediaWorking} onClick={() => { cancelSpeech(); setVoices([...window.speechSynthesis?.getVoices() || []]); setNotice(""); }}>Refresh voices</Button>
             <Button variant="outline" size="sm" disabled={mediaWorking} onClick={() => { cancelSpeech(); void speak(outLang === "sa" ? "नमस्ते।" : [...lines].reverse().find(x => x.to === outLang && !x.error && x.target)?.target || "", outLang); if (outLang !== "sa" && !lines.some(x => x.to === outLang && !x.error && x.target)) setNotice("Translate a phrase first, then tap Replay to test its voice."); }}>Test voice</Button>
           </div>
           {!outputVoices.length && <div role="status" className="text-xs text-muted-foreground space-y-1">
-            <p>No {LANG_LABEL[outLang]} voice is exposed by this browser. Audio is unavailable; text and captions remain available.</p>
+            <p>No {LANG_LABEL[speechLanguage]} voice is exposed by this browser{speechLanguage !== outLang ? " for the selected Sanskrit fallback" : ""}. Audio is unavailable; text and captions remain available.</p>
             <p>On Android, search Settings for Text-to-speech output, then check your preferred engine for matching voice data. If offered, install it, reopen Chrome and tap Refresh voices. Installed voices are not always exposed to browsers.</p>
-            {outLang === "sa" && <p>Sanskrit needs an actual Sanskrit voice. Hindi will not be substituted. If your engine does not offer Sanskrit, keep using text and captions.</p>}
+            {outLang === "sa" && <p>Choose Tamil phonetics or Hindi reading above if you want approximate fallback speech. No other language is used without your choice.</p>}
           </div>}
         </div>
         <GoogleSiteTranslator />

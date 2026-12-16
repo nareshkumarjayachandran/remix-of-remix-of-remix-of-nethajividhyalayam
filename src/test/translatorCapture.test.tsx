@@ -129,7 +129,7 @@ it("uses the existing live speech pipeline inside Voice notes and stops on retur
   expect(Recognition.last.lang).toBe("en-IN");
   act(() => Recognition.last.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: "Hello" }, isFinal: true }] }));
   await screen.findByText("வணக்கம்");
-  expect(await screen.findByText("Tanglish: Vanakkam")).toHaveClass("text-xs", "text-muted-foreground");
+  expect(await screen.findByText("Vanakkam")).toHaveClass("text-xs", "text-muted-foreground");
   fireEvent.click(screen.getByRole("button", { name: "Delete transcript" }));
   expect(screen.queryByText("வணக்கம்")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Back to voice notes" }));

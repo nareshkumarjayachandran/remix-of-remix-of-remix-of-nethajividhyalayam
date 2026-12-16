@@ -1,6 +1,35 @@
 import { describe, expect, it, vi } from "vitest";
-import { selectTranslatorVoice, translatorVoices, waitForTranslatorVoice } from "./translatorVoices";
+import { translatorSpeechLanguage, translatorSpeechText, selectTranslatorVoice, translatorVoices, waitForTranslatorVoice } from "./translatorVoices";
 const voice = (name: string, lang: string, voiceURI = name) => ({ name, lang, voiceURI, default: false });
+
+describe("explicit Sanskrit speech fallback", () => {
+  const voices = [voice("Tamil", "ta-IN"), voice("Hindi", "hi-IN")];
+  it("keeps fallback off until selected", () => {
+    expect(translatorSpeechLanguage(voices, "sa", "off")).toBe("sa");
+  });
+  it("uses Tamil phonetics only when selected", () => {
+    expect(translatorSpeechLanguage(voices, "sa", "ta")).toBe("ta");
+    expect(translatorSpeechText("किं त्वं अवगच्छसि वा न वा ?", "sa", "ta")).toBe("கிம் த்வம் அவகச்சஸி வா ந வா ?");
+  });
+  it("uses unchanged Devanagari for selected Hindi reading", () => {
+    expect(translatorSpeechLanguage(voices, "sa", "hi")).toBe("hi");
+    expect(translatorSpeechText("नमस्ते।", "sa", "hi")).toBe("नमस्ते।");
+  });
+  it("prioritises native Sanskrit over either fallback", () => {
+    for (const fallback of ["ta", "hi"] as const) {
+      expect(translatorSpeechLanguage([...voices, voice("Sanskrit", "san-IN")], "sa", fallback)).toBe("sa");
+    }
+  });
+  it("does not choose another voice if the selected fallback is unavailable", () => {
+    const language = translatorSpeechLanguage([voice("Hindi", "hi-IN")], "sa", "ta");
+    expect(selectTranslatorVoice([voice("Hindi", "hi-IN")], language)).toBeUndefined();
+  });
+  it("never changes other languages or native Sanskrit text", () => {
+    expect(translatorSpeechLanguage(voices, "en", "hi")).toBe("en");
+    expect(translatorSpeechText("नमस्ते।", "sa", "sa")).toBe("नमस्ते।");
+    expect(translatorSpeechText("வணக்கம்", "ta", "ta")).toBe("வணக்கம்");
+  });
+});
 
 describe("free translator device voices", () => {
   it("offers every matching Tamil voice and prefers Google", () => {

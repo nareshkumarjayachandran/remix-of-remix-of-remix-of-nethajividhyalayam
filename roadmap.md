@@ -279,3 +279,7 @@
 # Clean caption pronunciation
 - [x] Remove language and pronunciation prefixes; add offline Tamil-letter reading below supported non-Tamil pronunciation guides.
 - [x] 29 focused tests pass; six-language browser checks verify heading-free captions, Tamil-letter reading, deletion and phone fit. Physical phone audio is unchanged and was not tested.
+
+# Optional Sanskrit speech fallback
+- [x] Add Off, Tamil phonetics and Hindi reading choices; preserve native Sanskrit priority, captions and free device speech.
+- [x] 49 focused tests pass; simulated browser voices verify both fallback texts/engines, native Sanskrit priority, Off/missing-voice behavior and phone fit. Physical Realme audio remains untested.

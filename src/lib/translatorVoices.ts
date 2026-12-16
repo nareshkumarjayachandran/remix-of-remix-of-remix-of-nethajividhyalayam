@@ -1,10 +1,23 @@
 import { TRANSLATOR_LANGUAGES, TLang } from "./liveTranslator";
+import { sanskritToLatin } from "./sanskritTranslit";
+import { latinToTamilPronunciation } from "./tamilPronunciation";
+
+export type SanskritFallback = "off" | "ta" | "hi";
+
+/** Only an explicitly chosen Sanskrit fallback may change the speech language. */
+export function translatorSpeechLanguage(voices: DeviceVoice[], language: TLang, fallback: SanskritFallback): TLang {
+  return language === "sa" && fallback !== "off" && !selectTranslatorVoice(voices, "sa") ? fallback : language;
+}
+
+export function translatorSpeechText(text: string, language: TLang, speechLanguage: TLang): string {
+  return language === "sa" && speechLanguage === "ta" ? latinToTamilPronunciation(sanskritToLatin(text)) : text;
+}
 
 type DeviceVoice = Pick<SpeechSynthesisVoice, "name" | "lang" | "voiceURI" | "default">;
 const baseLanguage = (locale: string) => locale.trim().toLowerCase().split(/[-_]/)[0];
 const aliases: Record<string, string> = { iw: "he", tl: "fil", san: "sa" };
 
-/** Only match the requested language; never read Sanskrit with a Hindi voice. */
+/** Only match the requested engine language; fallback requires explicit opt-in separately. */
 export function translatorVoices<T extends DeviceVoice>(voices: T[], language: TLang): T[] {
   const entry = TRANSLATOR_LANGUAGES.find(l => l[0] === language)!;
   const labels = entry[1].split(" · ").map(s => s.toLowerCase());
