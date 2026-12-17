@@ -427,3 +427,14 @@ it("locks facing at an icon even when its animated centre crosses the screen mid
   }
   bounds.mockRestore(); rects.mockRestore();
 });
+
+it("moves on when a moving icon slides outside the screen", () => {
+  let left = 500;
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => ({ left, right: left + 40, top: 200, bottom: 240, width: 40, height: 40, x: left, y: 200, toJSON: () => ({}) }));
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<MemoryRouter><WebsiteGuide /><a href="/gallery"><svg />Gallery</a></MemoryRouter>);
+  advance(15_000); advance(500); left = -100;
+  advance(1000);
+  expect(kingfisher()).not.toHaveAttribute("data-goal", "icon");
+  bounds.mockRestore(); rects.mockRestore();
+});

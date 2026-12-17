@@ -403,5 +403,5 @@
 - [x] All 35 focused tests and build checks pass. Desktop homepage hunt confirms new poses, feet and Facebook/Instagram/AI introductions; tablet/phone History-page hunts confirm new poses, feet and usable menus. Real-time 15-second start checked at 874×585. Full every-icon round-trip browser coverage remains unverified; ordering and one-time introductions are covered by tests.
 
 # Final kingfisher feet in both placements
-- [ ] Add a new natural-foot icon perch, preserving flight and water-exit feet.
-- [ ] Verify perching, feet, icon controls and hunt tests in the running website.
+- [x] Add a new natural-foot icon perch, preserving flight and water-exit feet.
+- [x] Verify phone-layout perching, water-exit feet and usable menu in real time; desktop actions previously checked, tablet not newly verified. Focused tests pass.

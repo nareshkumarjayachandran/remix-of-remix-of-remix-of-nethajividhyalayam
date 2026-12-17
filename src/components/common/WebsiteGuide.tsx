@@ -263,7 +263,8 @@ export default function WebsiteGuide() {
         direction = flip >= 0 ? 1 : -1; goalX = p.x + direction * 260; goalY = top - BIRD - 220; pace = 900; gain = 6; agility = 5;
         if (p.y - top < -BIRD) return stop(true);
       } else if (goal.kind === "icon") {
-        if (!goal.element.isConnected || !goal.element.getClientRects().length || (goal.still && !onScreen(iconOf(goal.element)))) { queue.shift(); visited.delete(goal.label); hover = 0; setLabel(null); return; }
+        const visibleRect = iconOf(goal.element).getBoundingClientRect();
+        if (!goal.element.isConnected || !goal.element.getClientRects().length || visibleRect.left < 0 || visibleRect.right > innerWidth || (goal.still && !onScreen(iconOf(goal.element)))) { queue.shift(); hover = 0; setLabel(null); return; }
         const r = iconOf(goal.element).getBoundingClientRect();
         const tipX = r.left + r.width / 2, tipY = r.top + r.height / 2;
         direction = goal.face;
