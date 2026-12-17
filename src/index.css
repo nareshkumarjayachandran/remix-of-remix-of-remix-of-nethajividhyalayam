@@ -5,14 +5,6 @@
 @tailwind utilities;
 
 @layer components {
-  .header-tagline-3d {
-    text-shadow:
-      0 -0.5px 0 hsl(var(--primary-foreground) / .6),
-      0 1px 0 hsl(var(--school-orange) / .65),
-      0 2px 0 hsl(var(--school-navy-dark) / .8),
-      0 3px 4px hsl(var(--school-navy-dark) / .75),
-      0 0 5px hsl(var(--accent) / .3);
-  }
   .home-title-3d {
     color: hsl(var(--title-face));
     text-shadow:
