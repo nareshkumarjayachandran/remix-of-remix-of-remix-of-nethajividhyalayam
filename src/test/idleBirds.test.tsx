@@ -155,12 +155,16 @@ it("uses a settled dive pose rather than flapping through the water", () => {
   until(() => kingfisher()?.dataset.action === "dive");
   expect(kingfisher()).toHaveAttribute("data-action", "dive");
   expect(kingfisher()).toHaveAttribute("data-hd-pose", "plunge");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("hd-plunge-final.webp");
+  const wings = kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement;
+  expect(wings.style.backgroundImage).toContain("kingfisher-vertical-plunge.webp");
+  expect(wings.style.transform).toContain("rotate(0.00deg)");
+  expect(wings.style.transform).toContain("scaleY(1)");
 });
 
 it("looks down and makes small continuous sighting bobs before plunging", () => {
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.sighting === "head-down");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-angled-strike.webp");
   const tilts: number[] = [];
   let previous = position();
   for (let t = 0; t < 600; t += 50) {

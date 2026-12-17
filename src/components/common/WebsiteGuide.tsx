@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import twoWingFlight from "../../assets/kingfisher/kingfisher-two-wing-flight.webp.asset.json";
+import verticalPlunge from "../../assets/kingfisher/kingfisher-vertical-plunge.webp.asset.json";
+import angledStrike from "../../assets/kingfisher/kingfisher-angled-strike.webp.asset.json";
 
 export const GUIDE_IDLE_MS = 15_000;
 /** How long the kingfisher keeps its beak on one icon. */
@@ -13,8 +15,8 @@ const HD_POSES: Record<string, string> = {
   "breach": "/__l5e/assets-v1/1aa1fa94-31e4-4b58-9865-f4f40e6b8d71/hd-breach-final.webp",
   "flip": "/__l5e/assets-v1/d3d88798-cd63-4d21-8bfe-2e9ae421b1e1/hd-flip-final.webp",
   "gulp": "/__l5e/assets-v1/d7573ef1-c376-4010-8d9a-09b3adfea221/hd-gulp-final.webp",
-  "hover-strike": "/__l5e/assets-v1/41279160-fa5b-46b0-bc0d-77fa88e401d3/hd-hover-strike-final.webp",
-  "plunge": "/__l5e/assets-v1/29df38c5-d235-45ae-848a-b2c9f86da9d5/hd-plunge-final.webp",
+  "hover-strike": angledStrike.url,
+  "plunge": verticalPlunge.url,
   "shake": "/__l5e/assets-v1/99cc2f50-6bfd-4d04-af09-6c6af9db5c26/hd-shake-final.webp",
   "trophy": "/__l5e/assets-v1/726a5e46-2567-4260-bec5-262ee51855f0/hd-trophy-final.webp",
 };
@@ -322,8 +324,9 @@ export default function WebsiteGuide() {
         if (position !== beat) { beat = position; wings.style.backgroundPosition = position; }
         element.dataset.pose = String(pose);
         // Tiny breaths and feather-shakes; the document position never jumps between poses.
-        const shake = hdPose === "shake" ? Math.sin(time / 28) * 3 : hdPose === "plunge" ? -32 : 0;
-        wings.style.transform = `rotate(${shake.toFixed(2)}deg) skewY(${bank.toFixed(2)}deg) scaleY(${(plunging ? .84 : 1).toFixed(3)})`;
+        const shake = hdPose === "shake" ? Math.sin(time / 28) * 3 : 0;
+        // New hunting artwork is bill-right at rest; the body's tilt supplies the dive angle.
+        wings.style.transform = `rotate(${shake.toFixed(2)}deg) skewY(${(hd ? 0 : bank).toFixed(2)}deg) scaleY(1)`;
       }
       if (water.current) water.current.style.transform = `translate(${(spot.x - 60).toFixed(1)}px, ${(spot.y - view - 22).toFixed(1)}px)`;
       if (name.current) {

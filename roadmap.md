@@ -384,3 +384,7 @@
 - [x] Replace regular flight with four aligned HD near/far-wing frames; retain idle timing, fishing and round trip.
 - [x] Create and inspect revised numbered Poses 1–7 with short red branch-gripping feet; deliver for owner review, keep sitting artwork out of the live journey.
 - [x] All 29 focused tests pass; live two-wing artwork loads and menus work at 1280×1800, 874×585 and 393×760. Full round-trip browser recording cancelled; round trip and fishing remain unit-tested, not newly browser-verified.
+
+# Additional kingfisher dive references
+- [x] Create original vertical plunge and spread-wing angled strike artwork inspired by the owner's two new references; stock photographs are not copied into the app.
+- [x] Connect only the hunting poses, preserving regular flight and controls; 29 tests pass, both 296px images decode and appear during a controlled-clock desktop hunt, and the menu remains usable. Phone/tablet appearance was not newly checked.
