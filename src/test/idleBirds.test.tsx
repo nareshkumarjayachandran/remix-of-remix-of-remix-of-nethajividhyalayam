@@ -1,52 +1,76 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import IdleBirdScreensaver from "@/components/common/IdleBirdScreensaver";
-
-let fine = true, reduced = false;
+import WebsiteGuide from "@/components/common/WebsiteGuide";
+let reduced = false;
 beforeEach(() => {
-  vi.useFakeTimers(); fine = true; reduced = false;
-  vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: query.includes("reduce") ? reduced : fine, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+  vi.useFakeTimers(); reduced = false;
+  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: reduced, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
-const open = () => render(<MemoryRouter><IdleBirdScreensaver /></MemoryRouter>);
+const open = () => render(<MemoryRouter><WebsiteGuide /></MemoryRouter>);
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
-it("shows both birds only after one full idle minute", () => {
-  open(); advance(59_999); expect(screen.queryByTestId("idle-birds")).toBeNull();
-  advance(1); expect(screen.getByTestId("idle-kingfisher")).toBeInTheDocument(); expect(screen.getByTestId("idle-peacock")).toBeInTheDocument();
+it("starts after exactly thirty idle seconds with one kingfisher", () => {
+  open(); advance(29_999); expect(screen.queryByTestId("website-guide")).toBeNull();
+  advance(1); expect(screen.getByAltText("Realistic kingfisher holding a fish")).toBeInTheDocument();
+  expect(screen.queryByAltText("Realistic peacock")).toBeNull();
 });
-it("restarts the minute when the mouse moves", () => {
-  open(); advance(50_000); fireEvent.pointerMove(window); advance(59_999); expect(screen.queryByTestId("idle-birds")).toBeNull();
-  advance(1); expect(screen.getByTestId("idle-birds")).toBeInTheDocument();
+it("restarts the thirty seconds on activity before opening", () => {
+  open(); advance(20_000); fireEvent.pointerMove(window); advance(29_999);
+  expect(screen.queryByTestId("website-guide")).toBeNull(); advance(1); expect(screen.getByTestId("website-guide")).toBeInTheDocument();
 });
-it.each(["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchstart", "focusin"])("dismisses instantly on %s without blocking input", event => {
-  const action = vi.fn(); render(<MemoryRouter><IdleBirdScreensaver /><button onClick={action}>Continue</button></MemoryRouter>);
-  advance(60_000); act(() => window.dispatchEvent(new Event(event))); expect(screen.queryByTestId("idle-birds")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Continue" })); expect(action).toHaveBeenCalledOnce();
+it("alternates birds one at a time and allows back navigation", () => {
+  open(); advance(30_000); fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByAltText("Realistic peacock")).toBeInTheDocument(); expect(screen.queryByAltText("Realistic kingfisher holding a fish")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Back" })); expect(screen.getByAltText("Realistic kingfisher holding a fish")).toBeInTheDocument();
 });
-it("does not activate on touch-only devices", () => { fine = false; open(); advance(120_000); expect(screen.queryByTestId("idle-birds")).toBeNull(); });
-it("respects reduced motion", () => { reduced = true; open(); advance(120_000); expect(screen.queryByTestId("idle-birds")).toBeNull(); });
-it("does not cover playing media", () => {
+it("mouse movement does not prevent using guide controls", () => {
+  open(); advance(30_000); fireEvent.pointerMove(window); expect(screen.getByTestId("website-guide")).toBeInTheDocument();
+});
+it("close suppresses further automatic prompts on this page", () => {
+  open(); advance(30_000); fireEvent.click(screen.getByRole("button", { name: "Close website guide" }));
+  fireEvent.pointerMove(window); advance(90_000); expect(screen.queryByTestId("website-guide")).toBeNull();
+});
+it("outside clicks dismiss without swallowing the website action", () => {
+  const action = vi.fn(); render(<MemoryRouter><WebsiteGuide /><button onClick={action}>Continue</button></MemoryRouter>);
+  advance(30_000); const button = screen.getByRole("button", { name: "Continue" }); fireEvent.pointerDown(button); fireEvent.click(button);
+  expect(screen.queryByTestId("website-guide")).toBeNull(); expect(action).toHaveBeenCalledOnce();
+});
+it("escape dismisses", () => { open(); advance(30_000); fireEvent.keyDown(window, { key: "Escape" }); expect(screen.queryByTestId("website-guide")).toBeNull(); });
+it("does not interrupt playing media", () => {
   const audio = document.createElement("audio"); Object.defineProperty(audio, "paused", { value: false, configurable: true }); document.body.append(audio);
-  open(); advance(120_000); expect(screen.queryByTestId("idle-birds")).toBeNull();
-  Object.defineProperty(audio, "paused", { value: true }); advance(60_000); expect(screen.getByTestId("idle-birds")).toBeInTheDocument(); audio.remove();
+  open(); advance(60_000); expect(screen.queryByTestId("website-guide")).toBeNull();
+  Object.defineProperty(audio, "paused", { value: true }); advance(30_000); expect(screen.getByTestId("website-guide")).toBeInTheDocument(); audio.remove();
 });
-it("allows the screensaver over a decorative background video", () => {
-  const video = document.createElement("video"); video.muted = true;
-  Object.defineProperty(video, "paused", { value: false }); document.body.append(video);
-  open(); advance(60_000); expect(screen.getByTestId("idle-birds")).toBeInTheDocument(); video.remove();
+it("does not interrupt an active form", () => {
+  render(<MemoryRouter><WebsiteGuide /><input aria-label="Your name" /></MemoryRouter>);
+  screen.getByLabelText("Your name").focus(); advance(60_000); expect(screen.queryByTestId("website-guide")).toBeNull();
 });
-it("dismisses in a hidden tab and starts a fresh minute on return", () => {
-  open(); advance(60_000);
+it("respects reduced motion", () => { reduced = true; open(); advance(60_000); expect(screen.queryByTestId("website-guide")).toBeNull(); });
+it("cleans up timers", () => { const view = open(); view.unmount(); expect(vi.getTimerCount()).toBe(0); });
+
+it("routes the calendar action to the existing calendar page", () => {
+  function CurrentPath() { return <output data-testid="current-path">{useLocation().pathname}</output>; }
+  render(<MemoryRouter><WebsiteGuide /><CurrentPath /></MemoryRouter>); advance(30_000);
+  for (let i = 0; i < 5; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByRole("heading", { name: "School calendar" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "View calendar" }));
+  expect(screen.getByTestId("current-path")).toHaveTextContent("/calendar");
+  expect(screen.queryByTestId("website-guide")).toBeNull();
+});
+it("finishes all eight feature tips", () => {
+  open(); advance(30_000);
+  for (let i = 0; i < 7; i++) fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(screen.getByRole("heading", { name: "Admissions & contact" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+  expect(screen.queryByTestId("website-guide")).toBeNull();
+});
+
+it("hides in a background tab and waits thirty seconds on return", () => {
+  open(); advance(30_000);
   Object.defineProperty(document, "hidden", { configurable: true, value: true });
-  fireEvent(document, new Event("visibilitychange")); advance(120_000);
-  expect(screen.queryByTestId("idle-birds")).toBeNull();
+  fireEvent(document, new Event("visibilitychange")); advance(60_000); expect(screen.queryByTestId("website-guide")).toBeNull();
   Object.defineProperty(document, "hidden", { configurable: true, value: false });
-  fireEvent(document, new Event("visibilitychange")); advance(59_999);
-  expect(screen.queryByTestId("idle-birds")).toBeNull(); advance(1);
-  expect(screen.getByTestId("idle-birds")).toBeInTheDocument();
-});
-it("cleans up its timer when removed", () => {
-  const view = open(); expect(vi.getTimerCount()).toBe(1);
-  view.unmount(); expect(vi.getTimerCount()).toBe(0);
+  fireEvent(document, new Event("visibilitychange")); advance(29_999); expect(screen.queryByTestId("website-guide")).toBeNull();
+  advance(1); expect(screen.getByTestId("website-guide")).toBeInTheDocument();
 });

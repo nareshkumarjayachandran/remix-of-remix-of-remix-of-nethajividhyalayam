@@ -330,3 +330,7 @@
 
 # Flying bird idle screensaver
 - [x] Add one-minute kingfisher and peacock flight without changing website controls; 15 tests and real one-minute desktop/tablet browser checks pass, including dismissal and menu access. Touch and reduced-motion protections verified.
+
+# Live website guide
+- [x] Replace the fullscreen cartoon screensaver with a 30-second in-page guide, alternating realistic generated bird portraits and highlighting existing features.
+- [x] Verify timing, navigation, dismissal, safeguards and desktop/tablet/phone fit; 14 tests pass, with real idle browser checks at 1280, 769, 393 and 320px and all eight guide tips checked.
