@@ -334,3 +334,7 @@
 # Live website guide
 - [x] Replace the fullscreen cartoon screensaver with a 30-second in-page guide, alternating realistic generated bird portraits and highlighting existing features.
 - [x] Verify timing, navigation, dismissal, safeguards and desktop/tablet/phone fit; 14 tests pass, with real idle browser checks at 1280, 769, 393 and 320px and all eight guide tips checked.
+
+# Kingfisher flying guide
+- [x] Replace alternating portraits with one realistic animated flying kingfisher, playful fish catching and automatic feature introductions on the visible page.
+- [x] Verify beak targeting, navigation, dismissal and desktop/tablet/phone fit; 17 tests and three-size browser checks passed, including all eight tips and real assistant/menu actions.

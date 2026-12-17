@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Compass, X } from "lucide-react";
 
 export const GUIDE_IDLE_MS = 30_000;
+export const GUIDE_STEP_MS = 10_000;
 const steps = [
   { title: "Nethaji AI Assistant", text: "Tap our assistant to ask about the school, admissions, learning and school timings.", selector: 'button[aria-label="Open chat"]', action: "Open assistant" },
   { title: "Explore the website", text: "Use this menu to discover school information, academics, facilities and helpful tools.", selector: 'button[aria-label="Open menu"]', action: "Open menu" },
@@ -15,7 +16,10 @@ const steps = [
 ];
 
 function visibleTarget(selector: string) {
-  return Array.from(document.querySelectorAll<HTMLElement>(selector)).find(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+  return Array.from(document.querySelectorAll<HTMLElement>(selector)).find(el => {
+    const r = el.getBoundingClientRect();
+    return el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && r.left < innerWidth && r.right > 0;
+  });
 }
 
 /** A non-modal guide: no backdrop, focus capture, speech, or automatic page changes. */
@@ -27,10 +31,15 @@ export default function WebsiteGuide() {
   const card = useRef<HTMLElement>(null);
   const target = useRef<HTMLElement>();
   const dismissed = useRef(false);
+  const flyingBird = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
+  const [landing, setLanding] = useState(false);
+  const [facingLeft, setFacingLeft] = useState(false);
 
   useEffect(() => {
     dismissed.current = false;
     setStep(null);
+    setPaused(false);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let timer: ReturnType<typeof setTimeout>;
     const reset = () => {
@@ -62,6 +71,11 @@ export default function WebsiteGuide() {
 
   const close = () => { dismissed.current = true; setStep(null); };
   useEffect(() => {
+    if (step === null || paused) return;
+    const timer = setTimeout(() => setStep((value) => value === null ? null : (value + 1) % steps.length), GUIDE_STEP_MS);
+    return () => clearTimeout(timer);
+  }, [step, paused]);
+  useEffect(() => {
     if (step === null) { setRect(null); target.current = undefined; return; }
     const update = () => {
       target.current = visibleTarget(steps[step].selector);
@@ -71,15 +85,54 @@ export default function WebsiteGuide() {
     target.current = visibleTarget(steps[step].selector);
     if (target.current && step !== 0) target.current.scrollIntoView({ block: "center", behavior: "instant" });
     update();
+    setLanding(false);
+    const element = target.current;
+    const icon = element?.querySelector("svg") || element;
+    const bounds = icon?.getBoundingClientRect();
+    const inView = bounds && bounds.top >= 0 && bounds.bottom <= innerHeight && bounds.left >= 0 && bounds.right <= innerWidth;
+    const tipX = inView ? bounds.left + bounds.width / 2 : innerWidth * (step % 2 ? .25 : .75);
+    const tipY = inView ? bounds.top + bounds.height / 2 : Math.min(innerHeight - 110, innerHeight * .6);
+    const left = tipX < innerWidth / 2;
+    setFacingLeft(left);
+    const x = tipX - (left ? 8 : 140);
+    const y = tipY - 58;
+    const startX = left ? innerWidth - 160 : 8;
+    const bottom = Math.max(60, innerHeight - 180);
+    const bird = flyingBird.current;
+    const animation = bird?.animate?.([
+      { transform: `translate(${startX}px, 12px)`, offset: 0 },
+      { transform: `translate(${innerWidth * .35}px, ${innerHeight * .3}px)`, offset: .22 },
+      { transform: `translate(${innerWidth * .55}px, ${bottom}px)`, offset: .48 },
+      { transform: `translate(${innerWidth * .65}px, ${bottom - 50}px)`, offset: .62 },
+      { transform: `translate(${x}px, ${y}px)`, offset: 1 },
+    ], { duration: 3800, easing: "ease-in-out", fill: "forwards" });
+    let tracking = 0;
+    const followIcon = () => {
+      const r = (target.current?.querySelector("svg") || target.current)?.getBoundingClientRect();
+      if (r && bird && r.top >= 0 && r.bottom <= innerHeight) {
+        const l = r.left + r.width / 2 < innerWidth / 2;
+        setFacingLeft(l);
+        bird.style.transform = `translate(${r.left + r.width / 2 - (l ? 8 : 140)}px, ${r.top + r.height / 2 - 58}px)`;
+      }
+      tracking = requestAnimationFrame(followIcon);
+    };
+    if (animation) animation.onfinish = () => { animation.cancel(); setLanding(true); followIcon(); };
+    const arrival = !animation ? setTimeout(() => setLanding(true), 3800) : undefined;
     const outside = (e: PointerEvent) => { if (!card.current?.contains(e.target as Node)) close(); };
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-    window.addEventListener("scroll", update, true);
-    window.addEventListener("resize", update);
+    const reposition = () => { update(); const r = (target.current?.querySelector("svg") || target.current)?.getBoundingClientRect();
+      if (r && bird && r.top >= 0 && r.bottom <= innerHeight) { animation?.finish(); setLanding(true); const l = r.left + r.width / 2 < innerWidth / 2; setFacingLeft(l); bird.style.transform = `translate(${r.left + r.width / 2 - (l ? 8 : 140)}px, ${r.top + r.height / 2 - 58}px)`; }
+    };
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
     window.addEventListener("pointerdown", outside, true);
     window.addEventListener("keydown", key);
     return () => {
-      window.removeEventListener("scroll", update, true);
-      window.removeEventListener("resize", update);
+      clearTimeout(arrival);
+      cancelAnimationFrame(tracking);
+      animation?.cancel();
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
       window.removeEventListener("pointerdown", outside, true);
       window.removeEventListener("keydown", key);
     };
@@ -87,14 +140,22 @@ export default function WebsiteGuide() {
 
   if (step === null) return null;
   const current = steps[step];
-  const bird = step % 2 === 0 ? "kingfisher" : "peacock";
+
   return <>
+    <div key={step} ref={flyingBird} className={`kingfisher-flight ${landing ? "kingfisher-arrived" : ""}`} data-testid="flying-kingfisher" data-landed={landing} aria-hidden="true">
+      <div className={facingLeft ? "kingfisher-facing-left" : ""}>
+        <div className="kingfisher-wingbeat">
+
+        </div>
+        <img src="/website-guide/minnow.webp" alt="" className="kingfisher-caught-fish" />
+      </div>
+    </div>
+    {!landing && <img key={`fish-${step}`} src="/website-guide/minnow.webp" alt="" className="kingfisher-play-fish" style={{ left: `calc(55vw + ${facingLeft ? 8 : 140}px)` }} aria-hidden="true" />}
     {rect && <div data-testid="guide-highlight" className="website-guide-highlight" style={rect} aria-hidden="true" />}
-    <aside ref={card} className="website-guide" aria-label="Website guide" data-testid="website-guide">
+    <aside ref={card} className="website-guide" aria-label="Website guide" data-testid="website-guide" style={rect ? { left: facingLeft ? "auto" : undefined, right: facingLeft ? 12 : undefined, top: Math.max(12, Math.min(rect.top, innerHeight - 260)), bottom: "auto" } : undefined} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setPaused(false); }}>
       <button className="website-guide-close" aria-label="Close website guide" onClick={close}><X size={18} /></button>
       <div className="website-guide-heading"><Compass size={14} /> Website guide <span>{step + 1} / {steps.length}</span></div>
       <div className="website-guide-body">
-        <img key={bird} src={`/website-guide/${bird}.webp`} alt={bird === "kingfisher" ? "Realistic kingfisher holding a fish" : "Realistic peacock"} className="website-guide-bird" />
         <div aria-live="polite"><h2>{current.title}</h2><p>{current.text}</p></div>
       </div>
       <button className="website-guide-action" onClick={() => {
@@ -105,7 +166,7 @@ export default function WebsiteGuide() {
       }}>{current.action} <ArrowRight size={14} /></button>
       <div className="website-guide-navigation">
         <button disabled={step === 0} onClick={() => setStep(step - 1)}><ArrowLeft size={14} /> Back</button>
-        <span>Your website stays live</span>
+        <span>Kingfisher is your guide</span>
         <button onClick={() => step === steps.length - 1 ? close() : setStep(step + 1)}>{step === steps.length - 1 ? "Finish" : "Next"} <ArrowRight size={14} /></button>
       </div>
     </aside>

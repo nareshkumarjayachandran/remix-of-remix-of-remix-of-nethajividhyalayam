@@ -975,12 +975,19 @@
 }
 
 @layer components {
-  .website-guide { position: fixed; bottom: 22px; left: 18px; z-index: 90; width: min(390px, calc(100vw - 36px)); padding: 16px; border: 1px solid hsl(var(--primary) / .25); border-radius: 20px; background: hsl(var(--card)); color: hsl(var(--card-foreground)); box-shadow: 0 12px 40px hsl(var(--foreground) / .18); }
+  .website-guide { position: fixed; bottom: 22px; left: 18px; z-index: 90; width: min(320px, calc(100vw - 36px)); padding: 14px; border: 1px solid hsl(var(--primary) / .25); border-radius: 20px; background: hsl(var(--card)); color: hsl(var(--card-foreground)); box-shadow: 0 12px 40px hsl(var(--foreground) / .18); }
   .website-guide-heading { display: flex; align-items: center; gap: 6px; color: hsl(var(--primary)); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding-right: 26px; }
   .website-guide-heading span { margin-left: auto; color: hsl(var(--muted-foreground)); }
   .website-guide-close { position: absolute; right: 9px; top: 9px; padding: 5px; border-radius: 50%; }
   .website-guide-body { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
-  .website-guide-bird { width: 92px; height: 114px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 4px 4px hsl(var(--foreground) / .12)); }
+  .kingfisher-flight { position: fixed; top: 0; left: 0; width: 148px; height: 148px; z-index: 89; pointer-events: none; filter: drop-shadow(0 5px 4px hsl(var(--foreground) / .2)); }
+  .kingfisher-facing-left { transform: scaleX(-1); }
+  .kingfisher-wingbeat { width: 148px; height: 148px; background-image: url('/website-guide/kingfisher-wingbeat.webp'); background-size: 592px 148px; animation: kingfisher-wingbeat .56s steps(4) infinite; }
+  .kingfisher-caught-fish { position: absolute; left: 125px; top: 60px; width: 24px; height: 12px; object-fit: contain; transform: rotate(75deg); opacity: 0; animation: kingfisher-catch 3.8s linear forwards; }
+  .kingfisher-play-fish { position: fixed; left: calc(55vw + 130px); top: calc(100vh - 122px); width: 24px; height: 12px; z-index: 88; pointer-events: none; animation: kingfisher-fish-leap 3.8s linear forwards; }
+  @keyframes kingfisher-wingbeat { from { background-position: 0 0; } to { background-position: -592px 0; } }
+  @keyframes kingfisher-catch { 0%, 47% { opacity: 0; } 48%, 100% { opacity: 1; } }
+  @keyframes kingfisher-fish-leap { 0%, 28% { opacity: 0; transform: translateY(12px) rotate(-20deg); } 34%, 47% { opacity: 1; transform: translateY(0) rotate(15deg); } 48%, 100% { opacity: 0; } }
   .website-guide h2 { font-size: 16px; font-weight: 700; line-height: 1.25; margin-bottom: 6px; }
   .website-guide p { font-size: 12px; line-height: 1.6; color: hsl(var(--muted-foreground)); }
   .website-guide-action { width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; padding: 9px; border-radius: 10px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 12px; font-weight: 600; }
@@ -990,6 +997,6 @@
   .website-guide-navigation span { font-size: 9px; color: hsl(var(--muted-foreground)); }
   .website-guide button:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 3px; }
   .website-guide-highlight { position: fixed; z-index: 85; pointer-events: none; border: 3px solid hsl(var(--accent)); border-radius: 14px; box-shadow: 0 0 0 4px hsl(var(--accent) / .16); }
-  @media (max-width: 639px) { .website-guide { left: 10px; bottom: 90px; width: min(340px, calc(100vw - 20px)); padding: 12px; } .website-guide-bird { width: 72px; height: 100px; } }
+  @media (max-width: 639px) { .website-guide { left: 10px; bottom: 90px; width: min(300px, calc(100vw - 20px)); padding: 12px; } }
 
 }

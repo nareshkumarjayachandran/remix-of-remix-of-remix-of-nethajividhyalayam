@@ -12,17 +12,28 @@ const open = () => render(<MemoryRouter><WebsiteGuide /></MemoryRouter>);
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 it("starts after exactly thirty idle seconds with one kingfisher", () => {
   open(); advance(29_999); expect(screen.queryByTestId("website-guide")).toBeNull();
-  advance(1); expect(screen.getByAltText("Realistic kingfisher holding a fish")).toBeInTheDocument();
+  advance(1); expect(screen.getByTestId("flying-kingfisher")).toBeInTheDocument();
   expect(screen.queryByAltText("Realistic peacock")).toBeNull();
 });
 it("restarts the thirty seconds on activity before opening", () => {
   open(); advance(20_000); fireEvent.pointerMove(window); advance(29_999);
   expect(screen.queryByTestId("website-guide")).toBeNull(); advance(1); expect(screen.getByTestId("website-guide")).toBeInTheDocument();
 });
-it("alternates birds one at a time and allows back navigation", () => {
+it("keeps one kingfisher through forward and back navigation, with no peacock", () => {
   open(); advance(30_000); fireEvent.click(screen.getByRole("button", { name: "Next" }));
-  expect(screen.getByAltText("Realistic peacock")).toBeInTheDocument(); expect(screen.queryByAltText("Realistic kingfisher holding a fish")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Back" })); expect(screen.getByAltText("Realistic kingfisher holding a fish")).toBeInTheDocument();
+  expect(screen.getAllByTestId("flying-kingfisher")).toHaveLength(1);
+  expect(document.querySelector('img[src*="peacock"]')).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Back" })); expect(screen.getByTestId("flying-kingfisher")).toBeInTheDocument();
+});
+it("automatically introduces the next feature every ten seconds", () => {
+  open(); advance(30_000); advance(9999); expect(screen.getByRole("heading", { name: "Nethaji AI Assistant" })).toBeInTheDocument();
+  advance(1); expect(screen.getByRole("heading", { name: "Explore the website" })).toBeInTheDocument();
+});
+it("pauses automatic introductions while visitors use the guide", () => {
+  open(); advance(30_000); fireEvent.mouseEnter(screen.getByTestId("website-guide")); advance(20_000);
+  expect(screen.getByRole("heading", { name: "Nethaji AI Assistant" })).toBeInTheDocument();
+  fireEvent.mouseLeave(screen.getByTestId("website-guide")); advance(10_000);
+  expect(screen.getByRole("heading", { name: "Explore the website" })).toBeInTheDocument();
 });
 it("mouse movement does not prevent using guide controls", () => {
   open(); advance(30_000); fireEvent.pointerMove(window); expect(screen.getByTestId("website-guide")).toBeInTheDocument();
@@ -73,4 +84,21 @@ it("hides in a background tab and waits thirty seconds on return", () => {
   Object.defineProperty(document, "hidden", { configurable: true, value: false });
   fireEvent(document, new Event("visibilitychange")); advance(29_999); expect(screen.queryByTestId("website-guide")).toBeNull();
   advance(1); expect(screen.getByTestId("website-guide")).toBeInTheDocument();
+});
+
+it("flies its beak to a real visible website icon without clicking it", () => {
+  const clicked = vi.fn();
+  const animation = { cancel: vi.fn(), onfinish: null as (() => void) | null };
+  const animate = vi.fn((_frames: { transform: string }[], _options: unknown) => animation);
+  Object.defineProperty(HTMLElement.prototype, "animate", { configurable: true, value: animate });
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 700, right: 740, top: 200, bottom: 240, width: 40, height: 40, x: 700, y: 200, toJSON: () => ({}) });
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<MemoryRouter><WebsiteGuide /><button aria-label="Open chat" onClick={clicked}><svg /></button></MemoryRouter>);
+  advance(30_000);
+  expect(animate).toHaveBeenCalledOnce();
+  expect(animate.mock.calls[0][0].at(-1).transform).toBe("translate(580px, 162px)");
+  expect(clicked).not.toHaveBeenCalled();
+  act(() => animation.onfinish?.());
+  expect(screen.getByTestId("flying-kingfisher")).toHaveAttribute("data-landed", "true");
+  bounds.mockRestore(); rects.mockRestore(); delete HTMLElement.prototype.animate;
 });
