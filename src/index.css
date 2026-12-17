@@ -5,6 +5,29 @@
 @tailwind utilities;
 
 @layer components {
+  .home-title-3d {
+    color: hsl(var(--title-face));
+    text-shadow:
+      0 -0.012em 0 hsl(var(--title-highlight) / .85),
+      0 0.018em 0 hsl(var(--title-edge)),
+      0 0.036em 0 hsl(var(--title-depth)),
+      0 0.054em 0 hsl(var(--title-depth)),
+      0 0.075em 0.025em hsl(var(--school-navy-dark) / .85),
+      0 0.12em 0.14em hsl(var(--school-navy-dark) / .65),
+      0 0 0.18em hsl(var(--title-face) / .25);
+  }
+  .home-title-3d--nethaji {
+    --title-face: var(--school-gold);
+    --title-highlight: 45 100% 90%;
+    --title-edge: 36 95% 40%;
+    --title-depth: 29 85% 25%;
+  }
+  .home-title-3d--vidhyalayam {
+    --title-face: var(--school-orange);
+    --title-highlight: 25 100% 90%;
+    --title-edge: 16 90% 40%;
+    --title-depth: 12 78% 25%;
+  }
   .translator-app {
     --translator-blue: 220 88% 52%;
     --translator-purple: 270 78% 48%;
