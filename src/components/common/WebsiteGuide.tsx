@@ -5,6 +5,7 @@ import verticalPlunge from "../../assets/kingfisher/kingfisher-vertical-plunge.w
 import angledStrike from "../../assets/kingfisher/kingfisher-angled-strike.webp.asset.json";
 import vibrantBreach from "../../assets/kingfisher/kingfisher-vibrant-breach-clean.webp.asset.json";
 import vibrantRecovery from "../../assets/kingfisher/kingfisher-vibrant-recovery-clean.webp.asset.json";
+import naturalFootPerch from "../../assets/kingfisher/kingfisher-natural-foot-perch.webp.asset.json";
 
 export const GUIDE_IDLE_MS = 15_000;
 /** How long the kingfisher keeps its beak on one icon. */
@@ -14,6 +15,7 @@ export const GUIDE_FISH_MS = 1_000;
 const BIRD = 148;
 export const KINGFISHER_POSE_COUNT = 4;
 const HD_POSES: Record<string, string> = {
+  "icon-perch": naturalFootPerch.url,
   "breach": vibrantBreach.url,
   "recovery": vibrantRecovery.url,
   "flip": "/__l5e/assets-v1/d3d88798-cd63-4d21-8bfe-2e9ae421b1e1/hd-flip-final.webp",
@@ -253,7 +255,7 @@ export default function WebsiteGuide() {
       const top = window.scrollY;
       if (Math.abs(camera - top) > 3) camera = top;
 
-      let goalX = p.x, goalY = p.y, pace = 420, gain = 3.5, agility = 3, cruising = false, hovering = false, plunging = false;
+      let goalX = p.x, goalY = p.y, pace = 420, gain = 3.5, agility = 3, cruising = false, hovering = false, plunging = false, perching = false;
       if (!leaving.current && !queue.length) decide();
       const goal = queue[0];
       if (leaving.current) {
@@ -265,9 +267,12 @@ export default function WebsiteGuide() {
         const r = iconOf(goal.element).getBoundingClientRect();
         const tipX = r.left + r.width / 2, tipY = r.top + r.height / 2;
         direction = goal.face;
-        goalX = tipX - beakX(direction);
-        goalY = tipY + top - BEAK_Y + (hover > 0 ? Math.sin(time / 260) * 2 : 0);
-        gain = 2.6; agility = 4; hovering = hover > 0;
+        // First introduce with the beak, then settle the short gripping feet onto the icon.
+        // Keep steering through the transition rather than jumping to a sitting position.
+        perching = r.top >= 130 && hover > 0 && hover <= GUIDE_HOVER_MS / 1000 - .45;
+        goalX = perching ? tipX - (74 - 9 * direction) : tipX - beakX(direction);
+        goalY = perching ? r.top + top - 130 : tipY + top - BEAK_Y + (hover > 0 ? Math.sin(time / 260) * 2 : 0);
+        gain = perching ? 7 : 2.6; agility = perching ? 9 : 4; hovering = hover > 0 && !perching;
       } else {
         if (goal.begin) { goal.begin(); goal.begin = undefined; }
         goalX = goal.x; goalY = goal.y;
@@ -307,7 +312,7 @@ export default function WebsiteGuide() {
       flip += (direction - flip) * Math.min(1, dt * 7);
       const spotting = goal?.kind === "point" && Boolean(goal.hold) && !goal.action;
       const sighting = spotting && hovering ? (goal.hold! - hover) : 0;
-      const targetTilt = spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
+      const targetTilt = perching ? 0 : spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
         : Math.max(-18, Math.min(plunging ? 78 : 22, v.y * (plunging ? .11 : .045)));
       tilt += (targetTilt - tilt) * Math.min(1, dt * 6);
       element.style.transform = `translate(${p.x.toFixed(1)}px, ${screenY.toFixed(1)}px)`;
@@ -319,11 +324,11 @@ export default function WebsiteGuide() {
       const canGlide = cruising && !hovering && !plunging && !climbing && !turning && distance > 180 && swallow <= 0 && wet <= 0;
       if (!canGlide) { glideRemaining = 0; glideReady = false; poweredStrokes = 0; }
       const gliding = canGlide && glideRemaining > 0;
-      element.dataset.action = swallow > .8 ? "catch" : swallow > 0 ? "swallow" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
+      element.dataset.action = perching ? "perch" : swallow > .8 ? "catch" : swallow > 0 ? "swallow" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
       element.dataset.direction = direction > 0 ? "right" : "left";
       element.dataset.journey = heading > 0 ? "down" : "up";
       element.dataset.goal = goal?.kind ?? "exit";
-      const hdPose = swallow > .92 && goal?.kind === "point" && goal.action === "breach" ? "breach" : swallow > .82 ? "trophy" : swallow > .58 ? "flip" : swallow > 0 ? "gulp"
+      const hdPose = perching ? "icon-perch" : swallow > .92 && goal?.kind === "point" && goal.action === "breach" ? "breach" : swallow > .82 ? "trophy" : swallow > .58 ? "flip" : swallow > 0 ? "gulp"
         : plunging ? "plunge"
         : goal?.kind === "point" && goal.action === "breach" ? "breach"
         : goal?.kind === "point" && goal.action === "recovery" ? "recovery"
@@ -332,7 +337,7 @@ export default function WebsiteGuide() {
         : spotting && hovering ? "hover-strike"
         : "original";
       element.dataset.hdPose = hdPose;
-      element.dataset.feet = hdPose === "recovery" ? "extended" : hdPose === "breach" ? "tucked-visible" : "tucked";
+      element.dataset.feet = perching ? "gripping" : hdPose === "recovery" ? "extended" : hdPose === "breach" ? "tucked-visible" : "tucked";
       element.dataset.sighting = spotting && hovering ? "head-down" : "none";
       if (caughtFish.current && swallow > 0) {
         const [billX, billY] = HD_BILL[hdPose] ?? [140, 58];
@@ -366,7 +371,7 @@ export default function WebsiteGuide() {
           } else if (poweredStrokes >= 5) glideReady = true;
         }
       }
-      element.dataset.wingMode = plunging ? "folded" : gliding ? "glide" : hovering ? "hover-beat" : climbing ? "climb-beat" : turning ? "turn-beat" : "cruise-beat";
+      element.dataset.wingMode = perching || plunging ? "folded" : gliding ? "glide" : hovering ? "hover-beat" : climbing ? "climb-beat" : turning ? "turn-beat" : "cruise-beat";
       element.dataset.wingRate = wingRate.toFixed(2);
       bank += ((turning ? Math.max(-12, Math.min(12, (wantX - v.x) * .035)) : 0) - bank) * Math.min(1, dt * 4);
       if (wings) {
