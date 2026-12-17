@@ -8,6 +8,29 @@ export const GUIDE_HOVER_MS = 2_000;
 export const GUIDE_FISH_MS = 1_000;
 const BIRD = 148;
 export const KINGFISHER_POSE_COUNT = 4;
+const HD_POSES: Record<string, string> = {
+  "breach": "/__l5e/assets-v1/1aa1fa94-31e4-4b58-9865-f4f40e6b8d71/hd-breach-final.webp",
+  "call": "/__l5e/assets-v1/35be4855-bb80-45ff-8147-0baddf982eaa/hd-call-final.webp",
+  "flip": "/__l5e/assets-v1/d3d88798-cd63-4d21-8bfe-2e9ae421b1e1/hd-flip-final.webp",
+  "gulp": "/__l5e/assets-v1/d7573ef1-c376-4010-8d9a-09b3adfea221/hd-gulp-final.webp",
+  "head-lock": "/__l5e/assets-v1/2e434434-23c6-48dc-8dad-a71513dd9a4d/hd-head-lock-final.webp",
+  "hover-strike": "/__l5e/assets-v1/41279160-fa5b-46b0-bc0d-77fa88e401d3/hd-hover-strike-final.webp",
+  "landing": "/__l5e/assets-v1/48727a1d-d418-47a9-b0cb-3c617726a0da/hd-landing-final.webp",
+  "launch": "/__l5e/assets-v1/b7a36212-4ca5-49b7-8d59-ec4c61c40303/hd-launch-final.webp",
+  "plunge": "/__l5e/assets-v1/29df38c5-d235-45ae-848a-b2c9f86da9d5/hd-plunge-final.webp",
+  "preen": "/__l5e/assets-v1/3cd19f45-6393-40e3-98c9-ac4ac764e008/hd-preen-final.webp",
+  "profile": "/__l5e/assets-v1/e6a1d6f2-d8a9-46f7-b3da-2e2bb27a66c2/hd-profile-final.webp",
+  "rear": "/__l5e/assets-v1/58dad0c3-43f1-4afb-9b73-5365bffc5307/hd-rear-final.webp",
+  "roost": "/__l5e/assets-v1/2045a557-7dc5-4975-9b78-89fb3c64ba2a/hd-roost-final.webp",
+  "scan": "/__l5e/assets-v1/442273ea-61cf-4d0a-8987-a4736b5682d9/hd-scan-final.webp",
+  "shake": "/__l5e/assets-v1/99cc2f50-6bfd-4d04-af09-6c6af9db5c26/hd-shake-final.webp",
+  "skim": "/__l5e/assets-v1/5be38acc-6245-4894-a1fb-ba2d0e7ae21b/hd-skim-final.webp",
+  "spread": "/__l5e/assets-v1/f4327ad6-186f-4b93-aaf0-2c53ed3dffa0/hd-spread-final.webp",
+  "trophy": "/__l5e/assets-v1/726a5e46-2567-4260-bec5-262ee51855f0/hd-trophy-final.webp",
+};
+export const KINGFISHER_HD_POSES = Object.keys(HD_POSES);
+const HD_BILL: Record<string, [number, number]> = {"trophy": [140.0, 27.1], "flip": [131.2, 11.8], "gulp": [126.9, 10.2], "plunge": [139.4, 118.4]};
+const PERCH_SEQUENCE = ["scan", "head-lock", "profile", "rear", "roost", "preen", "call"];
 const BEAK_Y = 58;
 /** Beak tip inside the sprite: 140px when facing right, 8px when facing left. */
 const beakX = (direction: number) => 74 + 66 * direction;
@@ -29,7 +52,7 @@ const stops = [
 /** Every goal is a place on the whole page (document coordinates), not only the visible window. */
 type Goal =
   | { kind: "icon"; element: HTMLElement; label: string; still: boolean }
-  | { kind: "point"; x: number; y: number; radius: number; pace?: number; gain?: number; agility?: number; face?: number; hold?: number; still?: boolean; plunge?: boolean; perch?: boolean; exit?: boolean; begin?: () => void; then?: () => void };
+  | { kind: "point"; x: number; y: number; radius: number; pace?: number; gain?: number; agility?: number; face?: number; hold?: number; still?: boolean; plunge?: boolean; perch?: boolean; action?: string; exit?: boolean; begin?: () => void; then?: () => void };
 
 const iconOf = (element: HTMLElement) => element.querySelector<HTMLElement | SVGElement>("svg, img") || element;
 function onScreen(element: Element) {
@@ -50,6 +73,7 @@ function shown(selector: string) {
 export default function WebsiteGuide() {
   const { pathname } = useLocation();
   const [active, setActive] = useState(false);
+  useEffect(() => { Object.values(HD_POSES).forEach(src => { const image = new Image(); image.src = src; }); }, []);
   const [label, setLabel] = useState<string | null>(null);
   const [fish, setFish] = useState(false);
   const [pool, setPool] = useState<"swim" | "splash" | null>(null);
@@ -116,8 +140,11 @@ export default function WebsiteGuide() {
     const spot = { x: 0, y: 0 };
     const visited = new Set<string>();
     const queue: Goal[] = [];
-    let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, bank = 0;
+    let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, bank = 0, launch = 0, wet = 0;
     let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), afterIcon = false, ending = false, settled = true, excursion = false;
+    // A quiet upper-edge perch before the single whole-page journey.
+    const header = document.querySelector("header")?.getBoundingClientRect();
+    queue.push({ kind: "point", x: Math.max(8, Math.min(innerWidth - BIRD - 8, innerWidth * .25)), y: start + Math.max(120, Math.min(innerHeight * .35, header?.bottom ?? 180)) - 113, radius: 5, pace: 300, gain: 4, agility: 5, face: 1, still: true, perch: true, hold: 5.6 });
     const first = route;
     const dives = limit() > innerHeight * 2.5 ? [random(.22, .36), random(.62, .78)] : [random(.3, .6)];
 
@@ -146,8 +173,10 @@ export default function WebsiteGuide() {
       const x = spot.x - beakX(face), y = spot.y - BEAK_Y;
       queue.push(
         { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 22, gain: 3, face, hold: 1.1, still: true, begin: () => setPool("swim") },
-        { kind: "point", x, y, radius: 18, pace: 1400, gain: 14, agility: 12, face, still: true, plunge: true, then: () => { setFish(true); swallow = GUIDE_FISH_MS / 1000; setPool("splash"); splash = .9; } },
-        { kind: "point", x: x + face * 80, y: y - Math.min(170, innerHeight * .35), radius: 60, pace: 520, agility: 5, face, still: true },
+        { kind: "point", x, y, radius: 18, pace: 1400, gain: 14, agility: 12, face, still: true, plunge: true, then: () => { setFish(true); swallow = GUIDE_FISH_MS / 1000; setPool("splash"); splash = .9; wet = 2.5; } },
+        { kind: "point", x: x + face * 80, y: y - Math.min(170, innerHeight * .35), radius: 60, pace: 520, agility: 5, face, still: true, action: "breach" },
+        { kind: "point", x: x + face * 80, y: y - Math.min(170, innerHeight * .35), radius: 15, gain: 4, agility: 5, face, still: true, hold: .7, action: "shake" },
+        { kind: "point", x: Math.max(8, Math.min(innerWidth - BIRD - 8, x + face * 180)), y: y - 50, radius: 35, pace: 580, agility: 4, face, still: true, action: "skim" },
       );
       if (!excursion && innerWidth > 360) {
         excursion = true;
@@ -189,6 +218,8 @@ export default function WebsiteGuide() {
       frame = requestAnimationFrame(tick);
       const dt = last ? Math.min(.032, (time - last) / 1000) : .016;
       last = time;
+      if (launch > 0) launch -= dt;
+      if (wet > 0) wet -= dt;
       if (swallow > 0 && (swallow -= dt) <= 0) setFish(false);
       if (splash > 0 && (splash -= dt) <= 0) setPool(null);
       const top = window.scrollY;
@@ -213,7 +244,7 @@ export default function WebsiteGuide() {
         if (goal.begin) { goal.begin(); goal.begin = undefined; }
         goalX = goal.x; goalY = goal.y;
         // A small sighting bob over the water, not a new position or artwork frame.
-        if (goal.hold && !goal.perch && hover > 0) {
+        if (goal.hold && !goal.perch && goal.action !== "shake" && hover > 0) {
           const sighting = goal.hold - hover;
           goalX += Math.sin(sighting * Math.PI * 4) * 2;
           goalY += Math.sin(sighting * Math.PI * 4) * 3;
@@ -246,7 +277,7 @@ export default function WebsiteGuide() {
       const screenY = p.y - view;
 
       flip += (direction - flip) * Math.min(1, dt * 7);
-      const spotting = goal?.kind === "point" && Boolean(goal.hold) && !goal.perch;
+      const spotting = goal?.kind === "point" && Boolean(goal.hold) && !goal.perch && goal.action !== "shake";
       const sighting = spotting && hovering ? (goal.hold! - hover) : 0;
       const targetTilt = spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
         : goal?.kind === "point" && goal.perch && hovering ? 0
@@ -260,8 +291,24 @@ export default function WebsiteGuide() {
       const gliding = cruising && !hovering && !plunging && !climbing && !turning && Math.sin(time / 1600) > .65;
       element.dataset.action = swallow > .8 ? "catch" : swallow > 0 ? "swallow" : perching ? "perch" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
       element.dataset.direction = direction > 0 ? "right" : "left";
+      const perchElapsed = perching && goal?.kind === "point" ? (goal.hold! - hover) : 0;
+      const hdPose = swallow > .92 && goal?.kind === "point" && goal.action === "breach" ? "breach" : swallow > .82 ? "trophy" : swallow > .58 ? "flip" : swallow > 0 ? "gulp"
+        : perching ? PERCH_SEQUENCE[Math.min(PERCH_SEQUENCE.length - 1, Math.floor(perchElapsed / (goal.hold! / PERCH_SEQUENCE.length)))]
+        : goal?.kind === "point" && goal.perch && distance < 120 ? "landing"
+        : plunging ? "plunge" : launch > 0 ? "launch"
+        : goal?.kind === "point" && goal.action === "breach" ? "breach"
+        : goal?.kind === "point" && goal.action === "skim" ? "skim"
+        : goal?.kind === "point" && goal.action === "shake" ? "shake"
+        : wet > 0 && swallow <= 0 ? "shake"
+        : spotting && hovering ? (Math.floor(sighting / .16) % 3 === 1 ? "hover-strike" : "head-lock")
+        : hovering && Math.sin(wingPhase * Math.PI * 2) > .35 ? "hover-strike"
+        : gliding ? "skim" : cruising && Math.sin(time / 1900) > .94 ? "spread" : "original";
+      element.dataset.hdPose = hdPose;
       element.dataset.sighting = spotting && hovering ? "head-down" : "none";
       if (caughtFish.current && swallow > 0) {
+        const [billX, billY] = HD_BILL[hdPose] ?? [140, 58];
+        caughtFish.current.style.left = `${billX - 12}px`;
+        caughtFish.current.style.top = `${billY - 3}px`;
         const elapsed = 1 - swallow / (GUIDE_FISH_MS / 1000);
         // The minnow artwork faces left: zero rotation points its head into the bill.
         // Reorient in the beak without throwing it away, then slide head-first inward.
@@ -280,9 +327,16 @@ export default function WebsiteGuide() {
         // Preserve the original artwork and continuous four-frame wing cycle.
         const pose = perching || plunging ? 2 : gliding ? 0 : Math.floor(wingPhase * KINGFISHER_POSE_COUNT) % KINGFISHER_POSE_COUNT;
         const framePosition = `${-pose * BIRD}px 0px`;
-        if (framePosition !== beat) { beat = framePosition; wings.style.backgroundPosition = framePosition; }
+        const hd = HD_POSES[hdPose];
+        const image = hd ? `url("${hd}")` : "";
+        if (wings.style.backgroundImage !== image) wings.style.backgroundImage = image;
+        wings.style.backgroundSize = hd ? "148px 148px" : "";
+        const position = hd ? "0px 0px" : framePosition;
+        if (position !== beat) { beat = position; wings.style.backgroundPosition = position; }
         element.dataset.pose = String(pose);
-        wings.style.transform = `skewY(${bank.toFixed(2)}deg) scaleY(${(plunging ? .84 : perching ? .92 : 1).toFixed(2)})`;
+        // Tiny breaths and feather-shakes; the document position never jumps between poses.
+        const shake = hdPose === "shake" ? Math.sin(time / 28) * 3 : hdPose === "plunge" ? -32 : hdPose === "head-lock" ? -tilt : 0;
+        wings.style.transform = `rotate(${shake.toFixed(2)}deg) skewY(${bank.toFixed(2)}deg) scaleY(${(plunging ? .84 : perching ? .98 + Math.sin(time / 380) * .008 : 1).toFixed(3)})`;
       }
       if (water.current) water.current.style.transform = `translate(${(spot.x - 60).toFixed(1)}px, ${(spot.y - view - 22).toFixed(1)}px)`;
       if (name.current) {
@@ -305,7 +359,7 @@ export default function WebsiteGuide() {
       } else if (goal.exit) {
         if (screenY < -BIRD && settled) return stop(false);
       } else if (hover > 0) {
-        if ((hover -= dt) <= 0) { hover = 0; queue.shift(); }
+        if ((hover -= dt) <= 0) { if (goal.perch) launch = .8; hover = 0; queue.shift(); }
       } else if (goal.plunge ? beakDepth() >= spot.y - 4 || distance < 6 : distance < goal.radius) {
         if (goal.hold) hover = goal.hold;
         else { goal.then?.(); queue.shift(); }

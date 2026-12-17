@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import WebsiteGuide, { GUIDE_FISH_MS, KINGFISHER_POSE_COUNT } from "@/components/common/WebsiteGuide";
+import WebsiteGuide, { GUIDE_FISH_MS, KINGFISHER_POSE_COUNT, KINGFISHER_HD_POSES } from "@/components/common/WebsiteGuide";
 let reduced = false;
 beforeEach(() => {
   vi.useFakeTimers(); reduced = false;
@@ -146,7 +146,8 @@ it("uses a settled dive pose rather than flapping through the water", () => {
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.action === "dive");
   expect(kingfisher()).toHaveAttribute("data-action", "dive");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundPosition).toBe("-296px 0px");
+  expect(kingfisher()).toHaveAttribute("data-hd-pose", "plunge");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("hd-plunge-final.webp");
 });
 
 it("looks down and makes small continuous sighting bobs before plunging", () => {
@@ -241,4 +242,24 @@ it("flies beyond the page edge and returns continuously before finishing", () =>
   }
   expect(kingfisher()).toBeInTheDocument();
   expect(position()[0]).toBeGreaterThan(-148); expect(position()[0]).toBeLessThan(window.innerWidth);
+});
+
+
+it("uses all seven quiet perch poses, then launches without changing the idle delay", () => {
+  open(); advance(15_000);
+  until(() => kingfisher()?.dataset.action === "perch");
+  const poses = new Set<string>();
+  for (let t = 0; t < 6000; t += 50) { advance(50); poses.add(kingfisher()!.dataset.hdPose!); }
+  for (const pose of ["scan", "head-lock", "profile", "rear", "roost", "preen", "call", "launch"]) expect(poses.has(pose), pose).toBe(true);
+});
+
+it("has 18 dedicated HD poses while preserving the original four-frame flight", () => {
+  expect(KINGFISHER_HD_POSES).toHaveLength(18);
+  expect(KINGFISHER_POSE_COUNT).toBe(4);
+  pageHeight(4000); open(); advance(15_000);
+  const poses = new Set<string>();
+  for (let t = 0; t < 180000 && kingfisher(); t += 16) {
+    advance(16); if (kingfisher()) poses.add(kingfisher()!.dataset.hdPose!);
+  }
+  for (const pose of ["original", "landing", "launch", "hover-strike", "plunge", "breach", "skim", "spread", "trophy", "flip", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
 });
