@@ -369,3 +369,8 @@
 - [x] Added 18 transparent double-resolution poses for hunting, landing, perching, flight and post-catch sequences; regular flight retains the original four-frame bird. All 27 focused tests pass.
 - [x] Reviewed the supplied Adobe Stock search references for perch, diving and splash-exit; no stock images copied.
 - [x] All 27 focused tests verify action selection, original flight and fish timing. Browser checks at 1280×1800, 874×585 and 393×760 confirm loaded 296px HD perch artwork and usable menus. Long full-journey browser recording did not finish reliably, so it is not claimed verified.
+
+# Focused realistic kingfisher hunt
+- [x] Remove distracting pose cycling and frozen-flight artwork; keep calm scan/head-lock and original flight.
+- [x] All 28 focused tests pass for retained hunting actions, rejected poses and one-second fish timing.
+- [ ] Finish PC/tablet/phone live checks; browser task is running.

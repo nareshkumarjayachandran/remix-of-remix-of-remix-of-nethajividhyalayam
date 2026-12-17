@@ -245,21 +245,33 @@ it("flies beyond the page edge and returns continuously before finishing", () =>
 });
 
 
-it("uses all seven quiet perch poses, then launches without changing the idle delay", () => {
+it("uses only calm scanning and head-lock perch poses, then launches without changing the idle delay", () => {
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.action === "perch");
   const poses = new Set<string>();
   for (let t = 0; t < 6000; t += 50) { advance(50); poses.add(kingfisher()!.dataset.hdPose!); }
-  for (const pose of ["scan", "head-lock", "profile", "rear", "roost", "preen", "call", "launch"]) expect(poses.has(pose), pose).toBe(true);
+  for (const pose of ["scan", "head-lock", "launch"]) expect(poses.has(pose), pose).toBe(true);
 });
 
-it("has 18 dedicated HD poses while preserving the original four-frame flight", () => {
-  expect(KINGFISHER_HD_POSES).toHaveLength(18);
+it("has 11 focused HD hunting poses while preserving the original four-frame flight", () => {
+  expect(KINGFISHER_HD_POSES).toHaveLength(11);
   expect(KINGFISHER_POSE_COUNT).toBe(4);
   pageHeight(4000); open(); advance(15_000);
   const poses = new Set<string>();
   for (let t = 0; t < 180000 && kingfisher(); t += 16) {
     advance(16); if (kingfisher()) poses.add(kingfisher()!.dataset.hdPose!);
   }
-  for (const pose of ["original", "landing", "launch", "hover-strike", "plunge", "breach", "skim", "spread", "trophy", "flip", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
+  for (const pose of ["original", "landing", "launch", "hover-strike", "plunge", "breach", "trophy", "flip", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
+});
+
+it("never selects the rejected fidgety or frozen-flight poses", () => {
+  const rejected = ["call", "preen", "roost", "rear", "profile", "spread", "skim"];
+  for (const pose of rejected) expect(KINGFISHER_HD_POSES).not.toContain(pose);
+  pageHeight(4000); open(); advance(15_000);
+  const observed = new Set<string>();
+  for (let t = 0; t < 180000 && kingfisher(); t += 50) {
+    advance(50); if (kingfisher()) observed.add(kingfisher()!.dataset.hdPose!);
+  }
+  expect(observed.has("original")).toBe(true);
+  for (const pose of rejected) expect(observed.has(pose), pose).toBe(false);
 });

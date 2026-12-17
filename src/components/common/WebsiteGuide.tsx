@@ -10,7 +10,6 @@ const BIRD = 148;
 export const KINGFISHER_POSE_COUNT = 4;
 const HD_POSES: Record<string, string> = {
   "breach": "/__l5e/assets-v1/1aa1fa94-31e4-4b58-9865-f4f40e6b8d71/hd-breach-final.webp",
-  "call": "/__l5e/assets-v1/35be4855-bb80-45ff-8147-0baddf982eaa/hd-call-final.webp",
   "flip": "/__l5e/assets-v1/d3d88798-cd63-4d21-8bfe-2e9ae421b1e1/hd-flip-final.webp",
   "gulp": "/__l5e/assets-v1/d7573ef1-c376-4010-8d9a-09b3adfea221/hd-gulp-final.webp",
   "head-lock": "/__l5e/assets-v1/2e434434-23c6-48dc-8dad-a71513dd9a4d/hd-head-lock-final.webp",
@@ -18,19 +17,13 @@ const HD_POSES: Record<string, string> = {
   "landing": "/__l5e/assets-v1/48727a1d-d418-47a9-b0cb-3c617726a0da/hd-landing-final.webp",
   "launch": "/__l5e/assets-v1/b7a36212-4ca5-49b7-8d59-ec4c61c40303/hd-launch-final.webp",
   "plunge": "/__l5e/assets-v1/29df38c5-d235-45ae-848a-b2c9f86da9d5/hd-plunge-final.webp",
-  "preen": "/__l5e/assets-v1/3cd19f45-6393-40e3-98c9-ac4ac764e008/hd-preen-final.webp",
-  "profile": "/__l5e/assets-v1/e6a1d6f2-d8a9-46f7-b3da-2e2bb27a66c2/hd-profile-final.webp",
-  "rear": "/__l5e/assets-v1/58dad0c3-43f1-4afb-9b73-5365bffc5307/hd-rear-final.webp",
-  "roost": "/__l5e/assets-v1/2045a557-7dc5-4975-9b78-89fb3c64ba2a/hd-roost-final.webp",
   "scan": "/__l5e/assets-v1/442273ea-61cf-4d0a-8987-a4736b5682d9/hd-scan-final.webp",
   "shake": "/__l5e/assets-v1/99cc2f50-6bfd-4d04-af09-6c6af9db5c26/hd-shake-final.webp",
-  "skim": "/__l5e/assets-v1/5be38acc-6245-4894-a1fb-ba2d0e7ae21b/hd-skim-final.webp",
-  "spread": "/__l5e/assets-v1/f4327ad6-186f-4b93-aaf0-2c53ed3dffa0/hd-spread-final.webp",
   "trophy": "/__l5e/assets-v1/726a5e46-2567-4260-bec5-262ee51855f0/hd-trophy-final.webp",
 };
 export const KINGFISHER_HD_POSES = Object.keys(HD_POSES);
 const HD_BILL: Record<string, [number, number]> = {"trophy": [140.0, 27.1], "flip": [131.2, 11.8], "gulp": [126.9, 10.2], "plunge": [139.4, 118.4]};
-const PERCH_SEQUENCE = ["scan", "head-lock", "profile", "rear", "roost", "preen", "call"];
+const PERCH_SEQUENCE = ["scan", "head-lock"];
 const BEAK_Y = 58;
 /** Beak tip inside the sprite: 140px when facing right, 8px when facing left. */
 const beakX = (direction: number) => 74 + 66 * direction;
@@ -176,7 +169,7 @@ export default function WebsiteGuide() {
         { kind: "point", x, y, radius: 18, pace: 1400, gain: 14, agility: 12, face, still: true, plunge: true, then: () => { setFish(true); swallow = GUIDE_FISH_MS / 1000; setPool("splash"); splash = .9; wet = 2.5; } },
         { kind: "point", x: x + face * 80, y: y - Math.min(170, innerHeight * .35), radius: 60, pace: 520, agility: 5, face, still: true, action: "breach" },
         { kind: "point", x: x + face * 80, y: y - Math.min(170, innerHeight * .35), radius: 15, gain: 4, agility: 5, face, still: true, hold: .7, action: "shake" },
-        { kind: "point", x: Math.max(8, Math.min(innerWidth - BIRD - 8, x + face * 180)), y: y - 50, radius: 35, pace: 580, agility: 4, face, still: true, action: "skim" },
+        { kind: "point", x: Math.max(8, Math.min(innerWidth - BIRD - 8, x + face * 180)), y: y - 50, radius: 35, pace: 580, agility: 4, face, still: true },
       );
       if (!excursion && innerWidth > 360) {
         excursion = true;
@@ -297,12 +290,11 @@ export default function WebsiteGuide() {
         : goal?.kind === "point" && goal.perch && distance < 120 ? "landing"
         : plunging ? "plunge" : launch > 0 ? "launch"
         : goal?.kind === "point" && goal.action === "breach" ? "breach"
-        : goal?.kind === "point" && goal.action === "skim" ? "skim"
         : goal?.kind === "point" && goal.action === "shake" ? "shake"
         : wet > 0 && swallow <= 0 ? "shake"
-        : spotting && hovering ? (Math.floor(sighting / .16) % 3 === 1 ? "hover-strike" : "head-lock")
+        : spotting && hovering ? (sighting < .55 ? "head-lock" : "hover-strike")
         : hovering && Math.sin(wingPhase * Math.PI * 2) > .35 ? "hover-strike"
-        : gliding ? "skim" : cruising && Math.sin(time / 1900) > .94 ? "spread" : "original";
+        : "original";
       element.dataset.hdPose = hdPose;
       element.dataset.sighting = spotting && hovering ? "head-down" : "none";
       if (caughtFish.current && swallow > 0) {
