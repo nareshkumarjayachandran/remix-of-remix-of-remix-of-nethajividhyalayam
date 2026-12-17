@@ -327,3 +327,6 @@
 
 # Translator straight alignment
 - [x] Align language controls with the transcript edges; six screen-size checks passed for edge alignment, swapping and no overflow.
+
+# Flying bird idle screensaver
+- [x] Add one-minute kingfisher and peacock flight without changing website controls; 15 tests and real one-minute desktop/tablet browser checks pass, including dismissal and menu access. Touch and reduced-motion protections verified.

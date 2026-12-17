@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { HelmetProvider } from "react-helmet-async";
 import ActionGuidance from "./components/common/ActionGuidance";
+import IdleBirdScreensaver from "./components/common/IdleBirdScreensaver";
 import PageSeo from "./components/common/PageSeo";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -59,6 +60,7 @@ const App = () => {
       <BrowserRouter>
         <PageSeo />
         <ActionGuidance />
+        <IdleBirdScreensaver />
         <Layout>
           <Suspense fallback={<PageLoader />}>
             <Routes>
