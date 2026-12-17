@@ -115,7 +115,7 @@ export default function WebsiteGuide() {
     const visited = new Set<string>();
     const queue: Goal[] = [];
     let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "";
-    let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), afterIcon = false, ending = false;
+    let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), afterIcon = false, ending = false, settled = true;
     const first = route;
     const dives = limit() > innerHeight * 2.5 ? [random(.22, .36), random(.62, .78)] : [random(.3, .6)];
 
@@ -221,7 +221,8 @@ export default function WebsiteGuide() {
         // On the last stretch the page settles fully at its end.
         const wish = ending ? (heading > 0 ? most : 0) : Math.max(0, Math.min(most, p.y + BIRD / 2 - innerHeight * (heading > 0 ? .45 : .55)));
         const target = heading > 0 ? Math.max(camera, wish) : Math.min(camera, wish);
-        camera += (target - camera) * Math.min(1, dt * 2.4);
+        camera += (target - camera) * Math.min(1, dt * (ending ? 5 : 2.4));
+        settled = !ending || Math.abs(target - camera) < 1;
         if (Math.abs(camera - top) > .5) window.scrollTo({ top: camera, behavior: "instant" });
       }
       const view = window.scrollY;
@@ -246,7 +247,7 @@ export default function WebsiteGuide() {
         if (hover === 0 && distance < 26) { hover = GUIDE_HOVER_MS / 1000; setLabel(goal.label); }
         else if (hover > 0 && (hover -= dt) <= 0) { queue.shift(); hover = 0; setLabel(null); }
       } else if (goal.exit) {
-        if (screenY < -BIRD) return stop(false);
+        if (screenY < -BIRD && settled) return stop(false);
       } else if (hover > 0) {
         if ((hover -= dt) <= 0) { hover = 0; queue.shift(); }
       } else if (goal.plunge ? beakDepth() >= spot.y - 4 || distance < 6 : distance < goal.radius) {
