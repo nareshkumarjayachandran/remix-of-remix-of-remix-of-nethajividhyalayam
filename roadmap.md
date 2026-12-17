@@ -388,3 +388,7 @@
 # Additional kingfisher dive references
 - [x] Create original vertical plunge and spread-wing angled strike artwork inspired by the owner's two new references; stock photographs are not copied into the app.
 - [x] Connect only the hunting poses, preserving regular flight and controls; 29 tests pass, both 296px images decode and appear during a controlled-clock desktop hunt, and the menu remains usable. Phone/tablet appearance was not newly checked.
+
+# Reject numbered kingfisher Poses 1–7
+- [x] Remove the seven unused pose asset references and save the owner's rejection, superseding the perching approval; regular flight and hunting remain unchanged.
+- [x] All 29 focused bird tests pass, including the full-journey exclusion check; build check passes. No new artwork or animation changes.

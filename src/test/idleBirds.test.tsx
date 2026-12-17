@@ -282,7 +282,9 @@ it("has seven focused HD hunting poses while preserving the original four-frame 
   for (const pose of ["original", "hover-strike", "plunge", "breach", "trophy", "flip", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
 });
 
-it("never selects the rejected fidgety or frozen-flight poses", () => {
+it("never uses numbered Poses 1–7 or the other rejected sitting and frozen-flight poses", () => {
+  // Numbered review sheet: 1 scan, 2 head-lock, 3 profile, 4 rear,
+  // 5 roost, 6 preen, 7 call. Feet-bearing revisions are rejected too.
   const rejected = ["call", "preen", "roost", "rear", "profile", "spread", "skim", "scan", "head-lock", "landing", "launch"];
   for (const pose of rejected) expect(KINGFISHER_HD_POSES).not.toContain(pose);
   pageHeight(4000); open(); advance(15_000);
