@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
+import twoWingFlight from "../../assets/kingfisher/kingfisher-two-wing-flight.webp.asset.json";
 
 export const GUIDE_IDLE_MS = 15_000;
 /** How long the kingfisher keeps its beak on one icon. */
@@ -61,7 +62,7 @@ function shown(selector: string) {
 export default function WebsiteGuide() {
   const { pathname } = useLocation();
   const [active, setActive] = useState(false);
-  useEffect(() => { Object.values(HD_POSES).forEach(src => { const image = new Image(); image.src = src; }); }, []);
+  useEffect(() => { [twoWingFlight.url, ...Object.values(HD_POSES)].forEach(src => { const image = new Image(); image.src = src; }); }, []);
   const [label, setLabel] = useState<string | null>(null);
   const [fish, setFish] = useState(false);
   const [pool, setPool] = useState<"swim" | "splash" | null>(null);
@@ -310,13 +311,13 @@ export default function WebsiteGuide() {
       wingPhase += dt / (hovering ? .32 : climbing ? .38 : .52);
       bank += ((turning ? Math.max(-12, Math.min(12, (wantX - v.x) * .035)) : 0) - bank) * Math.min(1, dt * 4);
       if (wings) {
-        // Preserve the original artwork and continuous four-frame wing cycle.
+        // Both near and far wings share one clock in the aligned HD flight sheet.
         const pose = plunging ? 2 : gliding ? 0 : Math.floor(wingPhase * KINGFISHER_POSE_COUNT) % KINGFISHER_POSE_COUNT;
         const framePosition = `${-pose * BIRD}px 0px`;
         const hd = HD_POSES[hdPose];
-        const image = hd ? `url("${hd}")` : "";
+        const image = `url("${hd ?? twoWingFlight.url}")`;
         if (wings.style.backgroundImage !== image) wings.style.backgroundImage = image;
-        wings.style.backgroundSize = hd ? "148px 148px" : "";
+        wings.style.backgroundSize = hd ? "148px 148px" : "592px 148px";
         const position = hd ? "0px 0px" : framePosition;
         if (position !== beat) { beat = position; wings.style.backgroundPosition = position; }
         element.dataset.pose = String(pose);

@@ -379,3 +379,8 @@
 - [x] Removed sitting poses; icons use a steady original wingbeat, and fish-flip artwork is restricted to catches. All 29 tests pass, including the down-and-up journey and animated-icon facing lock.
 - [x] PC/tablet/phone checks pass for stable icon flight, no sitting poses, fish-only flip and menus; scrollable About pages return to the top.
 - [x] Homepage check at 874×585 passes: reaches the bottom (scroll 6998), returns to scroll 0, keeps original flight at icons, fishing-only flip and usable menu. Background video was paused for controlled-clock verification.
+
+# Realistic two-wing kingfisher revision
+- [x] Replace regular flight with four aligned HD near/far-wing frames; retain idle timing, fishing and round trip.
+- [x] Create and inspect revised numbered Poses 1–7 with short red branch-gripping feet; deliver for owner review, keep sitting artwork out of the live journey.
+- [x] All 29 focused tests pass; live two-wing artwork loads and menus work at 1280×1800, 874×585 and 393×760. Full round-trip browser recording cancelled; round trip and fishing remain unit-tested, not newly browser-verified.
