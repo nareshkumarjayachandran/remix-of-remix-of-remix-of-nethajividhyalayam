@@ -363,4 +363,4 @@
 
 # Kingfisher sighting and head-first fish turn
 - [x] Add downward sighting bobs and a beak-held head-first fish turn before the one-second swallow; retain original artwork. All 25 focused tests pass.
-- [ ] Verify timing, continuous motion and desktop/tablet/phone appearance.
+- [x] Verify timing, continuous motion and desktop/tablet/phone appearance; real-time 393×760 and 874×585 checks pass, plus controlled-clock 1280×1800 journey. All three confirm spotting, dive, turn/head-first/swallow, continued original flight and usable menu.
