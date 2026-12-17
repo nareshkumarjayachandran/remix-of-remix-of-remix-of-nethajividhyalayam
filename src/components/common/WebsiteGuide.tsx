@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
-export const GUIDE_IDLE_MS = 30_000;
+export const GUIDE_IDLE_MS = 15_000;
 /** How long the kingfisher keeps its beak on one icon. */
 export const GUIDE_HOVER_MS = 2_000;
 /** How long a caught fish stays in the beak before it is swallowed. */
@@ -28,7 +28,7 @@ const stops = [
 /** Every goal is a place on the whole page (document coordinates), not only the visible window. */
 type Goal =
   | { kind: "icon"; element: HTMLElement; label: string; still: boolean }
-  | { kind: "point"; x: number; y: number; radius: number; pace?: number; gain?: number; agility?: number; face?: number; hold?: number; still?: boolean; plunge?: boolean; exit?: boolean; begin?: () => void; then?: () => void };
+  | { kind: "point"; x: number; y: number; radius: number; pace?: number; gain?: number; agility?: number; face?: number; hold?: number; still?: boolean; plunge?: boolean; perch?: boolean; exit?: boolean; begin?: () => void; then?: () => void };
 
 const iconOf = (element: HTMLElement) => element.querySelector<HTMLElement | SVGElement>("svg, img") || element;
 function onScreen(element: Element) {
@@ -115,7 +115,7 @@ export default function WebsiteGuide() {
     const visited = new Set<string>();
     const queue: Goal[] = [];
     let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "";
-    let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), afterIcon = false, ending = false, settled = true;
+    let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), afterIcon = false, ending = false, settled = true, excursion = false;
     const first = route;
     const dives = limit() > innerHeight * 2.5 ? [random(.22, .36), random(.62, .78)] : [random(.3, .6)];
 
@@ -147,6 +147,15 @@ export default function WebsiteGuide() {
         { kind: "point", x, y, radius: 18, pace: 1150, gain: 9, agility: 9, face, still: true, plunge: true, then: () => { setFish(true); swallow = GUIDE_FISH_MS / 1000; setPool("splash"); splash = .9; } },
         { kind: "point", x: x + face * 80, y: y - Math.min(170, innerHeight * .35), radius: 60, pace: 520, agility: 5, face, still: true },
       );
+      if (!excursion && innerWidth > 360) {
+        excursion = true;
+        // An uninterrupted curved excursion beyond the edge and back, not a new sprite or restart.
+        const edge = face > 0 ? innerWidth + 30 : -BIRD - 30;
+        queue.push(
+          { kind: "point", x: edge, y: y - 100, radius: 36, pace: 380, agility: 2, face, still: true },
+          { kind: "point", x: Math.max(12, Math.min(innerWidth - BIRD - 12, x)), y: y - 220, radius: 65, pace: 380, agility: 2, face: -face, still: true },
+        );
+      }
     };
     const decide = () => {
       const end = heading > 0 ? limit() + innerHeight * .6 : innerHeight * .25;
@@ -229,9 +238,12 @@ export default function WebsiteGuide() {
       const screenY = p.y - view;
 
       flip += (direction - flip) * Math.min(1, dt * 7);
-      tilt += (Math.max(-18, Math.min(plunging ? 50 : 22, v.y * .045)) - tilt) * Math.min(1, dt * 6);
+      tilt += ((goal?.kind === "point" && goal.perch && hovering ? 0 : Math.max(-18, Math.min(plunging ? 78 : 22, v.y * (plunging ? .11 : .045)))) - tilt) * Math.min(1, dt * 6);
       element.style.transform = `translate(${p.x.toFixed(1)}px, ${screenY.toFixed(1)}px)`;
       body.style.transform = `scaleX(${flip.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
+      const perching = goal?.kind === "point" && Boolean(goal.perch) && hovering;
+      const gliding = !hovering && !plunging && Math.sin(time / 1600) > .65;
+      element.dataset.action = perching ? "perch" : plunging ? "dive" : gliding ? "glide" : "fly";
       const rhythm = hovering ? ".4s" : ".56s";
       if (wings && rhythm !== beat) { beat = rhythm; wings.style.animationDuration = rhythm; }
       if (water.current) water.current.style.transform = `translate(${(spot.x - 60).toFixed(1)}px, ${(spot.y - view - 22).toFixed(1)}px)`;
@@ -245,7 +257,13 @@ export default function WebsiteGuide() {
 
       if (goal.kind === "icon") {
         if (hover === 0 && distance < 26) { hover = GUIDE_HOVER_MS / 1000; setLabel(goal.label); }
-        else if (hover > 0 && (hover -= dt) <= 0) { queue.shift(); hover = 0; setLabel(null); }
+        else if (hover > 0 && (hover -= dt) <= 0) {
+          queue.shift(); hover = 0; setLabel(null);
+          // Alight briefly on the upper edge after introducing the icon; feet touch, never click.
+          const r = iconOf(goal.element).getBoundingClientRect();
+          const tipX = r.left + r.width / 2;
+          if (!goal.still && r.top > 130) queue.unshift({ kind: "point", x: Math.max(8, Math.min(innerWidth - BIRD - 8, tipX - 74)), y: r.top + top - 113, radius: 5, pace: 260, gain: 4, agility: 5, face: direction, still: true, perch: true, hold: 1.4 });
+        }
       } else if (goal.exit) {
         if (screenY < -BIRD && settled) return stop(false);
       } else if (hover > 0) {
@@ -264,6 +282,7 @@ export default function WebsiteGuide() {
     <div ref={bird} className="kingfisher-flight" data-testid="flying-kingfisher" aria-hidden="true">
       <div className="kingfisher-body">
         <div className="kingfisher-wingbeat" />
+        <div className="kingfisher-feet" aria-hidden="true"><i /><i /></div>
         {fish && <img src="/website-guide/minnow.webp" alt="" className="kingfisher-fish kingfisher-caught-fish" data-testid="kingfisher-caught-fish" />}
       </div>
     </div>

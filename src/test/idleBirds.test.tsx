@@ -18,8 +18,8 @@ const kingfisher = () => screen.queryByTestId("flying-kingfisher");
 const position = () => (kingfisher()!.style.transform.match(/-?[\d.]+/g) || []).map(Number);
 const until = (found: () => unknown, limit = 20_000) => { for (let t = 0; t < limit && !found(); t += 50) advance(50); };
 
-it("starts after exactly thirty idle seconds with one kingfisher and nothing else", () => {
-  open(); advance(29_999); expect(kingfisher()).toBeNull();
+it("starts after exactly fifteen idle seconds with one kingfisher and nothing else", () => {
+  open(); advance(14_999); expect(kingfisher()).toBeNull();
   advance(1); expect(screen.getAllByTestId("flying-kingfisher")).toHaveLength(1);
   expect(document.querySelector('img[src*="peacock"]')).toBeNull();
 });
@@ -30,12 +30,12 @@ it("shows no guide box, highlighter, close button or other controls", () => {
   expect(screen.queryAllByRole("button")).toHaveLength(0);
   expect(screen.queryByText(/website guide/i)).toBeNull();
 });
-it("restarts the thirty seconds on activity before the flight", () => {
-  open(); advance(20_000); fireEvent.pointerMove(window); advance(29_999);
+it("restarts the fifteen seconds on activity before the flight", () => {
+  open(); advance(10_000); fireEvent.pointerMove(window); advance(14_999);
   expect(kingfisher()).toBeNull(); advance(1); expect(kingfisher()).toBeInTheDocument();
 });
 it("flies continuously across the page from left to right without skipping", () => {
-  pageHeight(4000); open(); advance(30_000); advance(100);
+  pageHeight(4000); open(); advance(15_000); advance(100);
   let previous = position(); const across = [previous[0]];
   for (let t = 0; t < 12_000; t += 100) {
     advance(100);
@@ -46,24 +46,24 @@ it("flies continuously across the page from left to right without skipping", () 
   expect(Math.max(...across) - Math.min(...across)).toBeGreaterThan(400);
 });
 it("scrolls the page with the bird from top to bottom, then leaves without repeating", () => {
-  pageHeight(4000); open(); advance(30_000); advance(3_000);
+  pageHeight(4000); open(); advance(15_000); advance(3_000);
   expect(window.scrollY).toBeGreaterThanOrEqual(0);
   until(() => !kingfisher(), 240_000);
   expect(kingfisher()).toBeNull();
   expect(window.scrollY).toBeGreaterThan(4000 - window.innerHeight - 5);
   advance(90_000); expect(kingfisher()).toBeNull();
-  fireEvent.pointerMove(window); advance(30_000); expect(kingfisher()).toBeInTheDocument();
+  fireEvent.pointerMove(window); advance(15_000); expect(kingfisher()).toBeInTheDocument();
 });
 it("flies back up the page when the visitor is already at the bottom", () => {
   pageHeight(4000); (window as unknown as { scrollY: number }).scrollY = 4000 - window.innerHeight;
-  open(); advance(30_000); until(() => !kingfisher(), 240_000);
+  open(); advance(15_000); until(() => !kingfisher(), 240_000);
   expect(window.scrollY).toBeLessThan(5);
 });
 it("its own scrolling does not send the kingfisher away", () => {
-  pageHeight(4000); open(); advance(30_000); advance(1_000); fireEvent.scroll(window); advance(3_000); expect(kingfisher()).toBeInTheDocument();
+  pageHeight(4000); open(); advance(15_000); advance(1_000); fireEvent.scroll(window); advance(3_000); expect(kingfisher()).toBeInTheDocument();
 });
 it("hovers over a swimming fish, dives to catch it, and the fish is gone within a second while still flying", () => {
-  open(); advance(30_000); advance(100);
+  open(); advance(15_000); advance(100);
   expect(screen.queryByTestId("kingfisher-caught-fish")).toBeNull();
   until(() => screen.queryByTestId("kingfisher-water"));
   expect(screen.getByTestId("kingfisher-water")).toHaveAttribute("data-state", "swim");
@@ -87,7 +87,7 @@ it("touches a real visible icon with its beak and names it without clicking it",
   const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 700, right: 740, top: 200, bottom: 240, width: 40, height: 40, x: 700, y: 200, toJSON: () => ({}) });
   const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
   render(<MemoryRouter><WebsiteGuide /><button aria-label="Open chat" onClick={clicked}><svg /></button></MemoryRouter>);
-  advance(30_000);
+  advance(15_000);
   expect(screen.getByTestId("kingfisher-label")).toBeEmptyDOMElement();
   until(() => screen.getByTestId("kingfisher-label").textContent);
   expect(screen.getByTestId("kingfisher-label")).toHaveTextContent("Nethaji AI Assistant");
@@ -95,31 +95,34 @@ it("touches a real visible icon with its beak and names it without clicking it",
   const [x, y] = position();
   expect(Math.abs(x - 580)).toBeLessThan(4); expect(Math.abs(y - 162)).toBeLessThan(4);
   advance(1_000); expect(screen.getByTestId("kingfisher-label")).toBeEmptyDOMElement();
+  until(() => kingfisher()?.dataset.action === "perch");
+  expect(kingfisher()).toHaveAttribute("data-action", "perch");
+  advance(2_000); expect(kingfisher()).not.toHaveAttribute("data-action", "perch");
   expect(clicked).not.toHaveBeenCalled();
   bounds.mockRestore(); rects.mockRestore();
 });
 it("mouse movement does not send the kingfisher away", () => {
-  open(); advance(30_000); advance(1_000); fireEvent.pointerMove(window); advance(3_000); expect(kingfisher()).toBeInTheDocument();
+  open(); advance(15_000); advance(1_000); fireEvent.pointerMove(window); advance(3_000); expect(kingfisher()).toBeInTheDocument();
 });
 it("clicking the website sends the bird away without swallowing the action", () => {
   const action = vi.fn(); render(<MemoryRouter><WebsiteGuide /><button onClick={action}>Continue</button></MemoryRouter>);
-  advance(30_000); advance(2_000); const button = screen.getByRole("button", { name: "Continue" }); fireEvent.pointerDown(button); fireEvent.click(button);
+  advance(15_000); advance(2_000); const button = screen.getByRole("button", { name: "Continue" }); fireEvent.pointerDown(button); fireEvent.click(button);
   expect(action).toHaveBeenCalledOnce(); advance(4_000); expect(kingfisher()).toBeNull();
 });
 it("flies away smoothly instead of vanishing when the visitor returns", () => {
-  open(); advance(30_000); advance(2_000); const before = position(); fireEvent.keyDown(window, { key: "ArrowDown" });
+  open(); advance(15_000); advance(2_000); const before = position(); fireEvent.keyDown(window, { key: "ArrowDown" });
   advance(100); expect(kingfisher()).toBeInTheDocument();
   const after = position(); expect(Math.hypot(after[0] - before[0], after[1] - before[1])).toBeLessThan(150);
   advance(4_000); expect(kingfisher()).toBeNull();
 });
-it("comes back after another thirty idle seconds", () => {
-  open(); advance(30_000); advance(2_000); fireEvent.keyDown(window, { key: "Escape" }); advance(4_000); expect(kingfisher()).toBeNull();
-  advance(30_000); expect(kingfisher()).toBeInTheDocument();
+it("comes back after another fifteen idle seconds", () => {
+  open(); advance(15_000); advance(2_000); fireEvent.keyDown(window, { key: "Escape" }); advance(4_000); expect(kingfisher()).toBeNull();
+  advance(15_000); expect(kingfisher()).toBeInTheDocument();
 });
 it("does not interrupt playing media", () => {
   const audio = document.createElement("audio"); Object.defineProperty(audio, "paused", { value: false, configurable: true }); document.body.append(audio);
   open(); advance(60_000); expect(kingfisher()).toBeNull();
-  Object.defineProperty(audio, "paused", { value: true }); advance(30_000); expect(kingfisher()).toBeInTheDocument(); audio.remove();
+  Object.defineProperty(audio, "paused", { value: true }); advance(15_000); expect(kingfisher()).toBeInTheDocument(); audio.remove();
 });
 it("does not interrupt an active form", () => {
   render(<MemoryRouter><WebsiteGuide /><input aria-label="Your name" /></MemoryRouter>);
@@ -128,13 +131,29 @@ it("does not interrupt an active form", () => {
 it("respects reduced motion", () => { reduced = true; open(); advance(60_000); expect(kingfisher()).toBeNull(); });
 it("cleans up timers and animation frames", () => {
   const idle = open(); idle.unmount(); expect(vi.getTimerCount()).toBe(0);
-  const flying = open(); advance(30_000); advance(5_000); flying.unmount(); expect(vi.getTimerCount()).toBe(0);
+  const flying = open(); advance(15_000); advance(5_000); flying.unmount(); expect(vi.getTimerCount()).toBe(0);
 });
-it("hides in a background tab and waits thirty seconds on return", () => {
-  open(); advance(30_000);
+it("hides in a background tab and waits fifteen seconds on return", () => {
+  open(); advance(15_000);
   Object.defineProperty(document, "hidden", { configurable: true, value: true });
   fireEvent(document, new Event("visibilitychange")); advance(60_000); expect(kingfisher()).toBeNull();
   Object.defineProperty(document, "hidden", { configurable: true, value: false });
-  fireEvent(document, new Event("visibilitychange")); advance(29_999); expect(kingfisher()).toBeNull();
+  fireEvent(document, new Event("visibilitychange")); advance(14_999); expect(kingfisher()).toBeNull();
   advance(1); expect(kingfisher()).toBeInTheDocument();
+});
+
+it("keeps visible feet in the bird artwork for perching actions", () => { open(); advance(15_000); expect(kingfisher()!.querySelectorAll(".kingfisher-feet i")).toHaveLength(2); });
+
+it("flies beyond the page edge and returns continuously before finishing", () => {
+  pageHeight(4000); open(); advance(15_000);
+  until(() => Boolean(kingfisher() && (position()[0] > window.innerWidth || position()[0] < -148)), 120_000);
+  expect(kingfisher()).toBeInTheDocument();
+  expect(position()[0] > window.innerWidth || position()[0] < -148).toBe(true);
+  let prior = position();
+  for (let t = 0; t < 6000 && kingfisher(); t += 100) {
+    advance(100); if (!kingfisher()) break;
+    const now = position(); expect(Math.hypot(now[0] - prior[0], now[1] - prior[1])).toBeLessThan(150); prior = now;
+  }
+  expect(kingfisher()).toBeInTheDocument();
+  expect(position()[0]).toBeGreaterThan(-148); expect(position()[0]).toBeLessThan(window.innerWidth);
 });

@@ -344,3 +344,7 @@
 
 # Kingfisher whole-page flight
 - [x] Roam the entire page top to bottom and left to right with automatic scrolling, a hover-and-dive fish catch, and one journey without repeats; 18 tests and full real-time flights at 1280, 769 and 393px passed.
+
+# Kingfisher varied actions
+- [x] Shorten idle to 15 seconds, reduce fish size, add visible feet and perching, varied glides and a continuous edge excursion.
+- [x] Check idle, swallow, continuous flight, whole-page scrolling and website controls; 20 tests pass, real 15-second start verified, and History-page action checks pass on tablet and phone.

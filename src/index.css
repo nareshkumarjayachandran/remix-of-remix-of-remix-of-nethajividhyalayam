@@ -978,12 +978,18 @@
   .kingfisher-flight { position: fixed; top: 0; left: 0; width: 148px; height: 148px; z-index: 89; pointer-events: none; will-change: transform; transform: translate(-200px, -200px); filter: drop-shadow(0 5px 4px hsl(var(--foreground) / .2)); }
   .kingfisher-body { position: relative; width: 148px; height: 148px; }
   .kingfisher-wingbeat { width: 148px; height: 148px; background-image: url('/website-guide/kingfisher-wingbeat.webp'); background-size: 592px 148px; animation: kingfisher-wingbeat .56s steps(4) infinite; }
-  .kingfisher-fish { width: 34px; height: 18px; object-fit: contain; pointer-events: none; filter: sepia(1) saturate(7) hue-rotate(-18deg) brightness(1.08) drop-shadow(0 1px 1px hsl(var(--foreground) / .3)); }
-  .kingfisher-caught-fish { position: absolute; left: 124px; top: 56px; transform: rotate(72deg); }
+  .kingfisher-feet { position: absolute; left: 69px; top: 98px; display: flex; gap: 8px; opacity: .65; transform: scaleY(.45); transform-origin: top; transition: transform .35s, opacity .35s; }
+  .kingfisher-feet i { display: block; width: 3px; height: 13px; background: #be6545; border-radius: 2px; transform: rotate(12deg); }
+  .kingfisher-feet i::after { content: ""; display: block; position: relative; top: 10px; left: -4px; width: 11px; height: 3px; border-radius: 50%; background: #a85036; transform: rotate(-12deg); }
+  .kingfisher-flight[data-action="perch"] .kingfisher-feet { opacity: 1; transform: scaleY(1); }
+  .kingfisher-flight[data-action="perch"] .kingfisher-wingbeat, .kingfisher-flight[data-action="glide"] .kingfisher-wingbeat { animation-play-state: paused; }
+  @keyframes kingfisher-swallow { 0%, 55% { opacity: 1; transform: rotate(72deg) scale(1); } 100% { opacity: 0; transform: translate(-10px, 1px) rotate(15deg) scale(.15); } }
+  .kingfisher-fish { width: 19px; height: 10px; object-fit: contain; pointer-events: none; filter: saturate(1.3) brightness(1.08) drop-shadow(0 1px 1px hsl(var(--foreground) / .3)); }
+  .kingfisher-caught-fish { position: absolute; left: 128px; top: 55px; transform: rotate(72deg); animation: kingfisher-swallow 1s ease-in forwards; }
   .kingfisher-water { --water: 200 90% 58%; position: fixed; top: 0; left: 0; z-index: 88; width: 120px; height: 44px; pointer-events: none; border-radius: 50%; background: radial-gradient(ellipse at center, hsl(var(--water) / .5), hsl(var(--water) / .2) 55%, transparent 72%); transform: translate(-300px, -300px); animation: kingfisher-water-in .6s ease-out both; }
   .kingfisher-water span { position: absolute; inset: 0; border: 2px solid hsl(var(--water) / .6); border-radius: 50%; animation: kingfisher-ripple 1.8s ease-out infinite; }
   .kingfisher-water span + span { animation-delay: .9s; }
-  .kingfisher-swimming-fish { position: absolute; left: 43px; top: 13px; opacity: .85; animation: kingfisher-fish-swim 1.3s ease-in-out infinite alternate; }
+  .kingfisher-swimming-fish { position: absolute; left: 51px; top: 16px; opacity: .85; animation: kingfisher-fish-swim 1.3s ease-in-out infinite alternate; }
   .kingfisher-water-splash { animation: kingfisher-water-out .9s ease-out both; }
   .kingfisher-water-splash span { animation: kingfisher-ripple .8s ease-out both; }
   .kingfisher-water-splash::before, .kingfisher-water-splash::after { content: ""; position: absolute; left: 56px; top: 14px; width: 6px; height: 6px; border-radius: 50%; background: hsl(var(--water)); box-shadow: -22px 6px 0 -1px hsl(var(--water)), 20px 4px 0 -1px hsl(var(--water)), -10px -6px 0 -2px hsl(var(--water)), 12px -8px 0 -2px hsl(var(--water)); animation: kingfisher-droplets .7s ease-out both; }
