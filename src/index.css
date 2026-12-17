@@ -5,6 +5,17 @@
 @tailwind utilities;
 
 @layer components {
+  .header-name-3d {
+    color: #fff;
+    text-shadow:
+      0 -0.5px 0 rgb(255 255 255 / .95),
+      0 1px 0 rgb(215 220 228),
+      0 2px 0 rgb(168 178 194),
+      0 3px 0 rgb(112 128 152),
+      0 4px 2px hsl(var(--school-navy-dark) / .85),
+      0 6px 7px hsl(var(--school-navy-dark) / .65),
+      0 0 9px rgb(255 255 255 / .16);
+  }
   .home-title-3d {
     color: hsl(var(--title-face));
     text-shadow:
