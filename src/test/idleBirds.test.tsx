@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import WebsiteGuide, { GUIDE_FISH_MS } from "@/components/common/WebsiteGuide";
+import WebsiteGuide, { GUIDE_FISH_MS, KINGFISHER_POSE_COUNT } from "@/components/common/WebsiteGuide";
 let reduced = false;
 beforeEach(() => {
   vi.useFakeTimers(); reduced = false;
@@ -146,16 +146,49 @@ it("uses a settled dive pose rather than flapping through the water", () => {
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.action === "dive");
   expect(kingfisher()).toHaveAttribute("data-action", "dive");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundPosition).toBe("-296px 0px");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundPosition.split(" ")[1]).toBe("-444px");
 });
 
 it("distinguishes hovering and upward recovery while retaining continuous movement", () => {
   open(); advance(15_000);
-  until(() => kingfisher()?.dataset.action === "hover");
-  expect(kingfisher()).toHaveAttribute("data-action", "hover");
+  until(() => kingfisher()?.dataset.action === "spot");
+  expect(kingfisher()).toHaveAttribute("data-action", "spot");
   until(() => screen.queryByTestId("kingfisher-caught-fish"));
   until(() => kingfisher()?.dataset.action === "climb");
   expect(kingfisher()).toHaveAttribute("data-action", "climb");
+});
+
+it("has more than 100 action frames and separate looking-down, catch and swallow sequences", () => {
+  expect(KINGFISHER_POSE_COUNT).toBeGreaterThan(100);
+  open(); advance(15_000);
+  expect(kingfisher()).toHaveAttribute("data-pose-count", "120");
+  until(() => kingfisher()?.dataset.action === "spot");
+  expect(Number(kingfisher()!.dataset.pose)).toBeGreaterThanOrEqual(24);
+  expect(Number(kingfisher()!.dataset.pose)).toBeLessThan(36);
+  until(() => kingfisher()?.dataset.action === "catch");
+  expect(Number(kingfisher()!.dataset.pose)).toBeGreaterThanOrEqual(48);
+  advance(250);
+  expect(kingfisher()).toHaveAttribute("data-action", "swallow");
+  expect(Number(kingfisher()!.dataset.pose)).toBeGreaterThanOrEqual(60);
+  expect(Number(kingfisher()!.dataset.pose)).toBeLessThan(72);
+  advance(800); expect(screen.queryByTestId("kingfisher-caught-fish")).toBeNull();
+});
+
+it("moves left, right, upward and downward during one continuous journey", () => {
+  pageHeight(4000); open(); advance(15_000); advance(100);
+  const directions = new Set<string>();
+  let previous = position();
+  for (let t = 0; t < 160_000 && kingfisher(); t += 100) {
+    advance(100); if (!kingfisher()) break;
+    const current = position();
+    const dx = current[0] - previous[0], dy = current[1] - previous[1];
+    if (dx > 2) directions.add("right");
+    if (dx < -2) directions.add("left");
+    if (dy > 2) directions.add("down");
+    if (dy < -2) directions.add("up");
+    previous = current;
+  }
+  expect([...directions].sort()).toEqual(["down", "left", "right", "up"]);
 });
 
 it("flies beyond the page edge and returns continuously before finishing", () => {

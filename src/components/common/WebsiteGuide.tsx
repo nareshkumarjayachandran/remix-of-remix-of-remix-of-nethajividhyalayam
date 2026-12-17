@@ -7,6 +7,8 @@ export const GUIDE_HOVER_MS = 2_000;
 /** How long a caught fish stays in the beak before it is swallowed. */
 export const GUIDE_FISH_MS = 1_000;
 const BIRD = 148;
+export const KINGFISHER_POSE_COUNT = 120;
+const POSES_PER_ACTION = 12;
 const BEAK_Y = 58;
 /** Beak tip inside the sprite: 140px when facing right, 8px when facing left. */
 const beakX = (direction: number) => 74 + 66 * direction;
@@ -114,7 +116,7 @@ export default function WebsiteGuide() {
     const spot = { x: 0, y: 0 };
     const visited = new Set<string>();
     const queue: Goal[] = [];
-    let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, bank = 0;
+    let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, bank = 0, elapsed = 0;
     let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), afterIcon = false, ending = false, settled = true, excursion = false;
     const first = route;
     const dives = limit() > innerHeight * 2.5 ? [random(.22, .36), random(.62, .78)] : [random(.3, .6)];
@@ -143,8 +145,8 @@ export default function WebsiteGuide() {
       spot.y = top + innerHeight * (heading > 0 ? .8 : .7);
       const x = spot.x - beakX(face), y = spot.y - BEAK_Y;
       queue.push(
-        { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 22, gain: 3, face, hold: .9, still: true, begin: () => setPool("swim") },
-        { kind: "point", x, y, radius: 18, pace: 1150, gain: 9, agility: 9, face, still: true, plunge: true, then: () => { setFish(true); swallow = GUIDE_FISH_MS / 1000; setPool("splash"); splash = .9; } },
+        { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 22, gain: 3, face, hold: 1.1, still: true, begin: () => setPool("swim") },
+        { kind: "point", x, y, radius: 18, pace: 1400, gain: 14, agility: 12, face, still: true, plunge: true, then: () => { setFish(true); swallow = GUIDE_FISH_MS / 1000; setPool("splash"); splash = .9; } },
         { kind: "point", x: x + face * 80, y: y - Math.min(170, innerHeight * .35), radius: 60, pace: 520, agility: 5, face, still: true },
       );
       if (!excursion && innerWidth > 360) {
@@ -181,12 +183,14 @@ export default function WebsiteGuide() {
     };
 
     // The diving bird leans forward, so the catch is judged by where its tilted beak really is.
-    const beakDepth = () => p.y + BIRD / 2 + 66 * Math.sin(tilt * Math.PI / 180) - 16 * Math.cos(tilt * Math.PI / 180);
+    // The atlas has an already head-down dive, so include its intrinsic angle without rotating it twice.
+    const beakDepth = () => p.y + BIRD / 2 + 66 * Math.sin((tilt + 60) * Math.PI / 180) - 16 * Math.cos((tilt + 60) * Math.PI / 180);
 
     const tick = (time: number) => {
       frame = requestAnimationFrame(tick);
       const dt = last ? Math.min(.032, (time - last) / 1000) : .016;
       last = time;
+      elapsed += dt;
       if (swallow > 0 && (swallow -= dt) <= 0) setFish(false);
       if (splash > 0 && (splash -= dt) <= 0) setPool(null);
       const top = window.scrollY;
@@ -238,22 +242,29 @@ export default function WebsiteGuide() {
       const screenY = p.y - view;
 
       flip += (direction - flip) * Math.min(1, dt * 7);
-      tilt += ((goal?.kind === "point" && goal.perch && hovering ? 0 : Math.max(-18, Math.min(plunging ? 78 : 22, v.y * (plunging ? .11 : .045)))) - tilt) * Math.min(1, dt * 6);
+      tilt += ((goal?.kind === "point" && goal.perch && hovering ? 0 : Math.max(-28, Math.min(plunging ? 18 : 30, v.y * (plunging ? .035 : .045)))) - tilt) * Math.min(1, dt * 8);
       element.style.transform = `translate(${p.x.toFixed(1)}px, ${screenY.toFixed(1)}px)`;
       body.style.transform = `scaleX(${flip.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
       const perching = goal?.kind === "point" && Boolean(goal.perch) && hovering;
       const climbing = !hovering && !plunging && v.y < -90;
       const turning = !hovering && !plunging && Math.abs(wantX - v.x) > 100;
       const gliding = cruising && !hovering && !plunging && !climbing && !turning && Math.sin(time / 1600) > .65;
-      element.dataset.action = perching ? "perch" : plunging ? "dive" : hovering ? "hover" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
+      const spotting = goal?.kind === "point" && Boolean(goal.hold) && !goal.perch;
+      element.dataset.action = swallow > .8 ? "catch" : swallow > 0 ? "swallow" : perching ? "perch" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
+      element.dataset.direction = direction > 0 ? "right" : "left";
       // One continuous wing clock: changes of action never restart the stroke or freeze a random frame.
       wingPhase += dt / (hovering ? .32 : climbing ? .38 : .52);
       bank += ((turning ? Math.max(-12, Math.min(12, (wantX - v.x) * .035)) : 0) - bank) * Math.min(1, dt * 4);
       if (wings) {
-        const pose = perching || plunging ? 2 : gliding ? 0 : Math.floor(wingPhase * 4) % 4;
-        const framePosition = `${-pose * BIRD}px 0px`;
+        // Ten dedicated action sequences, not four poses rotated to claim a larger library.
+        const row = swallow > .8 ? 4 : swallow > 0 ? 5 : perching ? 8 : plunging ? 3 : spotting ? 2 : hovering ? 1 : climbing ? 6 : gliding || turning ? 7 : elapsed < 1 ? 9 : 0;
+        const phase = swallow > 0 ? Math.min(11, Math.floor((1 - swallow) * 12)) : perching ? Math.floor((1.4 - hover) / 1.4 * 12) : Math.floor(wingPhase * POSES_PER_ACTION) % POSES_PER_ACTION;
+        // Later dive cells open the wings for recovery; the plunge itself stays folded.
+        const pose = Math.max(0, Math.min(plunging ? 5 : 11, phase));
+        const framePosition = `${-pose * BIRD}px ${-row * BIRD}px`;
         if (framePosition !== beat) { beat = framePosition; wings.style.backgroundPosition = framePosition; }
-        wings.style.transform = `skewY(${bank.toFixed(2)}deg) scaleY(${(plunging ? .84 : perching ? .92 : 1).toFixed(2)})`;
+        element.dataset.pose = String(row * POSES_PER_ACTION + pose);
+        wings.style.transform = `skewY(${bank.toFixed(2)}deg)`;
       }
       if (water.current) water.current.style.transform = `translate(${(spot.x - 60).toFixed(1)}px, ${(spot.y - view - 22).toFixed(1)}px)`;
       if (name.current) {
@@ -288,7 +299,7 @@ export default function WebsiteGuide() {
 
   if (!active) return null;
   return <>
-    <div ref={bird} className="kingfisher-flight" data-testid="flying-kingfisher" aria-hidden="true">
+    <div ref={bird} className="kingfisher-flight" data-testid="flying-kingfisher" data-pose-count={KINGFISHER_POSE_COUNT} aria-hidden="true">
       <div className="kingfisher-body">
         <div className="kingfisher-wingbeat" />
         {fish && <img src="/website-guide/minnow.webp" alt="" className="kingfisher-fish kingfisher-caught-fish" data-testid="kingfisher-caught-fish" />}

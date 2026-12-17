@@ -352,3 +352,7 @@
 # Kingfisher desktop-pet inspired refinement
 - [x] Remove added feet and refine hovering, banking, dive and upward-recovery poses without copying desktop software artwork; 21 tests pass and real-time desktop/phone checks confirm visibility and menu use.
 - [x] Verify whole-page travel, fish catch and menu use at 1280, 874, 769 and 393px; all seven flight actions observed and real-time catch/swallow passed. No verified 100-pose downloadable library was found.
+
+# Expanded kingfisher action atlas
+- [x] Connect 120 original generated frames to multi-directional flight, downward spotting, fast dive, catch and swallow; preserve 15-second start, no feet and existing controls. 23 tests pass.
+- [x] Check transparent artwork, timing, whole-page flight and desktop/tablet/phone appearance. Real-time journeys pass at 1280, 769 and 393px with spot/dive/catch/swallow, continued flight and usable menus; final phone swallow artwork checked separately.
