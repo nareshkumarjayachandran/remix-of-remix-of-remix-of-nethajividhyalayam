@@ -373,4 +373,4 @@
 # Focused realistic kingfisher hunt
 - [x] Remove distracting pose cycling and frozen-flight artwork; keep calm scan/head-lock and original flight.
 - [x] All 28 focused tests pass for retained hunting actions, rejected poses and one-second fish timing.
-- [ ] Finish PC/tablet/phone live checks; browser task is running.
+- [x] PC/tablet/phone live checks pass at 1280×1800, 874×585 and 393×760: calm scan/head-lock, launch, dive, fish turn/swallow, continued original flight, no rejected poses and usable menus.
