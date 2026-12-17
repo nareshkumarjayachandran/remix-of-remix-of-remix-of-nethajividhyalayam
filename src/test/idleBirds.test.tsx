@@ -146,7 +146,7 @@ it("uses a settled dive pose rather than flapping through the water", () => {
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.action === "dive");
   expect(kingfisher()).toHaveAttribute("data-action", "dive");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundPosition.split(" ")[1]).toBe("-444px");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundPosition).toBe("-296px 0px");
 });
 
 it("distinguishes hovering and upward recovery while retaining continuous movement", () => {
@@ -158,20 +158,19 @@ it("distinguishes hovering and upward recovery while retaining continuous moveme
   expect(kingfisher()).toHaveAttribute("data-action", "climb");
 });
 
-it("has more than 100 action frames and separate looking-down, catch and swallow sequences", () => {
-  expect(KINGFISHER_POSE_COUNT).toBeGreaterThan(100);
+it("restores the original four poses while retaining spotting, catch and one-second swallow", () => {
+  expect(KINGFISHER_POSE_COUNT).toBe(4);
   open(); advance(15_000);
-  expect(kingfisher()).toHaveAttribute("data-pose-count", "120");
+  expect(kingfisher()).toHaveAttribute("data-pose-count", "4");
   until(() => kingfisher()?.dataset.action === "spot");
-  expect(Number(kingfisher()!.dataset.pose)).toBeGreaterThanOrEqual(24);
-  expect(Number(kingfisher()!.dataset.pose)).toBeLessThan(36);
+  expect(kingfisher()).toHaveAttribute("data-action", "spot");
+  expect(Number(kingfisher()!.dataset.pose)).toBeLessThan(4);
   until(() => kingfisher()?.dataset.action === "catch");
-  expect(Number(kingfisher()!.dataset.pose)).toBeGreaterThanOrEqual(48);
+  expect(screen.getByTestId("kingfisher-caught-fish")).toBeInTheDocument();
   advance(250);
   expect(kingfisher()).toHaveAttribute("data-action", "swallow");
-  expect(Number(kingfisher()!.dataset.pose)).toBeGreaterThanOrEqual(60);
-  expect(Number(kingfisher()!.dataset.pose)).toBeLessThan(72);
   advance(800); expect(screen.queryByTestId("kingfisher-caught-fish")).toBeNull();
+  expect(kingfisher()).toBeInTheDocument();
 });
 
 it("moves left, right, upward and downward during one continuous journey", () => {

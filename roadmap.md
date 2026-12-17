@@ -356,3 +356,7 @@
 # Expanded kingfisher action atlas
 - [x] Connect 120 original generated frames to multi-directional flight, downward spotting, fast dive, catch and swallow; preserve 15-second start, no feet and existing controls. 23 tests pass.
 - [x] Check transparent artwork, timing, whole-page flight and desktop/tablet/phone appearance. Real-time journeys pass at 1280, 769 and 393px with spot/dive/catch/swallow, continued flight and usable menus; final phone swallow artwork checked separately.
+
+# Restore original kingfisher appearance
+- [x] Restore original vibrant artwork and compatible dive/fish rendering, preserving flight behaviour; 23 focused tests pass.
+- [x] Verify focused tests and live PC/tablet/phone flight and fish visibility; 1280×1800, 874×585 and 393×760 checks confirm original artwork, visible catch, swallow, continued flight and usable menus.
