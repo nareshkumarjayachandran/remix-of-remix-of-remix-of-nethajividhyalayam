@@ -396,3 +396,8 @@
 # Varied natural wingbeats
 - [x] Add synchronized faster wingbeats, completed-stroke short glides, subtle stroke lift and smooth banking without changing artwork or reinstating Poses 1–7.
 - [x] All 31 focused tests pass. Browser checks at 1280×1800, 874×585 and 393×760 exercise four-frame flight, varied wingbeat modes and usable menus; desktop also shows short glides. Fishing and full round trip are covered by tests, not newly browser-checked.
+
+# Vibrant kingfisher and complete icon tour
+- [x] Add original dimensional HD breach/recovery artwork with natural feet, preserving excluded poses and continuous regular flight.
+- [x] Visit available public icons without skipping below-fold targets or activating controls; 35 focused tests pass, including order, unique introductions and airborne feet.
+- [x] All 35 focused tests and build checks pass. Desktop homepage hunt confirms new poses, feet and Facebook/Instagram/AI introductions; tablet/phone History-page hunts confirm new poses, feet and usable menus. Real-time 15-second start checked at 874×585. Full every-icon round-trip browser coverage remains unverified; ordering and one-time introductions are covered by tests.

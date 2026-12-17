@@ -3,6 +3,8 @@ import { useLocation } from "react-router-dom";
 import twoWingFlight from "../../assets/kingfisher/kingfisher-two-wing-flight.webp.asset.json";
 import verticalPlunge from "../../assets/kingfisher/kingfisher-vertical-plunge.webp.asset.json";
 import angledStrike from "../../assets/kingfisher/kingfisher-angled-strike.webp.asset.json";
+import vibrantBreach from "../../assets/kingfisher/kingfisher-vibrant-breach-clean.webp.asset.json";
+import vibrantRecovery from "../../assets/kingfisher/kingfisher-vibrant-recovery-clean.webp.asset.json";
 
 export const GUIDE_IDLE_MS = 15_000;
 /** How long the kingfisher keeps its beak on one icon. */
@@ -12,7 +14,8 @@ export const GUIDE_FISH_MS = 1_000;
 const BIRD = 148;
 export const KINGFISHER_POSE_COUNT = 4;
 const HD_POSES: Record<string, string> = {
-  "breach": "/__l5e/assets-v1/1aa1fa94-31e4-4b58-9865-f4f40e6b8d71/hd-breach-final.webp",
+  "breach": vibrantBreach.url,
+  "recovery": vibrantRecovery.url,
   "flip": "/__l5e/assets-v1/d3d88798-cd63-4d21-8bfe-2e9ae421b1e1/hd-flip-final.webp",
   "gulp": "/__l5e/assets-v1/d7573ef1-c376-4010-8d9a-09b3adfea221/hd-gulp-final.webp",
   "hover-strike": angledStrike.url,
@@ -21,14 +24,14 @@ const HD_POSES: Record<string, string> = {
   "trophy": "/__l5e/assets-v1/726a5e46-2567-4260-bec5-262ee51855f0/hd-trophy-final.webp",
 };
 export const KINGFISHER_HD_POSES = Object.keys(HD_POSES);
-const HD_BILL: Record<string, [number, number]> = {"trophy": [140.0, 27.1], "flip": [131.2, 11.8], "gulp": [126.9, 10.2], "plunge": [139.4, 118.4]};
+const HD_BILL: Record<string, [number, number]> = {"breach": [140, 37], "recovery": [140, 47], "trophy": [140.0, 27.1], "flip": [131.2, 11.8], "gulp": [126.9, 10.2], "plunge": [139.4, 118.4]};
 const BEAK_Y = 58;
 /** Beak tip inside the sprite: 140px when facing right, 8px when facing left. */
 const beakX = (direction: number) => 74 + 66 * direction;
 
 const stops = [
   { label: "Website menu", selector: 'button[aria-label="Open menu"]' },
-  { label: "Facebook", selector: 'a[href*="facebook.com"]' },
+  { label: "Facebook", selector: 'a[href*="facebook.com"]:not([href*="sharer"])' },
   { label: "X", selector: 'a[href*="x.com/"]' },
   { label: "YouTube", selector: 'a[href*="youtube.com/@"]' },
   { label: "Instagram", selector: 'a[href*="instagram.com"]' },
@@ -58,6 +61,37 @@ function pinned(element: Element) {
 }
 function shown(selector: string) {
   return Array.from(document.querySelectorAll<HTMLElement>(selector)).find(el => getComputedStyle(el).visibility !== "hidden" && onScreen(iconOf(el)));
+}
+
+/** Public, laid-out icons only: never open menus, click controls or expose hidden items. */
+export function collectKingfisherIcons() {
+  const available = (el: HTMLElement) => {
+    const r = iconOf(el).getBoundingClientRect();
+    if (!el.getClientRects().length || r.width <= 0 || r.height <= 0 || r.left < 0 || r.right > innerWidth) return false;
+    for (let node: HTMLElement | null = el; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (node.hidden || node.getAttribute("aria-hidden") === "true" || style.display === "none" || style.visibility === "hidden") return false;
+    }
+    if (el.matches('a[href*="sharer"], a[href*="/intent/"], a[href*="/share?"]')) return false;
+    return !pinned(el) || onScreen(iconOf(el));
+  };
+  const entries: { label: string; element: HTMLElement }[] = [];
+  const used = new Set<HTMLElement>();
+  const labels = new Set<string>();
+  const add = (element: HTMLElement, label: string) => {
+    if (!label || label.length > 64 || used.has(element) || labels.has(label) || !available(element)) return;
+    used.add(element); labels.add(label); entries.push({ element, label });
+  };
+  for (const stop of stops) {
+    const el = Array.from(document.querySelectorAll<HTMLElement>(stop.selector)).find(available);
+    if (el) add(el, stop.label);
+  }
+  for (const el of document.querySelectorAll<HTMLElement>('a[href], button[aria-label]')) {
+    if (!el.querySelector("svg, img") || el.closest('[role="dialog"], form, [data-testid="flying-kingfisher"]')) continue;
+    const label = (el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || "").replace(/\s+/g, " ").trim();
+    add(el, label);
+  }
+  return entries;
 }
 
 /** A non-modal flying guide: no card, backdrop, highlight, focus capture, speech or clicks. */
@@ -140,16 +174,15 @@ export default function WebsiteGuide() {
     const stop = (again: boolean) => { flying.current = false; setActive(false); if (again) restart.current(); };
     const nextIcon = (): Extract<Goal, { kind: "icon" }> | undefined => {
       const top = window.scrollY;
-      return stops
+      return collectKingfisherIcons()
         .filter(item => !visited.has(item.label))
-        .map(item => ({ item, found: shown(item.selector) }))
-        .filter(entry => entry.found)
-        .map(({ item, found }) => {
-          const r = iconOf(found!).getBoundingClientRect();
-          const still = pinned(found!);
-          // Icons that scroll with the page come first, before they pass out of view.
-          const far = Math.hypot(r.left - p.x, r.top + top - p.y) + (still ? 100_000 : 0);
-          return { far, goal: { kind: "icon" as const, element: found!, label: item.label, still, face: r.left + r.width / 2 > innerWidth / 2 ? 1 : -1 } };
+        .filter(item => pinned(item.element) || (heading > 0 ? iconOf(item.element).getBoundingClientRect().bottom >= 0 : iconOf(item.element).getBoundingClientRect().top <= innerHeight))
+        .map(({ label, element }) => {
+          const r = iconOf(element).getBoundingClientRect();
+          const still = pinned(element);
+          // Include below-fold targets and visit document icons in page order.
+          const far = still ? -100_000 + Math.hypot(r.left - p.x, r.top + top - p.y) : heading * (r.top + top);
+          return { far, goal: { kind: "icon" as const, element, label, still, face: r.left + r.width / 2 > innerWidth / 2 ? 1 : -1 } };
         })
         .sort((a, b) => a.far - b.far)[0]?.goal;
     };
@@ -164,7 +197,7 @@ export default function WebsiteGuide() {
         { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 22, gain: 3, face, hold: 1.1, still: true, begin: () => setPool("swim") },
         { kind: "point", x, y, radius: 18, pace: 1400, gain: 14, agility: 12, face, still: true, plunge: true, then: () => { setFish(true); swallow = GUIDE_FISH_MS / 1000; setPool("splash"); splash = .9; wet = 2.5; } },
         { kind: "point", x: x + face * 80, y: y - Math.min(170, innerHeight * .35), radius: 60, pace: 520, agility: 5, face, still: true, action: "breach" },
-        { kind: "point", x: x + face * 80, y: y - Math.min(170, innerHeight * .35), radius: 15, gain: 4, agility: 5, face, still: true, hold: .7, action: "shake" },
+        { kind: "point", x: x + face * 80, y: y - Math.min(170, innerHeight * .35), radius: 15, gain: 4, agility: 5, face, still: true, hold: .35, action: "recovery" },
         { kind: "point", x: Math.max(8, Math.min(innerWidth - BIRD - 8, x + face * 180)), y: y - 50, radius: 35, pace: 580, agility: 4, face, still: true },
       );
       if (!excursion && innerWidth > 360) {
@@ -228,7 +261,7 @@ export default function WebsiteGuide() {
         direction = flip >= 0 ? 1 : -1; goalX = p.x + direction * 260; goalY = top - BIRD - 220; pace = 900; gain = 6; agility = 5;
         if (p.y - top < -BIRD) return stop(true);
       } else if (goal.kind === "icon") {
-        if (!goal.element.isConnected || !onScreen(iconOf(goal.element))) { queue.shift(); hover = 0; setLabel(null); return; }
+        if (!goal.element.isConnected || !goal.element.getClientRects().length || (goal.still && !onScreen(iconOf(goal.element)))) { queue.shift(); visited.delete(goal.label); hover = 0; setLabel(null); return; }
         const r = iconOf(goal.element).getBoundingClientRect();
         const tipX = r.left + r.width / 2, tipY = r.top + r.height / 2;
         direction = goal.face;
@@ -239,7 +272,7 @@ export default function WebsiteGuide() {
         if (goal.begin) { goal.begin(); goal.begin = undefined; }
         goalX = goal.x; goalY = goal.y;
         // A small sighting bob over the water, not a new position or artwork frame.
-        if (goal.hold && goal.action !== "shake" && hover > 0) {
+        if (goal.hold && !goal.action && hover > 0) {
           const sighting = goal.hold - hover;
           goalX += Math.sin(sighting * Math.PI * 4) * 2;
           goalY += Math.sin(sighting * Math.PI * 4) * 3;
@@ -272,7 +305,7 @@ export default function WebsiteGuide() {
       const screenY = p.y - view;
 
       flip += (direction - flip) * Math.min(1, dt * 7);
-      const spotting = goal?.kind === "point" && Boolean(goal.hold) && goal.action !== "shake";
+      const spotting = goal?.kind === "point" && Boolean(goal.hold) && !goal.action;
       const sighting = spotting && hovering ? (goal.hold! - hover) : 0;
       const targetTilt = spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
         : Math.max(-18, Math.min(plunging ? 78 : 22, v.y * (plunging ? .11 : .045)));
@@ -293,11 +326,13 @@ export default function WebsiteGuide() {
       const hdPose = swallow > .92 && goal?.kind === "point" && goal.action === "breach" ? "breach" : swallow > .82 ? "trophy" : swallow > .58 ? "flip" : swallow > 0 ? "gulp"
         : plunging ? "plunge"
         : goal?.kind === "point" && goal.action === "breach" ? "breach"
+        : goal?.kind === "point" && goal.action === "recovery" ? "recovery"
         : goal?.kind === "point" && goal.action === "shake" ? "shake"
         : wet > 0 && swallow <= 0 ? "shake"
         : spotting && hovering ? "hover-strike"
         : "original";
       element.dataset.hdPose = hdPose;
+      element.dataset.feet = hdPose === "recovery" ? "extended" : hdPose === "breach" ? "tucked-visible" : "tucked";
       element.dataset.sighting = spotting && hovering ? "head-down" : "none";
       if (caughtFish.current && swallow > 0) {
         const [billX, billY] = HD_BILL[hdPose] ?? [140, 58];
@@ -363,7 +398,7 @@ export default function WebsiteGuide() {
       if (leaving.current) return;
 
       if (goal.kind === "icon") {
-        if (hover === 0 && distance < 26) { hover = GUIDE_HOVER_MS / 1000; setLabel(goal.label); }
+        if (hover === 0 && distance < 26 && onScreen(iconOf(goal.element))) { hover = GUIDE_HOVER_MS / 1000; setLabel(goal.label); }
         else if (hover > 0 && (hover -= dt) <= 0) {
           queue.shift(); hover = 0; setLabel(null);
         }

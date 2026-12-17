@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import WebsiteGuide, { GUIDE_FISH_MS, KINGFISHER_POSE_COUNT, KINGFISHER_HD_POSES } from "@/components/common/WebsiteGuide";
+import WebsiteGuide, { collectKingfisherIcons, GUIDE_FISH_MS, KINGFISHER_POSE_COUNT, KINGFISHER_HD_POSES } from "@/components/common/WebsiteGuide";
 let reduced = false;
 beforeEach(() => {
   vi.useFakeTimers(); reduced = false;
@@ -307,15 +307,67 @@ it("never sits without legs and reserves flip artwork for a caught fish", () => 
   expect(sawFlip).toBe(true);
 });
 
-it("has seven focused HD hunting poses while preserving the original four-frame flight", () => {
-  expect(KINGFISHER_HD_POSES).toHaveLength(7);
+it("has eight focused HD hunting poses while preserving the original four-frame flight", () => {
+  expect(KINGFISHER_HD_POSES).toHaveLength(8);
   expect(KINGFISHER_POSE_COUNT).toBe(4);
   pageHeight(4000); open(); advance(15_000);
   const poses = new Set<string>();
   for (let t = 0; t < 180000 && kingfisher(); t += 16) {
     advance(16); if (kingfisher()) poses.add(kingfisher()!.dataset.hdPose!);
   }
-  for (const pose of ["original", "hover-strike", "plunge", "breach", "trophy", "flip", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
+  for (const pose of ["original", "hover-strike", "plunge", "breach", "recovery", "trophy", "flip", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
+});
+
+it("shows natural feet only in airborne water exits and never restores sitting poses", () => {
+  open(); advance(15_000);
+  until(() => kingfisher()?.dataset.hdPose === "breach");
+  expect(kingfisher()).toHaveAttribute("data-feet", "tucked-visible");
+  until(() => kingfisher()?.dataset.hdPose === "recovery");
+  expect(kingfisher()).toHaveAttribute("data-feet", "extended");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-vibrant-recovery-clean.webp");
+  until(() => kingfisher()?.dataset.hdPose === "original");
+  expect(kingfisher()).toHaveAttribute("data-feet", "tucked");
+});
+
+it("registers below-fold public icons but not hidden menus or duplicate labels", () => {
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 300, right: 340, top: 1800, bottom: 1840, width: 40, height: 40, x: 300, y: 1800, toJSON: () => ({}) });
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<div><a href="/gallery"><svg />Gallery</a><a href="/gallery"><svg />Gallery</a><a href="/contact"><svg />Contact</a><a href="https://facebook.com/sharer/sharer.php" aria-label="Share to Facebook"><svg />Facebook</a><div hidden><a href="/admissions"><svg />Admissions</a></div></div>);
+  expect(collectKingfisherIcons().map(item => item.label)).toEqual(["Gallery", "Contact"]);
+  bounds.mockRestore(); rects.mockRestore();
+});
+
+it("scrolls to and introduces an icon initially below the visible window", () => {
+  pageHeight(4000);
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => ({ left: 500, right: 540, top: 1800 - window.scrollY, bottom: 1840 - window.scrollY, width: 40, height: 40, x: 500, y: 1800 - window.scrollY, toJSON: () => ({}) }));
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<MemoryRouter><WebsiteGuide /><a href="/gallery"><svg />Gallery</a></MemoryRouter>);
+  advance(15_000); until(() => screen.getByTestId("kingfisher-label").textContent === "Gallery", 30_000);
+  expect(screen.getByTestId("kingfisher-label")).toHaveTextContent("Gallery");
+  expect(window.scrollY).toBeGreaterThan(1000);
+  bounds.mockRestore(); rects.mockRestore();
+});
+
+it("introduces each available icon once in document order without activating links", () => {
+  pageHeight(4000);
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const y = this.closest('a[href="/gallery"]') ? 1100 : 2000;
+    return { left: 500, right: 540, top: y - window.scrollY, bottom: y + 40 - window.scrollY, width: 40, height: 40, x: 500, y: y - window.scrollY, toJSON: () => ({}) };
+  });
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  const clicked = vi.fn();
+  render(<MemoryRouter><WebsiteGuide /><a href="/contact" onClick={clicked}><svg />Contact</a><a href="/gallery" onClick={clicked}><svg />Gallery</a></MemoryRouter>);
+  advance(15_000);
+  const introductions: string[] = []; let last = "";
+  for (let t = 0; t < 180_000 && kingfisher(); t += 100) {
+    advance(100);
+    const label = screen.queryByTestId("kingfisher-label")?.textContent || "";
+    if (label && label !== last) introductions.push(label);
+    last = label;
+  }
+  expect(introductions).toEqual(["Gallery", "Contact"]);
+  expect(clicked).not.toHaveBeenCalled();
+  bounds.mockRestore(); rects.mockRestore();
 });
 
 it("never uses numbered Poses 1–7 or the other rejected sitting and frozen-flight poses", () => {
