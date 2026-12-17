@@ -54,6 +54,7 @@ export default function WebsiteGuide() {
   const [fish, setFish] = useState(false);
   const [pool, setPool] = useState<"swim" | "splash" | null>(null);
   const bird = useRef<HTMLDivElement>(null);
+  const caughtFish = useRef<HTMLImageElement>(null);
   const water = useRef<HTMLDivElement>(null);
   const name = useRef<HTMLDivElement>(null);
   const leaving = useRef(false);
@@ -211,6 +212,12 @@ export default function WebsiteGuide() {
       } else {
         if (goal.begin) { goal.begin(); goal.begin = undefined; }
         goalX = goal.x; goalY = goal.y;
+        // A small sighting bob over the water, not a new position or artwork frame.
+        if (goal.hold && !goal.perch && hover > 0) {
+          const sighting = goal.hold - hover;
+          goalX += Math.sin(sighting * Math.PI * 4) * 2;
+          goalY += Math.sin(sighting * Math.PI * 4) * 3;
+        }
         pace = goal.pace ?? pace; gain = goal.gain ?? gain; agility = goal.agility ?? agility;
         direction = goal.face ?? (goalX - p.x > 24 ? 1 : goalX - p.x < -24 ? -1 : direction);
         cruising = !goal.still; hovering = hover > 0; plunging = Boolean(goal.plunge);
@@ -239,16 +246,33 @@ export default function WebsiteGuide() {
       const screenY = p.y - view;
 
       flip += (direction - flip) * Math.min(1, dt * 7);
-      tilt += ((goal?.kind === "point" && goal.perch && hovering ? 0 : Math.max(-18, Math.min(plunging ? 78 : 22, v.y * (plunging ? .11 : .045)))) - tilt) * Math.min(1, dt * 6);
+      const spotting = goal?.kind === "point" && Boolean(goal.hold) && !goal.perch;
+      const sighting = spotting && hovering ? (goal.hold! - hover) : 0;
+      const targetTilt = spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
+        : goal?.kind === "point" && goal.perch && hovering ? 0
+        : Math.max(-18, Math.min(plunging ? 78 : 22, v.y * (plunging ? .11 : .045)));
+      tilt += (targetTilt - tilt) * Math.min(1, dt * 6);
       element.style.transform = `translate(${p.x.toFixed(1)}px, ${screenY.toFixed(1)}px)`;
       body.style.transform = `scaleX(${flip.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
       const perching = goal?.kind === "point" && Boolean(goal.perch) && hovering;
       const climbing = !hovering && !plunging && v.y < -90;
       const turning = !hovering && !plunging && Math.abs(wantX - v.x) > 100;
       const gliding = cruising && !hovering && !plunging && !climbing && !turning && Math.sin(time / 1600) > .65;
-      const spotting = goal?.kind === "point" && Boolean(goal.hold) && !goal.perch;
       element.dataset.action = swallow > .8 ? "catch" : swallow > 0 ? "swallow" : perching ? "perch" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
       element.dataset.direction = direction > 0 ? "right" : "left";
+      element.dataset.sighting = spotting && hovering ? "head-down" : "none";
+      if (caughtFish.current && swallow > 0) {
+        const elapsed = 1 - swallow / (GUIDE_FISH_MS / 1000);
+        // The minnow artwork faces left: zero rotation points its head into the bill.
+        // Reorient in the beak without throwing it away, then slide head-first inward.
+        const turn = Math.min(1, elapsed / .42);
+        const easedTurn = turn * turn * (3 - 2 * turn);
+        const gulp = Math.max(0, Math.min(1, (elapsed - .5) / .5));
+        const angle = turn === 1 ? 0 : 72 * (1 - easedTurn) - Math.sin(turn * Math.PI) * 12;
+        caughtFish.current.style.transform = `translate(${(-14 * gulp).toFixed(3)}px, ${(-Math.sin(turn * Math.PI) * 2).toFixed(3)}px) rotate(${angle.toFixed(3)}deg) scale(${(1 - .85 * gulp).toFixed(3)})`;
+        caughtFish.current.style.opacity = String(1 - Math.max(0, (gulp - .25) / .75));
+        caughtFish.current.dataset.stage = elapsed < .42 ? "turn" : elapsed < .5 ? "head-first" : "swallow";
+      }
       // One continuous wing clock: changes of action never restart the stroke or freeze a random frame.
       wingPhase += dt / (hovering ? .32 : climbing ? .38 : .52);
       bank += ((turning ? Math.max(-12, Math.min(12, (wantX - v.x) * .035)) : 0) - bank) * Math.min(1, dt * 4);
@@ -296,7 +320,7 @@ export default function WebsiteGuide() {
     <div ref={bird} className="kingfisher-flight" data-testid="flying-kingfisher" data-pose-count={KINGFISHER_POSE_COUNT} aria-hidden="true">
       <div className="kingfisher-body">
         <div className="kingfisher-wingbeat" />
-        {fish && <img src="/website-guide/minnow.webp" alt="" className="kingfisher-fish kingfisher-caught-fish" data-testid="kingfisher-caught-fish" />}
+        {fish && <img ref={caughtFish} src="/website-guide/minnow.webp" alt="" className="kingfisher-fish kingfisher-caught-fish" data-testid="kingfisher-caught-fish" />}
       </div>
     </div>
     {pool && <div ref={water} className={`kingfisher-water kingfisher-water-${pool}`} data-testid="kingfisher-water" data-state={pool} aria-hidden="true">

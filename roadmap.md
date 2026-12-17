@@ -360,3 +360,7 @@
 # Restore original kingfisher appearance
 - [x] Restore original vibrant artwork and compatible dive/fish rendering, preserving flight behaviour; 23 focused tests pass.
 - [x] Verify focused tests and live PC/tablet/phone flight and fish visibility; 1280×1800, 874×585 and 393×760 checks confirm original artwork, visible catch, swallow, continued flight and usable menus.
+
+# Kingfisher sighting and head-first fish turn
+- [x] Add downward sighting bobs and a beak-held head-first fish turn before the one-second swallow; retain original artwork. All 25 focused tests pass.
+- [ ] Verify timing, continuous motion and desktop/tablet/phone appearance.

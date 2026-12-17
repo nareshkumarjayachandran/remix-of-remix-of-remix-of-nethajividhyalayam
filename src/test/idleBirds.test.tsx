@@ -149,6 +149,45 @@ it("uses a settled dive pose rather than flapping through the water", () => {
   expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundPosition).toBe("-296px 0px");
 });
 
+it("looks down and makes small continuous sighting bobs before plunging", () => {
+  open(); advance(15_000);
+  until(() => kingfisher()?.dataset.sighting === "head-down");
+  const tilts: number[] = [];
+  let previous = position();
+  for (let t = 0; t < 600; t += 50) {
+    advance(50);
+    const body = kingfisher()!.querySelector(".kingfisher-body") as HTMLElement;
+    tilts.push(Number(body.style.transform.match(/rotate\(([-\d.]+)deg\)/)![1]));
+    const now = position();
+    expect(Math.hypot(now[0] - previous[0], now[1] - previous[1])).toBeLessThan(10);
+    previous = now;
+  }
+  expect(Math.max(...tilts)).toBeGreaterThan(30);
+  expect(Math.max(...tilts) - Math.min(...tilts)).toBeGreaterThan(3);
+  until(() => kingfisher()?.dataset.action === "dive");
+  expect(kingfisher()).toHaveAttribute("data-sighting", "none");
+});
+
+it("turns the caught fish head-first in the beak before swallowing within one second", () => {
+  open(); advance(15_000);
+  until(() => screen.queryByTestId("kingfisher-caught-fish"));
+  advance(16);
+  const fish = screen.getByTestId("kingfisher-caught-fish");
+  expect(fish).toHaveAttribute("data-stage", "turn");
+  expect(Number(fish.style.transform.match(/rotate\(([-\d.]+)deg\)/)![1])).toBeGreaterThan(40);
+  until(() => fish.dataset.stage === "head-first", 500);
+  expect(fish).toHaveAttribute("data-stage", "head-first");
+  expect(Number(fish.style.transform.match(/rotate\(([-\d.]+)deg\)/)![1])).toBe(0);
+  expect(fish.style.opacity).toBe("1");
+  advance(250);
+  expect(fish).toHaveAttribute("data-stage", "swallow");
+  expect(Number(fish.style.transform.match(/translate\(([-\d.]+)px/)![1])).toBeLessThan(0);
+  expect(Number(fish.style.opacity)).toBeLessThan(1);
+  advance(400);
+  expect(screen.queryByTestId("kingfisher-caught-fish")).toBeNull();
+  expect(kingfisher()).toBeInTheDocument();
+});
+
 it("distinguishes hovering and upward recovery while retaining continuous movement", () => {
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.action === "spot");
