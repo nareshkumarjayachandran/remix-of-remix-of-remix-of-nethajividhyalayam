@@ -45,12 +45,14 @@ it("flies continuously across the page from left to right without skipping", () 
   }
   expect(Math.max(...across) - Math.min(...across)).toBeGreaterThan(400);
 });
-it("scrolls the page with the bird from top to bottom, then leaves without repeating", () => {
+it("scrolls down to the bottom and returns to the top once before leaving", () => {
   pageHeight(4000); open(); advance(15_000); advance(3_000);
   expect(window.scrollY).toBeGreaterThanOrEqual(0);
+  until(() => kingfisher()?.dataset.journey === "up", 240_000);
+  expect(window.scrollY).toBeGreaterThan(4000 - window.innerHeight - 5);
   until(() => !kingfisher(), 240_000);
   expect(kingfisher()).toBeNull();
-  expect(window.scrollY).toBeGreaterThan(4000 - window.innerHeight - 5);
+  expect(window.scrollY).toBeLessThan(5);
   advance(90_000); expect(kingfisher()).toBeNull();
   fireEvent.pointerMove(window); advance(15_000); expect(kingfisher()).toBeInTheDocument();
 });
@@ -91,12 +93,18 @@ it("touches a real visible icon with its beak and names it without clicking it",
   expect(screen.getByTestId("kingfisher-label")).toBeEmptyDOMElement();
   until(() => screen.getByTestId("kingfisher-label").textContent);
   expect(screen.getByTestId("kingfisher-label")).toHaveTextContent("Nethaji AI Assistant");
-  advance(1_500);
+  const facing = kingfisher()!.dataset.direction;
+  const frames = new Set<string>();
+  for (let t = 0; t < 1500; t += 50) {
+    advance(50);
+    expect(kingfisher()).toHaveAttribute("data-direction", facing);
+    expect(kingfisher()).toHaveAttribute("data-hd-pose", "original");
+    frames.add(kingfisher()!.dataset.pose!);
+  }
+  expect(frames.size).toBeGreaterThan(1);
   const [x, y] = position();
   expect(Math.abs(x - 580)).toBeLessThan(4); expect(Math.abs(y - 162)).toBeLessThan(4);
   advance(1_000); expect(screen.getByTestId("kingfisher-label")).toBeEmptyDOMElement();
-  until(() => kingfisher()?.dataset.action === "perch");
-  expect(kingfisher()).toHaveAttribute("data-action", "perch");
   advance(2_000); expect(kingfisher()).not.toHaveAttribute("data-action", "perch");
   expect(clicked).not.toHaveBeenCalled();
   bounds.mockRestore(); rects.mockRestore();
@@ -245,27 +253,33 @@ it("flies beyond the page edge and returns continuously before finishing", () =>
 });
 
 
-it("uses only calm scanning and head-lock perch poses, then launches without changing the idle delay", () => {
+it("never sits without legs and reserves flip artwork for a caught fish", () => {
   open(); advance(15_000);
-  until(() => kingfisher()?.dataset.action === "perch");
-  const poses = new Set<string>();
-  for (let t = 0; t < 6000; t += 50) { advance(50); poses.add(kingfisher()!.dataset.hdPose!); }
-  for (const pose of ["scan", "head-lock", "launch"]) expect(poses.has(pose), pose).toBe(true);
+  let sawFlip = false;
+  for (let t = 0; t < 90000 && kingfisher(); t += 16) {
+    advance(16); if (!kingfisher()) break;
+    expect(kingfisher()).not.toHaveAttribute("data-action", "perch");
+    if (kingfisher()!.dataset.hdPose === "flip") {
+      sawFlip = true;
+      expect(screen.getByTestId("kingfisher-caught-fish")).toBeInTheDocument();
+    }
+  }
+  expect(sawFlip).toBe(true);
 });
 
-it("has 11 focused HD hunting poses while preserving the original four-frame flight", () => {
-  expect(KINGFISHER_HD_POSES).toHaveLength(11);
+it("has seven focused HD hunting poses while preserving the original four-frame flight", () => {
+  expect(KINGFISHER_HD_POSES).toHaveLength(7);
   expect(KINGFISHER_POSE_COUNT).toBe(4);
   pageHeight(4000); open(); advance(15_000);
   const poses = new Set<string>();
   for (let t = 0; t < 180000 && kingfisher(); t += 16) {
     advance(16); if (kingfisher()) poses.add(kingfisher()!.dataset.hdPose!);
   }
-  for (const pose of ["original", "landing", "launch", "hover-strike", "plunge", "breach", "trophy", "flip", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
+  for (const pose of ["original", "hover-strike", "plunge", "breach", "trophy", "flip", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
 });
 
 it("never selects the rejected fidgety or frozen-flight poses", () => {
-  const rejected = ["call", "preen", "roost", "rear", "profile", "spread", "skim"];
+  const rejected = ["call", "preen", "roost", "rear", "profile", "spread", "skim", "scan", "head-lock", "landing", "launch"];
   for (const pose of rejected) expect(KINGFISHER_HD_POSES).not.toContain(pose);
   pageHeight(4000); open(); advance(15_000);
   const observed = new Set<string>();
@@ -274,4 +288,22 @@ it("never selects the rejected fidgety or frozen-flight poses", () => {
   }
   expect(observed.has("original")).toBe(true);
   for (const pose of rejected) expect(observed.has(pose), pose).toBe(false);
+});
+
+
+it("locks facing at an icon even when its animated centre crosses the screen midpoint", () => {
+  let left = window.innerWidth / 2 + 2;
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => ({ left, right: left + 20, top: 200, bottom: 220, width: 20, height: 20, x: left, y: 200, toJSON: () => ({}) }));
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<MemoryRouter><WebsiteGuide /><button aria-label="Open chat"><svg /></button></MemoryRouter>);
+  advance(15_000);
+  until(() => Boolean(screen.getByTestId("kingfisher-label").textContent));
+  expect(kingfisher()).toHaveAttribute("data-direction", "right");
+  for (let t = 0; t < 1000; t += 50) {
+    left = window.innerWidth / 2 + (t % 100 ? -22 : 2);
+    advance(50);
+    expect(kingfisher()).toHaveAttribute("data-direction", "right");
+    expect(kingfisher()).toHaveAttribute("data-hd-pose", "original");
+  }
+  bounds.mockRestore(); rects.mockRestore();
 });

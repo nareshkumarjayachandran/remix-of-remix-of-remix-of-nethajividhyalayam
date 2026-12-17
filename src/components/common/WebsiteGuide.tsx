@@ -12,18 +12,13 @@ const HD_POSES: Record<string, string> = {
   "breach": "/__l5e/assets-v1/1aa1fa94-31e4-4b58-9865-f4f40e6b8d71/hd-breach-final.webp",
   "flip": "/__l5e/assets-v1/d3d88798-cd63-4d21-8bfe-2e9ae421b1e1/hd-flip-final.webp",
   "gulp": "/__l5e/assets-v1/d7573ef1-c376-4010-8d9a-09b3adfea221/hd-gulp-final.webp",
-  "head-lock": "/__l5e/assets-v1/2e434434-23c6-48dc-8dad-a71513dd9a4d/hd-head-lock-final.webp",
   "hover-strike": "/__l5e/assets-v1/41279160-fa5b-46b0-bc0d-77fa88e401d3/hd-hover-strike-final.webp",
-  "landing": "/__l5e/assets-v1/48727a1d-d418-47a9-b0cb-3c617726a0da/hd-landing-final.webp",
-  "launch": "/__l5e/assets-v1/b7a36212-4ca5-49b7-8d59-ec4c61c40303/hd-launch-final.webp",
   "plunge": "/__l5e/assets-v1/29df38c5-d235-45ae-848a-b2c9f86da9d5/hd-plunge-final.webp",
-  "scan": "/__l5e/assets-v1/442273ea-61cf-4d0a-8987-a4736b5682d9/hd-scan-final.webp",
   "shake": "/__l5e/assets-v1/99cc2f50-6bfd-4d04-af09-6c6af9db5c26/hd-shake-final.webp",
   "trophy": "/__l5e/assets-v1/726a5e46-2567-4260-bec5-262ee51855f0/hd-trophy-final.webp",
 };
 export const KINGFISHER_HD_POSES = Object.keys(HD_POSES);
 const HD_BILL: Record<string, [number, number]> = {"trophy": [140.0, 27.1], "flip": [131.2, 11.8], "gulp": [126.9, 10.2], "plunge": [139.4, 118.4]};
-const PERCH_SEQUENCE = ["scan", "head-lock"];
 const BEAK_Y = 58;
 /** Beak tip inside the sprite: 140px when facing right, 8px when facing left. */
 const beakX = (direction: number) => 74 + 66 * direction;
@@ -44,8 +39,8 @@ const stops = [
 
 /** Every goal is a place on the whole page (document coordinates), not only the visible window. */
 type Goal =
-  | { kind: "icon"; element: HTMLElement; label: string; still: boolean }
-  | { kind: "point"; x: number; y: number; radius: number; pace?: number; gain?: number; agility?: number; face?: number; hold?: number; still?: boolean; plunge?: boolean; perch?: boolean; action?: string; exit?: boolean; begin?: () => void; then?: () => void };
+  | { kind: "icon"; element: HTMLElement; label: string; still: boolean; face: number }
+  | { kind: "point"; x: number; y: number; radius: number; pace?: number; gain?: number; agility?: number; face?: number; hold?: number; still?: boolean; plunge?: boolean; action?: string; exit?: boolean; begin?: () => void; then?: () => void };
 
 const iconOf = (element: HTMLElement) => element.querySelector<HTMLElement | SVGElement>("svg, img") || element;
 function onScreen(element: Element) {
@@ -126,19 +121,16 @@ export default function WebsiteGuide() {
     const limit = () => Math.max(0, page.scrollHeight - innerHeight);
     const random = (from: number, to: number) => from + Math.random() * (to - from);
     const start = window.scrollY;
-    // One journey over the whole page: downwards, or back up when the visitor is already at the bottom.
-    const heading = limit() > innerHeight * .5 && limit() - start < innerHeight * .5 ? -1 : 1;
+    // One round trip down and up; start upward if the visitor is already at the bottom.
+    let heading = limit() > innerHeight * .5 && limit() - start < innerHeight * .5 ? -1 : 1;
     const p = { x: innerWidth * .1, y: start - BIRD - 20 };
     const v = { x: 130, y: 170 };
     const spot = { x: 0, y: 0 };
     const visited = new Set<string>();
     const queue: Goal[] = [];
-    let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, bank = 0, launch = 0, wet = 0;
+    let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, bank = 0, wet = 0;
     let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), afterIcon = false, ending = false, settled = true, excursion = false;
-    // A quiet upper-edge perch before the single whole-page journey.
-    const header = document.querySelector("header")?.getBoundingClientRect();
-    queue.push({ kind: "point", x: Math.max(8, Math.min(innerWidth - BIRD - 8, innerWidth * .25)), y: start + Math.max(120, Math.min(innerHeight * .35, header?.bottom ?? 180)) - 113, radius: 5, pace: 300, gain: 4, agility: 5, face: 1, still: true, perch: true, hold: 5.6 });
-    const first = route;
+    let first = route, returning = heading < 0;
     const dives = limit() > innerHeight * 2.5 ? [random(.22, .36), random(.62, .78)] : [random(.3, .6)];
 
     const stop = (again: boolean) => { flying.current = false; setActive(false); if (again) restart.current(); };
@@ -153,7 +145,7 @@ export default function WebsiteGuide() {
           const still = pinned(found!);
           // Icons that scroll with the page come first, before they pass out of view.
           const far = Math.hypot(r.left - p.x, r.top + top - p.y) + (still ? 100_000 : 0);
-          return { far, goal: { kind: "icon" as const, element: found!, label: item.label, still } };
+          return { far, goal: { kind: "icon" as const, element: found!, label: item.label, still, face: r.left + r.width / 2 > innerWidth / 2 ? 1 : -1 } };
         })
         .sort((a, b) => a.far - b.far)[0]?.goal;
     };
@@ -192,6 +184,12 @@ export default function WebsiteGuide() {
       afterIcon = false;
       const progress = Math.abs(route - first) / Math.max(1, Math.abs(end - first));
       if (dives.length && (progress >= dives[0] || finished)) { dives.shift(); return dive(); }
+      if (finished && !returning && limit() > 0) {
+        heading = -1; returning = true; ending = false; settled = true;
+        route = limit() + innerHeight * .6; first = route;
+        // Return once through new curves; never restart the bird or revisit introduced icons.
+        return decide();
+      }
       if (finished) {
         // Up and away into the sky; the journey is not repeated.
         queue.push({ kind: "point", x: p.x + (flip >= 0 ? 1 : -1) * innerWidth * .6, y: window.scrollY - BIRD - 220, radius: 0, pace: 620, agility: 2.2, exit: true });
@@ -199,6 +197,7 @@ export default function WebsiteGuide() {
       }
       const step = innerHeight * random(.38, .68);
       route = heading > 0 ? Math.min(end, route + step) : Math.max(end, route - step);
+      ending = heading > 0 ? route >= end - 1 : route <= end + 1;
       side = -side;
       const room = Math.max(0, innerWidth - BIRD - 16);
       queue.push({ kind: "point", x: 8 + room * (side > 0 ? random(.62, 1) : random(0, .38)), y: route - BIRD / 2, radius: 90 });
@@ -211,7 +210,6 @@ export default function WebsiteGuide() {
       frame = requestAnimationFrame(tick);
       const dt = last ? Math.min(.032, (time - last) / 1000) : .016;
       last = time;
-      if (launch > 0) launch -= dt;
       if (wet > 0) wet -= dt;
       if (swallow > 0 && (swallow -= dt) <= 0) setFish(false);
       if (splash > 0 && (splash -= dt) <= 0) setPool(null);
@@ -229,7 +227,7 @@ export default function WebsiteGuide() {
         if (!goal.element.isConnected || !onScreen(iconOf(goal.element))) { queue.shift(); hover = 0; setLabel(null); return; }
         const r = iconOf(goal.element).getBoundingClientRect();
         const tipX = r.left + r.width / 2, tipY = r.top + r.height / 2;
-        direction = tipX > innerWidth / 2 ? 1 : -1;
+        direction = goal.face;
         goalX = tipX - beakX(direction);
         goalY = tipY + top - BEAK_Y + (hover > 0 ? Math.sin(time / 260) * 2 : 0);
         gain = 2.6; agility = 4; hovering = hover > 0;
@@ -237,7 +235,7 @@ export default function WebsiteGuide() {
         if (goal.begin) { goal.begin(); goal.begin = undefined; }
         goalX = goal.x; goalY = goal.y;
         // A small sighting bob over the water, not a new position or artwork frame.
-        if (goal.hold && !goal.perch && goal.action !== "shake" && hover > 0) {
+        if (goal.hold && goal.action !== "shake" && hover > 0) {
           const sighting = goal.hold - hover;
           goalX += Math.sin(sighting * Math.PI * 4) * 2;
           goalY += Math.sin(sighting * Math.PI * 4) * 3;
@@ -270,30 +268,26 @@ export default function WebsiteGuide() {
       const screenY = p.y - view;
 
       flip += (direction - flip) * Math.min(1, dt * 7);
-      const spotting = goal?.kind === "point" && Boolean(goal.hold) && !goal.perch && goal.action !== "shake";
+      const spotting = goal?.kind === "point" && Boolean(goal.hold) && goal.action !== "shake";
       const sighting = spotting && hovering ? (goal.hold! - hover) : 0;
       const targetTilt = spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
-        : goal?.kind === "point" && goal.perch && hovering ? 0
         : Math.max(-18, Math.min(plunging ? 78 : 22, v.y * (plunging ? .11 : .045)));
       tilt += (targetTilt - tilt) * Math.min(1, dt * 6);
       element.style.transform = `translate(${p.x.toFixed(1)}px, ${screenY.toFixed(1)}px)`;
       body.style.transform = `scaleX(${flip.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
-      const perching = goal?.kind === "point" && Boolean(goal.perch) && hovering;
       const climbing = !hovering && !plunging && v.y < -90;
       const turning = !hovering && !plunging && Math.abs(wantX - v.x) > 100;
       const gliding = cruising && !hovering && !plunging && !climbing && !turning && Math.sin(time / 1600) > .65;
-      element.dataset.action = swallow > .8 ? "catch" : swallow > 0 ? "swallow" : perching ? "perch" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
+      element.dataset.action = swallow > .8 ? "catch" : swallow > 0 ? "swallow" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
       element.dataset.direction = direction > 0 ? "right" : "left";
-      const perchElapsed = perching && goal?.kind === "point" ? (goal.hold! - hover) : 0;
+      element.dataset.journey = heading > 0 ? "down" : "up";
+      element.dataset.goal = goal?.kind ?? "exit";
       const hdPose = swallow > .92 && goal?.kind === "point" && goal.action === "breach" ? "breach" : swallow > .82 ? "trophy" : swallow > .58 ? "flip" : swallow > 0 ? "gulp"
-        : perching ? PERCH_SEQUENCE[Math.min(PERCH_SEQUENCE.length - 1, Math.floor(perchElapsed / (goal.hold! / PERCH_SEQUENCE.length)))]
-        : goal?.kind === "point" && goal.perch && distance < 120 ? "landing"
-        : plunging ? "plunge" : launch > 0 ? "launch"
+        : plunging ? "plunge"
         : goal?.kind === "point" && goal.action === "breach" ? "breach"
         : goal?.kind === "point" && goal.action === "shake" ? "shake"
         : wet > 0 && swallow <= 0 ? "shake"
-        : spotting && hovering ? (sighting < .55 ? "head-lock" : "hover-strike")
-        : hovering && Math.sin(wingPhase * Math.PI * 2) > .35 ? "hover-strike"
+        : spotting && hovering ? "hover-strike"
         : "original";
       element.dataset.hdPose = hdPose;
       element.dataset.sighting = spotting && hovering ? "head-down" : "none";
@@ -317,7 +311,7 @@ export default function WebsiteGuide() {
       bank += ((turning ? Math.max(-12, Math.min(12, (wantX - v.x) * .035)) : 0) - bank) * Math.min(1, dt * 4);
       if (wings) {
         // Preserve the original artwork and continuous four-frame wing cycle.
-        const pose = perching || plunging ? 2 : gliding ? 0 : Math.floor(wingPhase * KINGFISHER_POSE_COUNT) % KINGFISHER_POSE_COUNT;
+        const pose = plunging ? 2 : gliding ? 0 : Math.floor(wingPhase * KINGFISHER_POSE_COUNT) % KINGFISHER_POSE_COUNT;
         const framePosition = `${-pose * BIRD}px 0px`;
         const hd = HD_POSES[hdPose];
         const image = hd ? `url("${hd}")` : "";
@@ -327,8 +321,8 @@ export default function WebsiteGuide() {
         if (position !== beat) { beat = position; wings.style.backgroundPosition = position; }
         element.dataset.pose = String(pose);
         // Tiny breaths and feather-shakes; the document position never jumps between poses.
-        const shake = hdPose === "shake" ? Math.sin(time / 28) * 3 : hdPose === "plunge" ? -32 : hdPose === "head-lock" ? -tilt : 0;
-        wings.style.transform = `rotate(${shake.toFixed(2)}deg) skewY(${bank.toFixed(2)}deg) scaleY(${(plunging ? .84 : perching ? .98 + Math.sin(time / 380) * .008 : 1).toFixed(3)})`;
+        const shake = hdPose === "shake" ? Math.sin(time / 28) * 3 : hdPose === "plunge" ? -32 : 0;
+        wings.style.transform = `rotate(${shake.toFixed(2)}deg) skewY(${bank.toFixed(2)}deg) scaleY(${(plunging ? .84 : 1).toFixed(3)})`;
       }
       if (water.current) water.current.style.transform = `translate(${(spot.x - 60).toFixed(1)}px, ${(spot.y - view - 22).toFixed(1)}px)`;
       if (name.current) {
@@ -343,15 +337,11 @@ export default function WebsiteGuide() {
         if (hover === 0 && distance < 26) { hover = GUIDE_HOVER_MS / 1000; setLabel(goal.label); }
         else if (hover > 0 && (hover -= dt) <= 0) {
           queue.shift(); hover = 0; setLabel(null);
-          // Alight briefly on the upper edge after introducing the icon; never click or add drawn feet.
-          const r = iconOf(goal.element).getBoundingClientRect();
-          const tipX = r.left + r.width / 2;
-          if (!goal.still && r.top > 130) queue.unshift({ kind: "point", x: Math.max(8, Math.min(innerWidth - BIRD - 8, tipX - 74)), y: r.top + top - 113, radius: 5, pace: 260, gain: 4, agility: 5, face: direction, still: true, perch: true, hold: 1.4 });
         }
       } else if (goal.exit) {
         if (screenY < -BIRD && settled) return stop(false);
       } else if (hover > 0) {
-        if ((hover -= dt) <= 0) { if (goal.perch) launch = .8; hover = 0; queue.shift(); }
+        if ((hover -= dt) <= 0) { hover = 0; queue.shift(); }
       } else if (goal.plunge ? beakDepth() >= spot.y - 4 || distance < 6 : distance < goal.radius) {
         if (goal.hold) hover = goal.hold;
         else { goal.then?.(); queue.shift(); }

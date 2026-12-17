@@ -374,3 +374,8 @@
 - [x] Remove distracting pose cycling and frozen-flight artwork; keep calm scan/head-lock and original flight.
 - [x] All 28 focused tests pass for retained hunting actions, rejected poses and one-second fish timing.
 - [x] PC/tablet/phone live checks pass at 1280×1800, 874×585 and 393×760: calm scan/head-lock, launch, dive, fish turn/swallow, continued original flight, no rejected poses and usable menus.
+
+# Continuous round-trip flight
+- [x] Removed sitting poses; icons use a steady original wingbeat, and fish-flip artwork is restricted to catches. All 29 tests pass, including the down-and-up journey and animated-icon facing lock.
+- [x] PC/tablet/phone checks pass for stable icon flight, no sitting poses, fish-only flip and menus; scrollable About pages return to the top.
+- [x] Homepage check at 874×585 passes: reaches the bottom (scroll 6998), returns to scroll 0, keeps original flight at icons, fishing-only flip and usable menu. Background video was paused for controlled-clock verification.
