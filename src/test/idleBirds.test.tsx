@@ -98,7 +98,11 @@ it("touches a real visible icon with its beak and names it without clicking it",
   for (let t = 0; t < 1500; t += 50) {
     advance(50);
     expect(kingfisher()).toHaveAttribute("data-direction", facing);
-    expect(kingfisher()).toHaveAttribute("data-hd-pose", "original");
+    expect(["original", "natural-perch"]).toContain(kingfisher()!.dataset.hdPose);
+    if (kingfisher()!.dataset.hdPose === "natural-perch") {
+      expect(kingfisher()).toHaveAttribute("data-feet", "gripping");
+      expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-natural-perch.webp");
+    }
     frames.add(kingfisher()!.dataset.pose!);
   }
   expect(frames.size).toBeGreaterThan(1);
@@ -111,6 +115,35 @@ it("touches a real visible icon with its beak and names it without clicking it",
 });
 it("mouse movement does not send the kingfisher away", () => {
   open(); advance(15_000); advance(1_000); fireEvent.pointerMove(window); advance(3_000); expect(kingfisher()).toBeInTheDocument();
+});
+it("uses one uninterrupted clock and interpolated two-wing strokes in regular flight", () => {
+  pageHeight(4000); open(); advance(15_000); advance(100);
+  let previous = Number(kingfisher()!.dataset.wingClock);
+  let blended = false;
+  for (let t = 0; t < 600; t += 16) {
+    advance(16);
+    const current = Number(kingfisher()!.dataset.wingClock);
+    expect(current).toBeGreaterThan(previous);
+    const overlay = kingfisher()!.querySelector(".kingfisher-wingblend") as HTMLElement;
+    const opacity = Number(overlay.style.opacity);
+    if (opacity > 0 && opacity < 1) blended = true;
+    expect(overlay.style.backgroundImage).toContain("kingfisher-steady-flight.webp");
+    previous = current;
+  }
+  expect(blended).toBe(true);
+});
+it("only perches with gripping feet after touching an icon and resumes tucked-foot flight", () => {
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 700, right: 740, top: 200, bottom: 240, width: 40, height: 40, x: 700, y: 200, toJSON: () => ({}) });
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<MemoryRouter><WebsiteGuide /><button aria-label="Open chat"><svg /></button></MemoryRouter>);
+  advance(15_000); until(() => kingfisher()?.dataset.action === "perch");
+  expect(kingfisher()).toHaveAttribute("data-hd-pose", "natural-perch");
+  expect(kingfisher()).toHaveAttribute("data-feet", "gripping");
+  expect(screen.queryByTestId("kingfisher-caught-fish")).toBeNull();
+  advance(1500);
+  expect(kingfisher()).toHaveAttribute("data-feet", "tucked");
+  expect(kingfisher()).not.toHaveAttribute("data-hd-pose", "natural-perch");
+  bounds.mockRestore(); rects.mockRestore();
 });
 it("clicking the website sends the bird away without swallowing the action", () => {
   const action = vi.fn(); render(<MemoryRouter><WebsiteGuide /><button onClick={action}>Continue</button></MemoryRouter>);
@@ -307,7 +340,7 @@ it("locks facing at an icon even when its animated centre crosses the screen mid
     left = window.innerWidth / 2 + (t % 100 ? -22 : 2);
     advance(50);
     expect(kingfisher()).toHaveAttribute("data-direction", "right");
-    expect(kingfisher()).toHaveAttribute("data-hd-pose", "original");
+    expect(["original", "natural-perch"]).toContain(kingfisher()!.dataset.hdPose);
   }
   bounds.mockRestore(); rects.mockRestore();
 });

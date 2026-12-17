@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import twoWingFlight from "../../assets/kingfisher/kingfisher-two-wing-flight.webp.asset.json";
+import twoWingFlight from "../../assets/kingfisher/kingfisher-steady-flight.webp.asset.json";
+import naturalPerch from "../../assets/kingfisher/kingfisher-natural-perch.webp.asset.json";
 import verticalPlunge from "../../assets/kingfisher/kingfisher-vertical-plunge.webp.asset.json";
 import angledStrike from "../../assets/kingfisher/kingfisher-angled-strike.webp.asset.json";
 
@@ -21,6 +22,8 @@ const HD_POSES: Record<string, string> = {
   "trophy": "/__l5e/assets-v1/726a5e46-2567-4260-bec5-262ee51855f0/hd-trophy-final.webp",
 };
 export const KINGFISHER_HD_POSES = Object.keys(HD_POSES);
+// Reverse through the middle strokes instead of snapping from downstroke to upstroke.
+const FLIGHT_STROKES = [0, 1, 2, 1];
 const HD_BILL: Record<string, [number, number]> = {"trophy": [140.0, 27.1], "flip": [131.2, 11.8], "gulp": [126.9, 10.2], "plunge": [139.4, 118.4]};
 const BEAK_Y = 58;
 /** Beak tip inside the sprite: 140px when facing right, 8px when facing left. */
@@ -64,7 +67,7 @@ function shown(selector: string) {
 export default function WebsiteGuide() {
   const { pathname } = useLocation();
   const [active, setActive] = useState(false);
-  useEffect(() => { [twoWingFlight.url, ...Object.values(HD_POSES)].forEach(src => { const image = new Image(); image.src = src; }); }, []);
+  useEffect(() => { [twoWingFlight.url, naturalPerch.url, ...Object.values(HD_POSES)].forEach(src => { const image = new Image(); image.src = src; }); }, []);
   const [label, setLabel] = useState<string | null>(null);
   const [fish, setFish] = useState(false);
   const [pool, setPool] = useState<"swim" | "splash" | null>(null);
@@ -119,6 +122,7 @@ export default function WebsiteGuide() {
     const element = bird.current;
     const body = element?.firstElementChild as HTMLElement | null;
     const wings = body?.firstElementChild as HTMLElement | null;
+    const blend = body?.querySelector<HTMLElement>(".kingfisher-wingblend");
     if (!element || !body) return;
     const page = document.documentElement;
     const limit = () => Math.max(0, page.scrollHeight - innerHeight);
@@ -132,6 +136,7 @@ export default function WebsiteGuide() {
     const visited = new Set<string>();
     const queue: Goal[] = [];
     let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, bank = 0, wet = 0;
+    let previousPose = "original", poseFade = 0, previousImage = "", previousSize = "", previousPosition = "";
     let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), afterIcon = false, ending = false, settled = true, excursion = false;
     let first = route, returning = heading < 0;
     const dives = limit() > innerHeight * 2.5 ? [random(.22, .36), random(.62, .78)] : [random(.3, .6)];
@@ -273,7 +278,8 @@ export default function WebsiteGuide() {
       flip += (direction - flip) * Math.min(1, dt * 7);
       const spotting = goal?.kind === "point" && Boolean(goal.hold) && goal.action !== "shake";
       const sighting = spotting && hovering ? (goal.hold! - hover) : 0;
-      const targetTilt = spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
+      const perching = !leaving.current && goal?.kind === "icon" && hover > 0 && hover < 1.3;
+      const targetTilt = perching ? 0 : spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
         : Math.max(-18, Math.min(plunging ? 78 : 22, v.y * (plunging ? .11 : .045)));
       tilt += (targetTilt - tilt) * Math.min(1, dt * 6);
       element.style.transform = `translate(${p.x.toFixed(1)}px, ${screenY.toFixed(1)}px)`;
@@ -281,11 +287,12 @@ export default function WebsiteGuide() {
       const climbing = !hovering && !plunging && v.y < -90;
       const turning = !hovering && !plunging && Math.abs(wantX - v.x) > 100;
       const gliding = cruising && !hovering && !plunging && !climbing && !turning && Math.sin(time / 1600) > .65;
-      element.dataset.action = swallow > .8 ? "catch" : swallow > 0 ? "swallow" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
+      element.dataset.action = perching ? "perch" : swallow > .8 ? "catch" : swallow > 0 ? "swallow" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
+      element.dataset.feet = perching ? "gripping" : "tucked";
       element.dataset.direction = direction > 0 ? "right" : "left";
       element.dataset.journey = heading > 0 ? "down" : "up";
       element.dataset.goal = goal?.kind ?? "exit";
-      const hdPose = swallow > .92 && goal?.kind === "point" && goal.action === "breach" ? "breach" : swallow > .82 ? "trophy" : swallow > .58 ? "flip" : swallow > 0 ? "gulp"
+      const hdPose = perching ? "natural-perch" : swallow > .92 && goal?.kind === "point" && goal.action === "breach" ? "breach" : swallow > .82 ? "trophy" : swallow > .58 ? "flip" : swallow > 0 ? "gulp"
         : plunging ? "plunge"
         : goal?.kind === "point" && goal.action === "breach" ? "breach"
         : goal?.kind === "point" && goal.action === "shake" ? "shake"
@@ -314,19 +321,44 @@ export default function WebsiteGuide() {
       bank += ((turning ? Math.max(-12, Math.min(12, (wantX - v.x) * .035)) : 0) - bank) * Math.min(1, dt * 4);
       if (wings) {
         // Both near and far wings share one clock in the aligned HD flight sheet.
-        const pose = plunging ? 2 : gliding ? 0 : Math.floor(wingPhase * KINGFISHER_POSE_COUNT) % KINGFISHER_POSE_COUNT;
+        const phase = (wingPhase % 1) * FLIGHT_STROKES.length;
+        const stroke = Math.floor(phase);
+        const pose = plunging ? 2 : gliding ? 1 : FLIGHT_STROKES[stroke];
         const framePosition = `${-pose * BIRD}px 0px`;
-        const hd = HD_POSES[hdPose];
+        const hd = perching ? naturalPerch.url : HD_POSES[hdPose];
         const image = `url("${hd ?? twoWingFlight.url}")`;
+        if (hdPose !== previousPose) {
+          previousImage = wings.style.backgroundImage;
+          previousSize = wings.style.backgroundSize;
+          previousPosition = wings.style.backgroundPosition;
+          previousPose = hdPose; poseFade = previousImage ? .08 : 0;
+        }
         if (wings.style.backgroundImage !== image) wings.style.backgroundImage = image;
         wings.style.backgroundSize = hd ? "148px 148px" : "592px 148px";
         const position = hd ? "0px 0px" : framePosition;
         if (position !== beat) { beat = position; wings.style.backgroundPosition = position; }
         element.dataset.pose = String(pose);
+        if (blend) {
+          const next = FLIGHT_STROKES[(stroke + 1) % FLIGHT_STROKES.length];
+          blend.style.backgroundImage = image;
+          blend.style.backgroundSize = wings.style.backgroundSize;
+          blend.style.backgroundPosition = `${-next * BIRD}px 0px`;
+          const fraction = phase - stroke;
+          blend.style.opacity = hd || gliding ? "0" : String(fraction * fraction * (3 - 2 * fraction));
+          if (poseFade > 0) {
+            blend.style.backgroundImage = previousImage;
+            blend.style.backgroundSize = previousSize;
+            blend.style.backgroundPosition = previousPosition;
+            blend.style.opacity = String(poseFade / .08);
+            poseFade = Math.max(0, poseFade - dt);
+          }
+          element.dataset.wingClock = wingPhase.toFixed(3);
+        }
         // Tiny breaths and feather-shakes; the document position never jumps between poses.
         const shake = hdPose === "shake" ? Math.sin(time / 28) * 3 : 0;
         // New hunting artwork is bill-right at rest; the body's tilt supplies the dive angle.
         wings.style.transform = `rotate(${shake.toFixed(2)}deg) skewY(${(hd ? 0 : bank).toFixed(2)}deg) scaleY(1)`;
+        if (blend) blend.style.transform = wings.style.transform;
       }
       if (water.current) water.current.style.transform = `translate(${(spot.x - 60).toFixed(1)}px, ${(spot.y - view - 22).toFixed(1)}px)`;
       if (name.current) {
@@ -360,6 +392,7 @@ export default function WebsiteGuide() {
     <div ref={bird} className="kingfisher-flight" data-testid="flying-kingfisher" data-pose-count={KINGFISHER_POSE_COUNT} aria-hidden="true">
       <div className="kingfisher-body">
         <div className="kingfisher-wingbeat" />
+        <div className="kingfisher-wingbeat kingfisher-wingblend" />
         {fish && <img ref={caughtFish} src="/website-guide/minnow.webp" alt="" className="kingfisher-fish kingfisher-caught-fish" data-testid="kingfisher-caught-fish" />}
       </div>
     </div>
