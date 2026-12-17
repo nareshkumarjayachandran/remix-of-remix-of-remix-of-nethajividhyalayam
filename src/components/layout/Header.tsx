@@ -125,9 +125,10 @@ const Header = ({ hideNav = false }: { hideNav?: boolean }) => {
           <div className="hidden sm:block text-center shrink-0">
             <Link to="/" className="no-underline">
               <p className="font-serif font-extrabold text-[23px] text-primary-foreground leading-tight tracking-tight">
-                NETHAJI VIDHYALAYAM
+                <span className="home-title-3d home-title-3d--nethaji">NETHAJI</span>{" "}
+                <span className="home-title-3d home-title-3d--vidhyalayam">VIDHYALAYAM</span>
               </p>
-              <p className="font-sans font-bold text-accent text-[11px] tracking-widest">
+              <p className="header-tagline-3d font-sans font-bold text-accent text-[11px] tracking-widest">
                 Nurturing Tomorrow's Leaders
               </p>
             </Link>
