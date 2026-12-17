@@ -6,8 +6,12 @@ let reduced = false;
 beforeEach(() => {
   vi.useFakeTimers(); reduced = false;
   vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: reduced, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+  Object.defineProperty(window, "scrollY", { configurable: true, writable: true, value: 0 });
+  vi.stubGlobal("scrollTo", (to: { top: number }) => { (window as unknown as { scrollY: number }).scrollY = to.top; });
+  pageHeight(0);
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); pageHeight(0); });
+const pageHeight = (value: number) => Object.defineProperty(document.documentElement, "scrollHeight", { configurable: true, value });
 const open = () => render(<MemoryRouter><WebsiteGuide /></MemoryRouter>);
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 const kingfisher = () => screen.queryByTestId("flying-kingfisher");
@@ -30,37 +34,53 @@ it("restarts the thirty seconds on activity before the flight", () => {
   open(); advance(20_000); fireEvent.pointerMove(window); advance(29_999);
   expect(kingfisher()).toBeNull(); advance(1); expect(kingfisher()).toBeInTheDocument();
 });
-it("flies continuously without skipping from one place to another", () => {
-  open(); advance(30_000); advance(100);
-  let previous = position();
+it("flies continuously across the page from left to right without skipping", () => {
+  pageHeight(4000); open(); advance(30_000); advance(100);
+  let previous = position(); const across = [previous[0]];
   for (let t = 0; t < 12_000; t += 100) {
     advance(100);
-    if (!kingfisher() || kingfisher()!.style.visibility === "hidden") break;
-    const now = position();
+    const now = position(); across.push(now[0]);
     expect(Math.hypot(now[0] - previous[0], now[1] - previous[1])).toBeLessThan(150);
     previous = now;
   }
-  expect(previous[1]).toBeGreaterThan(300);
+  expect(Math.max(...across) - Math.min(...across)).toBeGreaterThan(400);
 });
-it("does not carry a fish, then catches one that disappears within a second while still flying", () => {
+it("scrolls the page with the bird from top to bottom, then leaves without repeating", () => {
+  pageHeight(4000); open(); advance(30_000); advance(3_000);
+  expect(window.scrollY).toBeGreaterThanOrEqual(0);
+  until(() => !kingfisher(), 240_000);
+  expect(kingfisher()).toBeNull();
+  expect(window.scrollY).toBeGreaterThan(4000 - window.innerHeight - 5);
+  advance(90_000); expect(kingfisher()).toBeNull();
+  fireEvent.pointerMove(window); advance(30_000); expect(kingfisher()).toBeInTheDocument();
+});
+it("flies back up the page when the visitor is already at the bottom", () => {
+  pageHeight(4000); (window as unknown as { scrollY: number }).scrollY = 4000 - window.innerHeight;
+  open(); advance(30_000); until(() => !kingfisher(), 240_000);
+  expect(window.scrollY).toBeLessThan(5);
+});
+it("its own scrolling does not send the kingfisher away", () => {
+  pageHeight(4000); open(); advance(30_000); advance(1_000); fireEvent.scroll(window); advance(3_000); expect(kingfisher()).toBeInTheDocument();
+});
+it("hovers over a swimming fish, dives to catch it, and the fish is gone within a second while still flying", () => {
   open(); advance(30_000); advance(100);
   expect(screen.queryByTestId("kingfisher-caught-fish")).toBeNull();
+  until(() => screen.queryByTestId("kingfisher-water"));
+  expect(screen.getByTestId("kingfisher-water")).toHaveAttribute("data-state", "swim");
+  expect(screen.getByTestId("kingfisher-fish")).toBeInTheDocument();
+  expect(screen.queryByTestId("kingfisher-caught-fish")).toBeNull();
+  const above = position();
   until(() => screen.queryByTestId("kingfisher-caught-fish"));
   expect(screen.getByTestId("kingfisher-caught-fish")).toBeInTheDocument();
   expect(screen.queryByTestId("kingfisher-fish")).toBeNull();
+  expect(screen.getByTestId("kingfisher-water")).toHaveAttribute("data-state", "splash");
   const caught = position();
+  expect(caught[1]).toBeGreaterThan(above[1] + 100);
   advance(GUIDE_FISH_MS + 50);
   expect(screen.queryByTestId("kingfisher-caught-fish")).toBeNull();
+  expect(screen.queryByTestId("kingfisher-water")).toBeNull();
   expect(kingfisher()).toBeInTheDocument();
   expect(position()).not.toEqual(caught);
-});
-it("returns from the top for another flight after leaving at the bottom", () => {
-  open(); advance(30_000);
-  until(() => kingfisher()!.style.visibility === "hidden");
-  expect(kingfisher()!.style.visibility).toBe("hidden");
-  advance(5_200);
-  expect(kingfisher()!.style.visibility).toBe("visible");
-  expect(position()[1]).toBeLessThan(0);
 });
 it("touches a real visible icon with its beak and names it without clicking it", () => {
   const clicked = vi.fn();
@@ -71,7 +91,7 @@ it("touches a real visible icon with its beak and names it without clicking it",
   expect(screen.getByTestId("kingfisher-label")).toBeEmptyDOMElement();
   until(() => screen.getByTestId("kingfisher-label").textContent);
   expect(screen.getByTestId("kingfisher-label")).toHaveTextContent("Nethaji AI Assistant");
-  advance(2_000);
+  advance(1_500);
   const [x, y] = position();
   expect(Math.abs(x - 580)).toBeLessThan(4); expect(Math.abs(y - 162)).toBeLessThan(4);
   advance(1_000); expect(screen.getByTestId("kingfisher-label")).toBeEmptyDOMElement();

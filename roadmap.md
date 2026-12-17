@@ -341,3 +341,6 @@
 
 # Kingfisher natural flight
 - [x] One continuous top-to-bottom flight with tiny icon name labels, a one-second colourful fish catch, and no guide box, highlighter or close button; 16 tests and 769, 1280 and 393px browser flights passed.
+
+# Kingfisher whole-page flight
+- [x] Roam the entire page top to bottom and left to right with automatic scrolling, a hover-and-dive fish catch, and one journey without repeats; 18 tests and full real-time flights at 1280, 769 and 393px passed.
