@@ -159,6 +159,42 @@ it("uses a settled dive pose rather than flapping through the water", () => {
   expect(wings.style.backgroundImage).toContain("kingfisher-vertical-plunge.webp");
   expect(wings.style.transform).toContain("rotate(0.00deg)");
   expect(wings.style.transform).toContain("scaleY(1)");
+  expect(kingfisher()).toHaveAttribute("data-wing-mode", "folded");
+});
+
+it("varies powered wingbeats and short completed-stroke glides without changing the bird artwork", () => {
+  pageHeight(8000); open(); advance(15_000);
+  const modes = new Set<string>(), frames = new Set<string>();
+  let glideLength = 0, longestGlide = 0;
+  for (let t = 0; t < 35_000 && kingfisher(); t += 16) {
+    advance(16); if (!kingfisher()) break;
+    const bird = kingfisher()!;
+    modes.add(bird.dataset.wingMode!);
+    if (bird.dataset.wingMode === "glide") {
+      expect(bird).toHaveAttribute("data-pose", "0");
+      glideLength += 16; longestGlide = Math.max(longestGlide, glideLength);
+    } else glideLength = 0;
+    if (bird.dataset.hdPose === "original" && bird.dataset.wingMode !== "glide") frames.add(bird.dataset.pose!);
+    const scale = Number((bird.querySelector(".kingfisher-body") as HTMLElement).style.transform.match(/scaleX\(([-\d.]+)\)/)![1]);
+    expect(Math.abs(scale)).toBeGreaterThanOrEqual(.55);
+  }
+  expect(modes.has("cruise-beat")).toBe(true);
+  expect(modes.has("glide")).toBe(true);
+  expect(frames.size).toBe(4);
+  expect(longestGlide).toBeLessThanOrEqual(500);
+});
+
+it("increases wingbeat rate for a hovering icon without flipping its facing", () => {
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 700, right: 740, top: 200, bottom: 240, width: 40, height: 40, x: 700, y: 200, toJSON: () => ({}) });
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<MemoryRouter><WebsiteGuide /><button aria-label="Open chat"><svg /></button></MemoryRouter>);
+  advance(15_000); until(() => kingfisher()?.dataset.wingMode === "hover-beat");
+  const facing = kingfisher()!.dataset.direction;
+  advance(800);
+  expect(kingfisher()).toHaveAttribute("data-wing-mode", "hover-beat");
+  expect(Number(kingfisher()!.dataset.wingRate)).toBeGreaterThan(6);
+  expect(kingfisher()).toHaveAttribute("data-direction", facing);
+  bounds.mockRestore(); rects.mockRestore();
 });
 
 it("looks down and makes small continuous sighting bobs before plunging", () => {

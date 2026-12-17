@@ -392,3 +392,7 @@
 # Reject numbered kingfisher Poses 1–7
 - [x] Remove the seven unused pose asset references and save the owner's rejection, superseding the perching approval; regular flight and hunting remain unchanged.
 - [x] All 29 focused bird tests pass, including the full-journey exclusion check; build check passes. No new artwork or animation changes.
+
+# Varied natural wingbeats
+- [x] Add synchronized faster wingbeats, completed-stroke short glides, subtle stroke lift and smooth banking without changing artwork or reinstating Poses 1–7.
+- [x] All 31 focused tests pass. Browser checks at 1280×1800, 874×585 and 393×760 exercise four-frame flight, varied wingbeat modes and usable menus; desktop also shows short glides. Fishing and full round trip are covered by tests, not newly browser-checked.

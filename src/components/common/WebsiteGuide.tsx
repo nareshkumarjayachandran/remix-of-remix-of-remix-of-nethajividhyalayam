@@ -132,6 +132,7 @@ export default function WebsiteGuide() {
     const visited = new Set<string>();
     const queue: Goal[] = [];
     let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, bank = 0, wet = 0;
+    let wingRate = 4.5, glideRemaining = 0, poweredStrokes = 0, glideReady = false;
     let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), afterIcon = false, ending = false, settled = true, excursion = false;
     let first = route, returning = heading < 0;
     const dives = limit() > innerHeight * 2.5 ? [random(.22, .36), random(.62, .78)] : [random(.3, .6)];
@@ -277,10 +278,14 @@ export default function WebsiteGuide() {
         : Math.max(-18, Math.min(plunging ? 78 : 22, v.y * (plunging ? .11 : .045)));
       tilt += (targetTilt - tilt) * Math.min(1, dt * 6);
       element.style.transform = `translate(${p.x.toFixed(1)}px, ${screenY.toFixed(1)}px)`;
-      body.style.transform = `scaleX(${flip.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
+      // A turn presents a narrower profile, but never flattens the bird to zero width.
+      const facingScale = (flip < 0 ? -1 : 1) * Math.max(.55, Math.abs(flip));
+      body.style.transform = `scaleX(${facingScale.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
       const climbing = !hovering && !plunging && v.y < -90;
       const turning = !hovering && !plunging && Math.abs(wantX - v.x) > 100;
-      const gliding = cruising && !hovering && !plunging && !climbing && !turning && Math.sin(time / 1600) > .65;
+      const canGlide = cruising && !hovering && !plunging && !climbing && !turning && distance > 180 && swallow <= 0 && wet <= 0;
+      if (!canGlide) { glideRemaining = 0; glideReady = false; poweredStrokes = 0; }
+      const gliding = canGlide && glideRemaining > 0;
       element.dataset.action = swallow > .8 ? "catch" : swallow > 0 ? "swallow" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
       element.dataset.direction = direction > 0 ? "right" : "left";
       element.dataset.journey = heading > 0 ? "down" : "up";
@@ -309,12 +314,30 @@ export default function WebsiteGuide() {
         caughtFish.current.style.opacity = String(1 - Math.max(0, (gulp - .25) / .75));
         caughtFish.current.dataset.stage = elapsed < .42 ? "turn" : elapsed < .5 ? "head-first" : "swallow";
       }
-      // One continuous wing clock: changes of action never restart the stroke or freeze a random frame.
-      wingPhase += dt / (hovering ? .32 : climbing ? .38 : .52);
+      // Both wings keep one continuous clock: quick powered strokes, slower recovery,
+      // then a brief glide entered only after completing a stroke, not mid-beat.
+      const rate = hovering ? 6.2 : climbing || turning ? 5.6 : 4.5 + Math.sin(time / 730) * .35;
+      wingRate += (rate - wingRate) * Math.min(1, dt * 5);
+      const priorStroke = Math.floor(wingPhase);
+      if (gliding) glideRemaining = Math.max(0, glideRemaining - dt);
+      else {
+        wingPhase += dt * wingRate;
+        if (Math.floor(wingPhase) > priorStroke && canGlide) {
+          poweredStrokes++;
+          if (glideReady) {
+            wingPhase = Math.floor(wingPhase);
+            glideRemaining = .28 + (.5 + .5 * Math.sin(time / 1100)) * .18;
+            poweredStrokes = 0; glideReady = false;
+          } else if (poweredStrokes >= 5) glideReady = true;
+        }
+      }
+      element.dataset.wingMode = plunging ? "folded" : gliding ? "glide" : hovering ? "hover-beat" : climbing ? "climb-beat" : turning ? "turn-beat" : "cruise-beat";
+      element.dataset.wingRate = wingRate.toFixed(2);
       bank += ((turning ? Math.max(-12, Math.min(12, (wantX - v.x) * .035)) : 0) - bank) * Math.min(1, dt * 4);
       if (wings) {
-        // Both near and far wings share one clock in the aligned HD flight sheet.
-        const pose = plunging ? 2 : gliding ? 0 : Math.floor(wingPhase * KINGFISHER_POSE_COUNT) % KINGFISHER_POSE_COUNT;
+        // Unequal frame dwell gives the downstroke more snap than the recovery stroke.
+        const stroke = wingPhase % 1;
+        const pose = plunging ? 2 : gliding ? 0 : stroke < .18 ? 0 : stroke < .34 ? 1 : stroke < .59 ? 2 : 3;
         const framePosition = `${-pose * BIRD}px 0px`;
         const hd = HD_POSES[hdPose];
         const image = `url("${hd ?? twoWingFlight.url}")`;
@@ -326,7 +349,9 @@ export default function WebsiteGuide() {
         // Tiny breaths and feather-shakes; the document position never jumps between poses.
         const shake = hdPose === "shake" ? Math.sin(time / 28) * 3 : 0;
         // New hunting artwork is bill-right at rest; the body's tilt supplies the dive angle.
-        wings.style.transform = `rotate(${shake.toFixed(2)}deg) skewY(${(hd ? 0 : bank).toFixed(2)}deg) scaleY(1)`;
+        const lift = hd || gliding ? 0 : Math.sin(stroke * Math.PI * 2) * (hovering ? 1.1 : .65);
+        const featherPitch = hd || gliding ? 0 : Math.sin(stroke * Math.PI * 2) * 1.2;
+        wings.style.transform = `translateY(${lift.toFixed(2)}px) rotate(${(shake + featherPitch + (hd ? 0 : bank * .3)).toFixed(2)}deg) skewY(${(hd ? 0 : bank).toFixed(2)}deg) scaleY(1)`;
       }
       if (water.current) water.current.style.transform = `translate(${(spot.x - 60).toFixed(1)}px, ${(spot.y - view - 22).toFixed(1)}px)`;
       if (name.current) {
