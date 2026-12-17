@@ -351,4 +351,4 @@
 
 # Kingfisher desktop-pet inspired refinement
 - [x] Remove added feet and refine hovering, banking, dive and upward-recovery poses without copying desktop software artwork; 21 tests pass and real-time desktop/phone checks confirm visibility and menu use.
-- [ ] Verify continuous travel, fish catch, existing controls and phone/tablet/desktop presentation; a verified 100-pose downloadable library is not available.
+- [x] Verify whole-page travel, fish catch and menu use at 1280, 874, 769 and 393px; all seven flight actions observed and real-time catch/swallow passed. No verified 100-pose downloadable library was found.
