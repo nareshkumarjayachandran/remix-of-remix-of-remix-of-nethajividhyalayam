@@ -405,3 +405,7 @@
 # Final kingfisher feet in both placements
 - [x] Add a new natural-foot icon perch, preserving flight and water-exit feet.
 - [x] Verify phone-layout perching, water-exit feet and usable menu in real time; desktop actions previously checked, tablet not newly verified. Focused tests pass.
+
+# Kingfisher post-catch feet
+- [x] Update fish handling and wet-shiver artwork with approved short coral-orange feet.
+- [x] All 39 bird tests and build checks pass; real-time 1280×1800, 874×585 and 393×760 checks confirm all four new post-catch frames, visible wet-shiver feet, tucked normal flight and usable menus.

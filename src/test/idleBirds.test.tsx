@@ -345,6 +345,24 @@ it("retains natural water-exit feet then tucks them during normal flight", () =>
   expect(kingfisher()).toHaveAttribute("data-feet", "tucked");
 });
 
+it("keeps approved coral-orange feet in every fish-handling and wet-shiver pose", () => {
+  open(); advance(15_000);
+  const seen = new Set<string>();
+  for (let t = 0; t < 60000 && seen.size < 4; t += 16) {
+    advance(16);
+    const pose = kingfisher()?.dataset.hdPose;
+    if (pose && ["trophy", "flip", "gulp", "shake"].includes(pose)) {
+      seen.add(pose);
+      expect(kingfisher()).toHaveAttribute("data-feet", "tucked-visible");
+      const artwork = kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement;
+      expect(artwork.style.backgroundImage).toContain(`kingfisher-natural-feet-${pose}.webp`);
+    }
+  }
+  expect([...seen].sort()).toEqual(["flip", "gulp", "shake", "trophy"]);
+  until(() => kingfisher()?.dataset.hdPose === "original");
+  expect(kingfisher()).toHaveAttribute("data-feet", "tucked");
+});
+
 it("registers below-fold public icons but not hidden menus or duplicate labels", () => {
   const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 300, right: 340, top: 1800, bottom: 1840, width: 40, height: 40, x: 300, y: 1800, toJSON: () => ({}) });
   const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);

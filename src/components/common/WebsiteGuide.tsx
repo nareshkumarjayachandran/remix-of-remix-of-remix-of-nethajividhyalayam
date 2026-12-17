@@ -6,6 +6,10 @@ import angledStrike from "../../assets/kingfisher/kingfisher-angled-strike.webp.
 import vibrantBreach from "../../assets/kingfisher/kingfisher-vibrant-breach-clean.webp.asset.json";
 import vibrantRecovery from "../../assets/kingfisher/kingfisher-vibrant-recovery-clean.webp.asset.json";
 import naturalFootPerch from "../../assets/kingfisher/kingfisher-natural-foot-perch.webp.asset.json";
+import naturalFootTrophy from "../../assets/kingfisher/kingfisher-natural-feet-trophy.webp.asset.json";
+import naturalFootFlip from "../../assets/kingfisher/kingfisher-natural-feet-flip.webp.asset.json";
+import naturalFootGulp from "../../assets/kingfisher/kingfisher-natural-feet-gulp.webp.asset.json";
+import naturalFootShake from "../../assets/kingfisher/kingfisher-natural-feet-shake.webp.asset.json";
 
 export const GUIDE_IDLE_MS = 15_000;
 /** How long the kingfisher keeps its beak on one icon. */
@@ -18,15 +22,15 @@ const HD_POSES: Record<string, string> = {
   "icon-perch": naturalFootPerch.url,
   "breach": vibrantBreach.url,
   "recovery": vibrantRecovery.url,
-  "flip": "/__l5e/assets-v1/d3d88798-cd63-4d21-8bfe-2e9ae421b1e1/hd-flip-final.webp",
-  "gulp": "/__l5e/assets-v1/d7573ef1-c376-4010-8d9a-09b3adfea221/hd-gulp-final.webp",
+  "flip": naturalFootFlip.url,
+  "gulp": naturalFootGulp.url,
   "hover-strike": angledStrike.url,
   "plunge": verticalPlunge.url,
-  "shake": "/__l5e/assets-v1/99cc2f50-6bfd-4d04-af09-6c6af9db5c26/hd-shake-final.webp",
-  "trophy": "/__l5e/assets-v1/726a5e46-2567-4260-bec5-262ee51855f0/hd-trophy-final.webp",
+  "shake": naturalFootShake.url,
+  "trophy": naturalFootTrophy.url,
 };
 export const KINGFISHER_HD_POSES = Object.keys(HD_POSES);
-const HD_BILL: Record<string, [number, number]> = {"breach": [140, 37], "recovery": [140, 47], "trophy": [140.0, 27.1], "flip": [131.2, 11.8], "gulp": [126.9, 10.2], "plunge": [139.4, 118.4]};
+const HD_BILL: Record<string, [number, number]> = {"breach": [140, 37], "recovery": [140, 47], "trophy": [140, 66], "flip": [140, 27], "gulp": [140, 24], "plunge": [139.4, 118.4]};
 const BEAK_Y = 58;
 /** Beak tip inside the sprite: 140px when facing right, 8px when facing left. */
 const beakX = (direction: number) => 74 + 66 * direction;
@@ -338,7 +342,7 @@ export default function WebsiteGuide() {
         : spotting && hovering ? "hover-strike"
         : "original";
       element.dataset.hdPose = hdPose;
-      element.dataset.feet = perching ? "gripping" : hdPose === "recovery" ? "extended" : hdPose === "breach" ? "tucked-visible" : "tucked";
+      element.dataset.feet = perching ? "gripping" : hdPose === "recovery" ? "extended" : ["breach", "trophy", "flip", "gulp", "shake"].includes(hdPose) ? "tucked-visible" : "tucked";
       element.dataset.sighting = spotting && hovering ? "head-down" : "none";
       if (caughtFish.current && swallow > 0) {
         const [billX, billY] = HD_BILL[hdPose] ?? [140, 58];
