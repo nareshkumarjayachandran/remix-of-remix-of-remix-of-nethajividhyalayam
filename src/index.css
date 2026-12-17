@@ -6,7 +6,6 @@
 
 @layer components {
   .header-name-3d {
-    font-family: 'Roboto Slab', Georgia, serif;
     color: #fff;
     text-shadow:
       0 -0.5px 0 rgb(255 255 255 / .95),
