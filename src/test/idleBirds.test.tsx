@@ -385,6 +385,16 @@ it("introduces each available icon once in document order without activating lin
   expect(clicked).not.toHaveBeenCalled();
   bounds.mockRestore(); rects.mockRestore();
 });
+it("can settle at the final below-fold icon without forcing the camera to the page bottom", () => {
+  pageHeight(4000);
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => ({ left: 500, right: 540, top: 2700 - window.scrollY, bottom: 2740 - window.scrollY, width: 40, height: 40, x: 500, y: 2700 - window.scrollY, toJSON: () => ({}) }));
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<MemoryRouter><WebsiteGuide /><a href="/gallery"><svg />Gallery</a></MemoryRouter>);
+  advance(15_000); until(() => kingfisher()?.dataset.action === "perch", 60_000);
+  expect(kingfisher()).toHaveAttribute("data-feet", "gripping");
+  expect(screen.getByTestId("kingfisher-label")).toHaveTextContent("Gallery");
+  bounds.mockRestore(); rects.mockRestore();
+});
 
 it("never uses numbered Poses 1–7 or the other rejected sitting and frozen-flight poses", () => {
   // Numbered review sheet: 1 scan, 2 head-lock, 3 profile, 4 rear,

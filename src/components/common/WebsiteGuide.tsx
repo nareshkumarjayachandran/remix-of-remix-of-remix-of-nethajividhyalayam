@@ -300,8 +300,8 @@ export default function WebsiteGuide() {
       const most = limit();
       if (!leaving.current && most > 0 && !goal.still) {
         // On the last stretch the page settles fully at its end.
-        const wish = ending ? (heading > 0 ? most : 0) : Math.max(0, Math.min(most, p.y + BIRD / 2 - innerHeight * (heading > 0 ? .45 : .55)));
-        const target = heading > 0 ? Math.max(camera, wish) : Math.min(camera, wish);
+        const wish = ending && goal.kind !== "icon" ? (heading > 0 ? most : 0) : Math.max(0, Math.min(most, p.y + BIRD / 2 - innerHeight * (heading > 0 ? .45 : .55)));
+        const target = goal.kind === "icon" ? wish : heading > 0 ? Math.max(camera, wish) : Math.min(camera, wish);
         camera += (target - camera) * Math.min(1, dt * (ending ? 5 : 2.4));
         settled = !ending || Math.abs(target - camera) < 1;
         if (Math.abs(camera - top) > .5) window.scrollTo({ top: camera, behavior: "instant" });
