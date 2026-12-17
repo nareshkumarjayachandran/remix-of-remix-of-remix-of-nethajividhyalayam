@@ -6,6 +6,8 @@
 
 @layer components {
   .header-name-3d {
+    font-family: "Archivo Black", sans-serif;
+    font-weight: 400;
     color: #fff;
     text-shadow:
       0 -0.5px 0 rgb(255 255 255 / .95),
