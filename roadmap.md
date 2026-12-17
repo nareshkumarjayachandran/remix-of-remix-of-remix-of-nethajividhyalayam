@@ -388,8 +388,3 @@
 # Additional kingfisher dive references
 - [x] Create original vertical plunge and spread-wing angled strike artwork inspired by the owner's two new references; stock photographs are not copied into the app.
 - [x] Connect only the hunting poses, preserving regular flight and controls; 29 tests pass, both 296px images decode and appear during a controlled-clock desktop hunt, and the menu remains usable. Phone/tablet appearance was not newly checked.
-
-# Synchronized wings and natural feet
-- [x] Stabilize the flight head and interpolate both wings on one uninterrupted clock; preserve the original two-wing artwork.
-- [x] Add a calm branch-gripping red-foot perch after icon contact, then resume tucked-foot flight; no fidgety poses.
-- [x] All 31 focused tests pass. Controlled-clock PC/tablet/phone checks confirm decoded perch artwork, visible feet, resumed flight and usable menus; full fishing/round trip covered by tests, not newly browser-checked.
