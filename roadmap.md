@@ -338,3 +338,6 @@
 # Kingfisher flying guide
 - [x] Replace alternating portraits with one realistic animated flying kingfisher, playful fish catching and automatic feature introductions on the visible page.
 - [x] Verify beak targeting, navigation, dismissal and desktop/tablet/phone fit; 17 tests and three-size browser checks passed, including all eight tips and real assistant/menu actions.
+
+# Kingfisher natural flight
+- [x] One continuous top-to-bottom flight with tiny icon name labels, a one-second colourful fish catch, and no guide box, highlighter or close button; 16 tests and 769, 1280 and 393px browser flights passed.

@@ -1,61 +1,81 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Compass, X } from "lucide-react";
+import { useLocation } from "react-router-dom";
 
 export const GUIDE_IDLE_MS = 30_000;
-export const GUIDE_STEP_MS = 10_000;
-const steps = [
-  { title: "Nethaji AI Assistant", text: "Tap our assistant to ask about the school, admissions, learning and school timings.", selector: 'button[aria-label="Open chat"]', action: "Open assistant" },
-  { title: "Explore the website", text: "Use this menu to discover school information, academics, facilities and helpful tools.", selector: 'button[aria-label="Open menu"]', action: "Open menu" },
-  { title: "Celebrations & announcements", text: "Find school celebrations, event posters and videos. Visit Events for more school moments.", selector: 'section[aria-label="School Celebration Announcement"]', action: "View events", path: "/events" },
-  { title: "Live Translator", text: "Explore live translation, conversations, voice notes, photos and videos.", selector: 'a[href="/live-translator"]', action: "Open translator", path: "/live-translator" },
-  { title: "Parents photo albums", text: "Open private event albums using the passcode shared by the school.", selector: 'a[href="/parents-gallery"]', action: "Open parents gallery", path: "/parents-gallery" },
-  { title: "School calendar", text: "Browse school dates and Chennai Panchangam in the academic calendar.", selector: 'a[href="/calendar"]', action: "View calendar", path: "/calendar" },
-  { title: "Gallery & school life", text: "Discover campus photographs and school activities in our public gallery.", selector: 'a[href="/gallery"]', action: "Open gallery", path: "/gallery" },
-  { title: "Admissions & contact", text: "Explore admissions information. Use the website menu to reach Contact whenever you need help.", selector: 'a[href="/admissions"]', action: "View admissions", path: "/admissions" },
+/** How long the kingfisher keeps its beak on one icon. */
+export const GUIDE_HOVER_MS = 2_600;
+/** How long a caught fish stays in the beak before it is swallowed. */
+export const GUIDE_FISH_MS = 1_000;
+const REST_SECONDS = 5;
+const BIRD = 148;
+const BEAK_Y = 58;
+/** Beak tip inside the sprite: 140px when facing right, 8px when facing left. */
+const beakX = (direction: number) => 74 + 66 * direction;
+
+const stops = [
+  { label: "Website menu", selector: 'button[aria-label="Open menu"]' },
+  { label: "Facebook", selector: 'a[href*="facebook.com"]' },
+  { label: "X", selector: 'a[href*="x.com/"]' },
+  { label: "YouTube", selector: 'a[href*="youtube.com/@"]' },
+  { label: "Instagram", selector: 'a[href*="instagram.com"]' },
+  { label: "Live Translator", selector: 'a[href="/live-translator"]' },
+  { label: "Parents Photo Albums", selector: 'a[href="/parents-gallery"]' },
+  { label: "School Calendar", selector: 'a[href="/calendar"]' },
+  { label: "Gallery", selector: 'a[href="/gallery"]' },
+  { label: "Admissions", selector: 'a[href="/admissions"]' },
+  { label: "Nethaji AI Assistant", selector: 'button[aria-label="Open chat"]' },
 ];
 
-function visibleTarget(selector: string) {
-  return Array.from(document.querySelectorAll<HTMLElement>(selector)).find(el => {
-    const r = el.getBoundingClientRect();
-    return el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && r.left < innerWidth && r.right > 0;
-  });
+type Leg =
+  | { kind: "icon"; element: HTMLElement; label: string }
+  | { kind: "fish"; x: number; y: number; direction?: number; shown?: boolean }
+  | { kind: "exit"; x: number; direction?: number };
+
+const iconOf = (element: HTMLElement) => element.querySelector<HTMLElement | SVGElement>("svg, img") || element;
+function onScreen(element: Element) {
+  const r = element.getBoundingClientRect();
+  return element.getClientRects().length > 0 && r.width > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
+}
+function shown(selector: string) {
+  return Array.from(document.querySelectorAll<HTMLElement>(selector)).find(el => getComputedStyle(el).visibility !== "hidden" && onScreen(iconOf(el)));
 }
 
-/** A non-modal guide: no backdrop, focus capture, speech, or automatic page changes. */
+/** A non-modal flying guide: no card, backdrop, highlight, focus capture, speech or clicks. */
 export default function WebsiteGuide() {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const [step, setStep] = useState<number | null>(null);
-  const [rect, setRect] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
-  const card = useRef<HTMLElement>(null);
-  const target = useRef<HTMLElement>();
-  const dismissed = useRef(false);
-  const flyingBird = useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = useState(false);
-  const [landing, setLanding] = useState(false);
-  const [facingLeft, setFacingLeft] = useState(false);
+  const [active, setActive] = useState(false);
+  const [label, setLabel] = useState<string | null>(null);
+  const [fish, setFish] = useState<{ x: number; y: number } | "caught" | null>(null);
+  const bird = useRef<HTMLDivElement>(null);
+  const name = useRef<HTMLDivElement>(null);
+  const leaving = useRef(false);
+  const flying = useRef(false);
+  const restart = useRef(() => {});
 
   useEffect(() => {
-    dismissed.current = false;
-    setStep(null);
-    setPaused(false);
+    flying.current = false;
+    setActive(false);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let timer: ReturnType<typeof setTimeout>;
     const reset = () => {
       clearTimeout(timer);
-      if (dismissed.current || document.hidden || reduced.matches) return;
+      if (document.hidden || reduced.matches) return;
       timer = setTimeout(() => {
         const editing = document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
         const playing = Array.from(document.querySelectorAll<HTMLMediaElement>("video[controls], audio")).some(el => !el.paused && !el.ended);
-        const menu = visibleTarget('button[aria-label="Close menu"]')?.getBoundingClientRect();
-        const menuVisible = menu && menu.left < innerWidth && menu.right > 0;
-        if (editing || playing || menuVisible || visibleTarget('[role="dialog"]') || visibleTarget('input#school-chat-message')) reset();
-        else setStep(0);
+        const menu = document.querySelector('button[aria-label="Close menu"]');
+        const busy = editing || playing || (menu && onScreen(menu)) || shown('[role="dialog"]') || shown("input#school-chat-message");
+        if (busy) reset();
+        else { leaving.current = false; flying.current = true; setActive(true); }
       }, GUIDE_IDLE_MS);
     };
-    const activity = () => { if (!card.current) reset(); };
-    const visibility = () => { setStep(null); reset(); };
+    restart.current = reset;
+    // Looking around with the mouse keeps the bird; any real use of the website sends it away.
+    const activity = (event: Event) => {
+      if (!flying.current) reset();
+      else if (event.type !== "pointermove") leaving.current = true;
+    };
+    const visibility = () => { flying.current = false; setActive(false); reset(); };
     const events = ["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchstart", "focusin"];
     events.forEach(e => window.addEventListener(e, activity, { passive: true, capture: true }));
     document.addEventListener("visibilitychange", visibility);
@@ -69,106 +89,99 @@ export default function WebsiteGuide() {
     };
   }, [pathname]);
 
-  const close = () => { dismissed.current = true; setStep(null); };
   useEffect(() => {
-    if (step === null || paused) return;
-    const timer = setTimeout(() => setStep((value) => value === null ? null : (value + 1) % steps.length), GUIDE_STEP_MS);
-    return () => clearTimeout(timer);
-  }, [step, paused]);
-  useEffect(() => {
-    if (step === null) { setRect(null); target.current = undefined; return; }
-    const update = () => {
-      target.current = visibleTarget(steps[step].selector);
-      const r = target.current?.getBoundingClientRect();
-      setRect(r && r.top < innerHeight && r.bottom > 0 ? { top: Math.max(4, r.top - 5), left: Math.max(4, r.left - 5), width: Math.min(r.width + 10, innerWidth - 8), height: Math.min(r.height + 10, innerHeight - 8) } : null);
+    if (!active) { setLabel(null); setFish(null); return; }
+    const element = bird.current;
+    const body = element?.firstElementChild as HTMLElement | null;
+    if (!element || !body) return;
+    const p = { x: 0, y: 0 };
+    const v = { x: 0, y: 0 };
+    let frame = 0, last = 0, flip = 1, tilt = 0, index = 0, hover = 0, rest = 0, swallow = 0, direction = 1;
+    let legs: Leg[] = [];
+
+    // One unbroken journey: in from the top, icon to icon downwards, a fish on the way, out at the bottom.
+    const plan = () => {
+      const icons = stops
+        .map(stop => ({ kind: "icon" as const, label: stop.label, element: shown(stop.selector) }))
+        .filter((leg): leg is Leg & { kind: "icon" } => Boolean(leg.element))
+        .sort((a, b) => iconOf(a.element).getBoundingClientRect().top - iconOf(b.element).getBoundingClientRect().top);
+      const upper = icons.filter(leg => iconOf(leg.element).getBoundingClientRect().top < innerHeight * .6).length;
+      legs = [...icons.slice(0, upper), { kind: "fish", x: innerWidth * .42, y: innerHeight - 64 }, ...icons.slice(upper), { kind: "exit", x: innerWidth * .3 }];
+      index = 0; hover = 0;
+      p.x = innerWidth * .1; p.y = -BIRD - 20; v.x = 120; v.y = 160;
+      element.style.visibility = "visible";
     };
-    target.current = visibleTarget(steps[step].selector);
-    if (target.current && step !== 0) target.current.scrollIntoView({ block: "center", behavior: "instant" });
-    update();
-    setLanding(false);
-    const element = target.current;
-    const icon = element?.querySelector("svg") || element;
-    const bounds = icon?.getBoundingClientRect();
-    const inView = bounds && bounds.top >= 0 && bounds.bottom <= innerHeight && bounds.left >= 0 && bounds.right <= innerWidth;
-    const tipX = inView ? bounds.left + bounds.width / 2 : innerWidth * (step % 2 ? .25 : .75);
-    const tipY = inView ? bounds.top + bounds.height / 2 : Math.min(innerHeight - 110, innerHeight * .6);
-    const left = tipX < innerWidth / 2;
-    setFacingLeft(left);
-    const x = tipX - (left ? 8 : 140);
-    const y = tipY - 58;
-    const startX = left ? innerWidth - 160 : 8;
-    const bottom = Math.max(60, innerHeight - 180);
-    const bird = flyingBird.current;
-    const animation = bird?.animate?.([
-      { transform: `translate(${startX}px, 12px)`, offset: 0 },
-      { transform: `translate(${innerWidth * .35}px, ${innerHeight * .3}px)`, offset: .22 },
-      { transform: `translate(${innerWidth * .55}px, ${bottom}px)`, offset: .48 },
-      { transform: `translate(${innerWidth * .65}px, ${bottom - 50}px)`, offset: .62 },
-      { transform: `translate(${x}px, ${y}px)`, offset: 1 },
-    ], { duration: 3800, easing: "ease-in-out", fill: "forwards" });
-    let tracking = 0;
-    const followIcon = () => {
-      const r = (target.current?.querySelector("svg") || target.current)?.getBoundingClientRect();
-      if (r && bird && r.top >= 0 && r.bottom <= innerHeight) {
-        const l = r.left + r.width / 2 < innerWidth / 2;
-        setFacingLeft(l);
-        bird.style.transform = `translate(${r.left + r.width / 2 - (l ? 8 : 140)}px, ${r.top + r.height / 2 - 58}px)`;
+    const next = () => { index += 1; hover = 0; setLabel(null); };
+    const stop = () => { flying.current = false; setActive(false); restart.current(); };
+
+    const tick = (time: number) => {
+      frame = requestAnimationFrame(tick);
+      const dt = last ? Math.min(.032, (time - last) / 1000) : .016;
+      last = time;
+      if (swallow > 0 && (swallow -= dt) <= 0) setFish(null);
+      if (rest > 0 && !leaving.current) { if ((rest -= dt) <= 0) plan(); return; }
+      if (rest > 0) return stop();
+
+      const leg = legs[index];
+      let goalX = p.x, goalY = p.y, stiffness = 7;
+      if (leaving.current) {
+        direction = flip >= 0 ? 1 : -1; goalX = p.x + direction * 40; goalY = -BIRD - 120; stiffness = 16;
+        if (p.y < -BIRD) return stop();
+      } else if (leg.kind === "icon") {
+        if (!leg.element.isConnected || !onScreen(iconOf(leg.element))) return next();
+        const r = iconOf(leg.element).getBoundingClientRect();
+        const tipX = r.left + r.width / 2, tipY = r.top + r.height / 2;
+        direction = tipX > innerWidth / 2 ? 1 : -1;
+        goalX = tipX - beakX(direction);
+        goalY = tipY - BEAK_Y + (hover > 0 ? Math.sin(time / 260) * 2 : 0);
+      } else {
+        leg.direction ??= leg.x > p.x + BIRD / 2 ? 1 : -1;
+        direction = leg.direction;
+        goalX = leg.x - beakX(direction);
+        goalY = leg.kind === "fish" ? leg.y - BEAK_Y : innerHeight + BIRD + 120;
+        if (leg.kind === "fish" && !leg.shown) { leg.shown = true; setFish({ x: leg.x, y: leg.y }); }
       }
-      tracking = requestAnimationFrame(followIcon);
-    };
-    if (animation) animation.onfinish = () => { animation.cancel(); setLanding(true); followIcon(); };
-    const arrival = !animation ? setTimeout(() => setLanding(true), 3800) : undefined;
-    const outside = (e: PointerEvent) => { if (!card.current?.contains(e.target as Node)) close(); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
-    const reposition = () => { update(); const r = (target.current?.querySelector("svg") || target.current)?.getBoundingClientRect();
-      if (r && bird && r.top >= 0 && r.bottom <= innerHeight) { animation?.finish(); setLanding(true); const l = r.left + r.width / 2 < innerWidth / 2; setFacingLeft(l); bird.style.transform = `translate(${r.left + r.width / 2 - (l ? 8 : 140)}px, ${r.top + r.height / 2 - 58}px)`; }
-    };
-    window.addEventListener("scroll", reposition, true);
-    window.addEventListener("resize", reposition);
-    window.addEventListener("pointerdown", outside, true);
-    window.addEventListener("keydown", key);
-    return () => {
-      clearTimeout(arrival);
-      cancelAnimationFrame(tracking);
-      animation?.cancel();
-      window.removeEventListener("scroll", reposition, true);
-      window.removeEventListener("resize", reposition);
-      window.removeEventListener("pointerdown", outside, true);
-      window.removeEventListener("keydown", key);
-    };
-  }, [step]);
 
-  if (step === null) return null;
-  const current = steps[step];
+      const damping = 2 * Math.sqrt(stiffness);
+      v.x += (stiffness * (goalX - p.x) - damping * v.x) * dt;
+      v.y += (stiffness * (goalY - p.y) - damping * v.y) * dt;
+      p.x += v.x * dt; p.y += v.y * dt;
+      flip += (direction - flip) * Math.min(1, dt * 7);
+      tilt += (Math.max(-16, Math.min(20, v.y * .035)) - tilt) * Math.min(1, dt * 6);
+      element.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      body.style.transform = `scaleX(${flip.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
+      if (name.current) {
+        const half = name.current.offsetWidth / 2 + 8;
+        const below = p.y + BIRD - 22;
+        name.current.style.left = `${Math.max(half, Math.min(innerWidth - half, p.x + BIRD / 2))}px`;
+        name.current.style.top = `${below > innerHeight - 34 ? p.y - 6 : below}px`;
+      }
+      if (leaving.current) return;
 
+      const distance = Math.hypot(goalX - p.x, goalY - p.y);
+      if (leg.kind === "icon") {
+        if (hover === 0 && distance < 26) { hover = GUIDE_HOVER_MS / 1000; setLabel(leg.label); }
+        else if (hover > 0 && (hover -= dt) <= 0) next();
+      } else if (leg.kind === "fish") {
+        if (distance < 16) { setFish("caught"); swallow = GUIDE_FISH_MS / 1000; next(); }
+      } else if (p.y > innerHeight + BIRD) {
+        element.style.visibility = "hidden"; rest = REST_SECONDS;
+      }
+    };
+    plan();
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [active]);
+
+  if (!active) return null;
   return <>
-    <div key={step} ref={flyingBird} className={`kingfisher-flight ${landing ? "kingfisher-arrived" : ""}`} data-testid="flying-kingfisher" data-landed={landing} aria-hidden="true">
-      <div className={facingLeft ? "kingfisher-facing-left" : ""}>
-        <div className="kingfisher-wingbeat">
-
-        </div>
-        <img src="/website-guide/minnow.webp" alt="" className="kingfisher-caught-fish" />
+    <div ref={bird} className="kingfisher-flight" data-testid="flying-kingfisher" aria-hidden="true">
+      <div className="kingfisher-body">
+        <div className="kingfisher-wingbeat" />
+        {fish === "caught" && <img src="/website-guide/minnow.webp" alt="" className="kingfisher-fish kingfisher-caught-fish" data-testid="kingfisher-caught-fish" />}
       </div>
     </div>
-    {!landing && <img key={`fish-${step}`} src="/website-guide/minnow.webp" alt="" className="kingfisher-play-fish" style={{ left: `calc(55vw + ${facingLeft ? 8 : 140}px)` }} aria-hidden="true" />}
-    {rect && <div data-testid="guide-highlight" className="website-guide-highlight" style={rect} aria-hidden="true" />}
-    <aside ref={card} className="website-guide" aria-label="Website guide" data-testid="website-guide" style={rect ? { left: facingLeft ? "auto" : undefined, right: facingLeft ? 12 : undefined, top: Math.max(12, Math.min(rect.top, innerHeight - 260)), bottom: "auto" } : undefined} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setPaused(false); }}>
-      <button className="website-guide-close" aria-label="Close website guide" onClick={close}><X size={18} /></button>
-      <div className="website-guide-heading"><Compass size={14} /> Website guide <span>{step + 1} / {steps.length}</span></div>
-      <div className="website-guide-body">
-        <div aria-live="polite"><h2>{current.title}</h2><p>{current.text}</p></div>
-      </div>
-      <button className="website-guide-action" onClick={() => {
-        const element = target.current;
-        close();
-        if (current.path) navigate(current.path);
-        else element?.click();
-      }}>{current.action} <ArrowRight size={14} /></button>
-      <div className="website-guide-navigation">
-        <button disabled={step === 0} onClick={() => setStep(step - 1)}><ArrowLeft size={14} /> Back</button>
-        <span>Kingfisher is your guide</span>
-        <button onClick={() => step === steps.length - 1 ? close() : setStep(step + 1)}>{step === steps.length - 1 ? "Finish" : "Next"} <ArrowRight size={14} /></button>
-      </div>
-    </aside>
+    {fish && fish !== "caught" && <img src="/website-guide/minnow.webp" alt="" className="kingfisher-fish kingfisher-play-fish" data-testid="kingfisher-fish" style={{ left: fish.x - 17, top: fish.y - 9 }} aria-hidden="true" />}
+    <div ref={name} className={`kingfisher-label ${label ? "kingfisher-label-shown" : ""}`} data-testid="kingfisher-label">{label}</div>
   </>;
 }

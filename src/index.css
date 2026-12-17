@@ -975,28 +975,15 @@
 }
 
 @layer components {
-  .website-guide { position: fixed; bottom: 22px; left: 18px; z-index: 90; width: min(320px, calc(100vw - 36px)); padding: 14px; border: 1px solid hsl(var(--primary) / .25); border-radius: 20px; background: hsl(var(--card)); color: hsl(var(--card-foreground)); box-shadow: 0 12px 40px hsl(var(--foreground) / .18); }
-  .website-guide-heading { display: flex; align-items: center; gap: 6px; color: hsl(var(--primary)); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding-right: 26px; }
-  .website-guide-heading span { margin-left: auto; color: hsl(var(--muted-foreground)); }
-  .website-guide-close { position: absolute; right: 9px; top: 9px; padding: 5px; border-radius: 50%; }
-  .website-guide-body { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
-  .kingfisher-flight { position: fixed; top: 0; left: 0; width: 148px; height: 148px; z-index: 89; pointer-events: none; filter: drop-shadow(0 5px 4px hsl(var(--foreground) / .2)); }
-  .kingfisher-facing-left { transform: scaleX(-1); }
+  .kingfisher-flight { position: fixed; top: 0; left: 0; width: 148px; height: 148px; z-index: 89; pointer-events: none; will-change: transform; transform: translate(-200px, -200px); filter: drop-shadow(0 5px 4px hsl(var(--foreground) / .2)); }
+  .kingfisher-body { position: relative; width: 148px; height: 148px; }
   .kingfisher-wingbeat { width: 148px; height: 148px; background-image: url('/website-guide/kingfisher-wingbeat.webp'); background-size: 592px 148px; animation: kingfisher-wingbeat .56s steps(4) infinite; }
-  .kingfisher-caught-fish { position: absolute; left: 125px; top: 60px; width: 24px; height: 12px; object-fit: contain; transform: rotate(75deg); opacity: 0; animation: kingfisher-catch 3.8s linear forwards; }
-  .kingfisher-play-fish { position: fixed; left: calc(55vw + 130px); top: calc(100vh - 122px); width: 24px; height: 12px; z-index: 88; pointer-events: none; animation: kingfisher-fish-leap 3.8s linear forwards; }
+  .kingfisher-fish { width: 34px; height: 18px; object-fit: contain; pointer-events: none; filter: sepia(1) saturate(7) hue-rotate(-18deg) brightness(1.08) drop-shadow(0 1px 1px hsl(var(--foreground) / .3)); }
+  .kingfisher-caught-fish { position: absolute; left: 124px; top: 56px; transform: rotate(72deg); }
+  .kingfisher-play-fish { position: fixed; z-index: 88; animation: kingfisher-fish-leap 1.6s ease-in-out infinite alternate; }
+  .kingfisher-label { position: fixed; z-index: 90; max-width: calc(100vw - 16px); padding: 3px 10px; border-radius: 999px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 12px; font-weight: 700; line-height: 1.4; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, 4px); transition: opacity .35s ease, transform .35s ease; box-shadow: 0 4px 12px hsl(var(--foreground) / .22); }
+  .kingfisher-label-shown { opacity: 1; transform: translate(-50%, 0); }
   @keyframes kingfisher-wingbeat { from { background-position: 0 0; } to { background-position: -592px 0; } }
-  @keyframes kingfisher-catch { 0%, 47% { opacity: 0; } 48%, 100% { opacity: 1; } }
-  @keyframes kingfisher-fish-leap { 0%, 28% { opacity: 0; transform: translateY(12px) rotate(-20deg); } 34%, 47% { opacity: 1; transform: translateY(0) rotate(15deg); } 48%, 100% { opacity: 0; } }
-  .website-guide h2 { font-size: 16px; font-weight: 700; line-height: 1.25; margin-bottom: 6px; }
-  .website-guide p { font-size: 12px; line-height: 1.6; color: hsl(var(--muted-foreground)); }
-  .website-guide-action { width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; padding: 9px; border-radius: 10px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 12px; font-weight: 600; }
-  .website-guide-navigation { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 12px; }
-  .website-guide-navigation button { display: flex; align-items: center; gap: 4px; padding: 5px 0; font-weight: 600; }
-  .website-guide-navigation button:disabled { opacity: .35; }
-  .website-guide-navigation span { font-size: 9px; color: hsl(var(--muted-foreground)); }
-  .website-guide button:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: 3px; }
-  .website-guide-highlight { position: fixed; z-index: 85; pointer-events: none; border: 3px solid hsl(var(--accent)); border-radius: 14px; box-shadow: 0 0 0 4px hsl(var(--accent) / .16); }
-  @media (max-width: 639px) { .website-guide { left: 10px; bottom: 90px; width: min(300px, calc(100vw - 20px)); padding: 12px; } }
+  @keyframes kingfisher-fish-leap { from { transform: translateY(46px) rotate(-55deg); } to { transform: translateY(-6px) rotate(-12deg); } }
 
 }
