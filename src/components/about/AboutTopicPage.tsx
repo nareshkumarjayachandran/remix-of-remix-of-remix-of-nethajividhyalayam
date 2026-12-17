@@ -57,7 +57,7 @@ const leadership = [
 ];
 
 const TopicBanner = ({ topic }: { topic: AboutTopic }) => (
-  <section className="bg-primary text-primary-foreground py-16 md:py-20">
+  <section className="bg-primary text-primary-foreground py-8 md:py-10">
     <div className="container-custom text-center">
       <p className="text-accent font-semibold mb-2 uppercase tracking-wider text-sm">{topics[topic].eyebrow}</p>
       <h1 className="font-serif text-4xl md:text-5xl font-bold mb-4">{topics[topic].title}</h1>
