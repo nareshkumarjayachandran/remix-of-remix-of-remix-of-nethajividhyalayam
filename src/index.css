@@ -977,12 +977,7 @@
 @layer components {
   .kingfisher-flight { position: fixed; top: 0; left: 0; width: 148px; height: 148px; z-index: 89; pointer-events: none; will-change: transform; transform: translate(-200px, -200px); filter: drop-shadow(0 5px 4px hsl(var(--foreground) / .2)); }
   .kingfisher-body { position: relative; width: 148px; height: 148px; }
-  .kingfisher-wingbeat { width: 148px; height: 148px; background-image: url('/website-guide/kingfisher-wingbeat.webp'); background-size: 592px 148px; animation: kingfisher-wingbeat .56s steps(4) infinite; }
-  .kingfisher-feet { position: absolute; left: 69px; top: 98px; display: flex; gap: 8px; opacity: .65; transform: scaleY(.45); transform-origin: top; transition: transform .35s, opacity .35s; }
-  .kingfisher-feet i { display: block; width: 3px; height: 13px; background: #be6545; border-radius: 2px; transform: rotate(12deg); }
-  .kingfisher-feet i::after { content: ""; display: block; position: relative; top: 10px; left: -4px; width: 11px; height: 3px; border-radius: 50%; background: #a85036; transform: rotate(-12deg); }
-  .kingfisher-flight[data-action="perch"] .kingfisher-feet { opacity: 1; transform: scaleY(1); }
-  .kingfisher-flight[data-action="perch"] .kingfisher-wingbeat, .kingfisher-flight[data-action="glide"] .kingfisher-wingbeat { animation-play-state: paused; }
+  .kingfisher-wingbeat { width: 148px; height: 148px; background-image: url('/website-guide/kingfisher-wingbeat.webp'); background-size: 592px 148px; transform-origin: 74px 74px; transition: transform .18s ease-out; will-change: transform; }
   @keyframes kingfisher-swallow { 0%, 55% { opacity: 1; transform: rotate(72deg) scale(1); } 100% { opacity: 0; transform: translate(-10px, 1px) rotate(15deg) scale(.15); } }
   .kingfisher-fish { width: 19px; height: 10px; object-fit: contain; pointer-events: none; filter: saturate(1.3) brightness(1.08) drop-shadow(0 1px 1px hsl(var(--foreground) / .3)); }
   .kingfisher-caught-fish { position: absolute; left: 128px; top: 55px; transform: rotate(72deg); animation: kingfisher-swallow 1s ease-in forwards; }
@@ -996,7 +991,6 @@
   .kingfisher-water-splash::after { transform: scale(.7); animation-delay: .08s; }
   .kingfisher-label { position: fixed; z-index: 90; max-width: calc(100vw - 16px); padding: 3px 10px; border-radius: 999px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: 12px; font-weight: 700; line-height: 1.4; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, 4px); transition: opacity .35s ease, transform .35s ease; box-shadow: 0 4px 12px hsl(var(--foreground) / .22); }
   .kingfisher-label-shown { opacity: 1; transform: translate(-50%, 0); }
-  @keyframes kingfisher-wingbeat { from { background-position: 0 0; } to { background-position: -592px 0; } }
   @keyframes kingfisher-water-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes kingfisher-water-out { from { opacity: 1; } to { opacity: 0; } }
   @keyframes kingfisher-ripple { from { transform: scale(.3); opacity: .9; } to { transform: scale(1.25); opacity: 0; } }

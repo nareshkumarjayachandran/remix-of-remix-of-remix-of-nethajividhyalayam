@@ -114,7 +114,7 @@ export default function WebsiteGuide() {
     const spot = { x: 0, y: 0 };
     const visited = new Set<string>();
     const queue: Goal[] = [];
-    let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "";
+    let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, bank = 0;
     let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), afterIcon = false, ending = false, settled = true, excursion = false;
     const first = route;
     const dives = limit() > innerHeight * 2.5 ? [random(.22, .36), random(.62, .78)] : [random(.3, .6)];
@@ -242,10 +242,19 @@ export default function WebsiteGuide() {
       element.style.transform = `translate(${p.x.toFixed(1)}px, ${screenY.toFixed(1)}px)`;
       body.style.transform = `scaleX(${flip.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
       const perching = goal?.kind === "point" && Boolean(goal.perch) && hovering;
-      const gliding = !hovering && !plunging && Math.sin(time / 1600) > .65;
-      element.dataset.action = perching ? "perch" : plunging ? "dive" : gliding ? "glide" : "fly";
-      const rhythm = hovering ? ".4s" : ".56s";
-      if (wings && rhythm !== beat) { beat = rhythm; wings.style.animationDuration = rhythm; }
+      const climbing = !hovering && !plunging && v.y < -90;
+      const turning = !hovering && !plunging && Math.abs(wantX - v.x) > 100;
+      const gliding = cruising && !hovering && !plunging && !climbing && !turning && Math.sin(time / 1600) > .65;
+      element.dataset.action = perching ? "perch" : plunging ? "dive" : hovering ? "hover" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
+      // One continuous wing clock: changes of action never restart the stroke or freeze a random frame.
+      wingPhase += dt / (hovering ? .32 : climbing ? .38 : .52);
+      bank += ((turning ? Math.max(-12, Math.min(12, (wantX - v.x) * .035)) : 0) - bank) * Math.min(1, dt * 4);
+      if (wings) {
+        const pose = perching || plunging ? 2 : gliding ? 0 : Math.floor(wingPhase * 4) % 4;
+        const framePosition = `${-pose * BIRD}px 0px`;
+        if (framePosition !== beat) { beat = framePosition; wings.style.backgroundPosition = framePosition; }
+        wings.style.transform = `skewY(${bank.toFixed(2)}deg) scaleY(${(plunging ? .84 : perching ? .92 : 1).toFixed(2)})`;
+      }
       if (water.current) water.current.style.transform = `translate(${(spot.x - 60).toFixed(1)}px, ${(spot.y - view - 22).toFixed(1)}px)`;
       if (name.current) {
         const half = name.current.offsetWidth / 2 + 8;
@@ -259,7 +268,7 @@ export default function WebsiteGuide() {
         if (hover === 0 && distance < 26) { hover = GUIDE_HOVER_MS / 1000; setLabel(goal.label); }
         else if (hover > 0 && (hover -= dt) <= 0) {
           queue.shift(); hover = 0; setLabel(null);
-          // Alight briefly on the upper edge after introducing the icon; feet touch, never click.
+          // Alight briefly on the upper edge after introducing the icon; never click or add drawn feet.
           const r = iconOf(goal.element).getBoundingClientRect();
           const tipX = r.left + r.width / 2;
           if (!goal.still && r.top > 130) queue.unshift({ kind: "point", x: Math.max(8, Math.min(innerWidth - BIRD - 8, tipX - 74)), y: r.top + top - 113, radius: 5, pace: 260, gain: 4, agility: 5, face: direction, still: true, perch: true, hold: 1.4 });
@@ -282,7 +291,6 @@ export default function WebsiteGuide() {
     <div ref={bird} className="kingfisher-flight" data-testid="flying-kingfisher" aria-hidden="true">
       <div className="kingfisher-body">
         <div className="kingfisher-wingbeat" />
-        <div className="kingfisher-feet" aria-hidden="true"><i /><i /></div>
         {fish && <img src="/website-guide/minnow.webp" alt="" className="kingfisher-fish kingfisher-caught-fish" data-testid="kingfisher-caught-fish" />}
       </div>
     </div>

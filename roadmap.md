@@ -348,3 +348,7 @@
 # Kingfisher varied actions
 - [x] Shorten idle to 15 seconds, reduce fish size, add visible feet and perching, varied glides and a continuous edge excursion.
 - [x] Check idle, swallow, continuous flight, whole-page scrolling and website controls; 20 tests pass, real 15-second start verified, and History-page action checks pass on tablet and phone.
+
+# Kingfisher desktop-pet inspired refinement
+- [x] Remove added feet and refine hovering, banking, dive and upward-recovery poses without copying desktop software artwork; 21 tests pass and real-time desktop/phone checks confirm visibility and menu use.
+- [ ] Verify continuous travel, fish catch, existing controls and phone/tablet/desktop presentation; a verified 100-pose downloadable library is not available.

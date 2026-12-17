@@ -142,7 +142,21 @@ it("hides in a background tab and waits fifteen seconds on return", () => {
   advance(1); expect(kingfisher()).toBeInTheDocument();
 });
 
-it("keeps visible feet in the bird artwork for perching actions", () => { open(); advance(15_000); expect(kingfisher()!.querySelectorAll(".kingfisher-feet i")).toHaveLength(2); });
+it("uses a settled dive pose rather than flapping through the water", () => {
+  open(); advance(15_000);
+  until(() => kingfisher()?.dataset.action === "dive");
+  expect(kingfisher()).toHaveAttribute("data-action", "dive");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundPosition).toBe("-296px 0px");
+});
+
+it("distinguishes hovering and upward recovery while retaining continuous movement", () => {
+  open(); advance(15_000);
+  until(() => kingfisher()?.dataset.action === "hover");
+  expect(kingfisher()).toHaveAttribute("data-action", "hover");
+  until(() => screen.queryByTestId("kingfisher-caught-fish"));
+  until(() => kingfisher()?.dataset.action === "climb");
+  expect(kingfisher()).toHaveAttribute("data-action", "climb");
+});
 
 it("flies beyond the page edge and returns continuously before finishing", () => {
   pageHeight(4000); open(); advance(15_000);
