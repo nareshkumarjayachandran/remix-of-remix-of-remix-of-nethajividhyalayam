@@ -409,3 +409,8 @@
 # Kingfisher post-catch feet
 - [x] Update fish handling and wet-shiver artwork with approved short coral-orange feet.
 - [x] All 39 bird tests and build checks pass; real-time 1280×1800, 874×585 and 393×760 checks confirm all four new post-catch frames, visible wet-shiver feet, tucked normal flight and usable menus.
+
+# Hostinger kingfisher artwork
+- [x] Bundle all ten active kingfisher images under public/website-guide and use same-origin image paths without changing animation.
+- [x] All ten images decode with preview-only asset requests blocked; real idle flight and menu access pass, 39 bird tests pass, and production output contains all ten images unchanged.
+- [ ] Confirm the live Hostinger rollout after GitHub Actions deploys this commit; GitHub deployment access is not available here.

@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import twoWingFlight from "../../assets/kingfisher/kingfisher-two-wing-flight.webp.asset.json";
-import verticalPlunge from "../../assets/kingfisher/kingfisher-vertical-plunge.webp.asset.json";
-import angledStrike from "../../assets/kingfisher/kingfisher-angled-strike.webp.asset.json";
-import vibrantBreach from "../../assets/kingfisher/kingfisher-vibrant-breach-clean.webp.asset.json";
-import vibrantRecovery from "../../assets/kingfisher/kingfisher-vibrant-recovery-clean.webp.asset.json";
-import naturalFootPerch from "../../assets/kingfisher/kingfisher-natural-foot-perch.webp.asset.json";
-import naturalFootTrophy from "../../assets/kingfisher/kingfisher-natural-feet-trophy.webp.asset.json";
-import naturalFootFlip from "../../assets/kingfisher/kingfisher-natural-feet-flip.webp.asset.json";
-import naturalFootGulp from "../../assets/kingfisher/kingfisher-natural-feet-gulp.webp.asset.json";
-import naturalFootShake from "../../assets/kingfisher/kingfisher-natural-feet-shake.webp.asset.json";
+
+// Bundle same-origin artwork with static deployments, including Hostinger.
+const twoWingFlight = { url: "/website-guide/kingfisher-two-wing-flight.webp" };
+const verticalPlunge = { url: "/website-guide/kingfisher-vertical-plunge.webp" };
+const angledStrike = { url: "/website-guide/kingfisher-angled-strike.webp" };
+const vibrantBreach = { url: "/website-guide/kingfisher-vibrant-breach-clean.webp" };
+const vibrantRecovery = { url: "/website-guide/kingfisher-vibrant-recovery-clean.webp" };
+const naturalFootPerch = { url: "/website-guide/kingfisher-natural-foot-perch.webp" };
+const naturalFootTrophy = { url: "/website-guide/kingfisher-natural-feet-trophy.webp" };
+const naturalFootFlip = { url: "/website-guide/kingfisher-natural-feet-flip.webp" };
+const naturalFootGulp = { url: "/website-guide/kingfisher-natural-feet-gulp.webp" };
+const naturalFootShake = { url: "/website-guide/kingfisher-natural-feet-shake.webp" };
 
 export const GUIDE_IDLE_MS = 15_000;
 /** How long the kingfisher keeps its beak on one icon. */
