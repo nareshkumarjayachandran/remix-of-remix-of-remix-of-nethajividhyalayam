@@ -241,11 +241,11 @@ export default function WebsiteGuide() {
       queue.push(
         // Travel all the way to the footer before showing water or beginning the hunt.
         { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 12, pace: 520 },
-        { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 22, gain: 3, face, hold: 1.1, still: true, begin: () => setPool("swim") },
+        { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 22, gain: 3, face, hold: 1.5, still: true, begin: () => setPool("swim") },
         { kind: "point", x, y, radius: 18, pace: 1400, gain: 14, agility: 12, face, still: true, plunge: true, then: () => { setPool("splash"); splash = .9; } },
-        { kind: "point", x, y, radius: 22, face, still: true, hold: .12, action: "surface-strike", begin: () => { setFish(true); swallow = GUIDE_FISH_MS / 1000; wet = 2.5; } },
+        { kind: "point", x, y, radius: 22, face, still: true, hold: .4, action: "surface-strike", begin: () => { setFish(true); swallow = GUIDE_FISH_MS / 1000; wet = 2.5; } },
         { kind: "point", x: riseX, y: riseY, radius: 65, pace: 520, agility: 7, face, still: true, action: "breach" },
-        { kind: "point", x: riseX, y: riseY - 150, radius: 12, pace: 240, gain: 3, agility: 6, face, still: true, action: "recovery" },
+        { kind: "point", x: riseX, y: riseY - 150, radius: 12, pace: 240, gain: 3, agility: 6, face, still: true, hold: .65, action: "recovery" },
         { kind: "point", x: riseX, y: riseY - 164, radius: 12, face, still: true, hold: .3, action: "shake" },
       );
       if (!excursion && innerWidth > 360) {
@@ -391,7 +391,7 @@ export default function WebsiteGuide() {
       element.dataset.goal = goal?.kind ?? "exit";
       element.dataset.tourRow = goal?.kind === "icon" ? String(goal.row) : "";
       element.dataset.tourProgress = `${visited.size}/${total}`;
-      const hdPose = restRequested.current ? "original" : perching ? "icon-perch" : goal?.kind === "point" && goal.action === "surface-strike" ? "surface-strike" : spotting && hovering ? "spotting" : swallow > .72 && goal?.kind === "point" && goal.action === "breach" ? "breach" : swallow > .58 ? "trophy" : swallow > .35 ? "flip" : swallow > 0 ? "gulp"
+      const hdPose = restRequested.current ? "original" : perching ? "icon-perch" : goal?.kind === "point" && goal.action === "surface-strike" ? "surface-strike" : spotting && hovering ? "spotting" : swallow > .72 && goal?.kind === "point" && goal.action === "breach" ? "breach" : swallow > .4 ? "trophy" : swallow > .35 ? "flip" : swallow > 0 ? "gulp"
         : plunging ? "plunge"
         : goal?.kind === "point" && goal.action === "breach" ? "breach"
         : goal?.kind === "point" && goal.action === "recovery" ? "droplet-rise"

@@ -434,3 +434,7 @@
 - [x] Order top-to-bottom alternating horizontal rows, finishing each before scrolling further.
 - [x] Add matching original spotting, surface-strike and droplet-rise poses; retain feet and rest controls.
 - [x] 51 focused tests pass for row order, fixed-row camera, hunting and rest; browser verified visible introductions, 112/92/72px sizes and rest/restart on PC/tablet/phone. Full multi-row journey is test-covered; full browser journey and Hostinger deployment remain unverified.
+
+# Clearer hunting pose timing
+- [x] Extend spotting, surface strike and rising artwork visibility without extending the one-second fish swallow; 52 focused tests pass.
+- [x] Browser-isolated hunting check confirms the three poses in order, readable dwell and return to rest. Full homepage tour and Hostinger rollout remain unverified.

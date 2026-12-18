@@ -336,6 +336,22 @@ it("uses only coherent hunting actions, never the unmatched reference stills", (
   expect([...poses].some(pose => pose.startsWith("reference-"))).toBe(false);
 });
 
+it("shows the three reference-inspired hunting poses in order with readable dwell times", () => {
+  open(); advance(15_000);
+  until(() => kingfisher()?.dataset.hdPose === "spotting");
+  expect(kingfisher()).toHaveAttribute("data-hd-pose", "spotting");
+  advance(1000);
+  expect(kingfisher()).toHaveAttribute("data-hd-pose", "spotting");
+  until(() => kingfisher()?.dataset.hdPose === "surface-strike");
+  expect(kingfisher()).toHaveAttribute("data-hd-pose", "surface-strike");
+  advance(300);
+  expect(kingfisher()).toHaveAttribute("data-hd-pose", "surface-strike");
+  until(() => kingfisher()?.dataset.hdPose === "droplet-rise");
+  expect(kingfisher()).toHaveAttribute("data-hd-pose", "droplet-rise");
+  advance(600);
+  expect(kingfisher()).toHaveAttribute("data-hd-pose", "droplet-rise");
+});
+
 it("retains natural water-exit feet then tucks them during normal flight", () => {
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.hdPose === "breach");
