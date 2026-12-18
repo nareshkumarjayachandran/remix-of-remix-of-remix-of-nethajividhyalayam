@@ -414,3 +414,8 @@
 - [x] Bundle all ten active kingfisher images under public/website-guide and use same-origin image paths without changing animation.
 - [x] All ten images decode with preview-only asset requests blocked; real idle flight and menu access pass, 39 bird tests pass, and production output contains all ten images unchanged.
 - [ ] Confirm the live Hostinger rollout after GitHub Actions deploys this commit; GitHub deployment access is not available here.
+
+# Responsive kingfisher and resting controls
+- [x] Add six original reference-inspired actions and a resting portrait, with 112/92/72px common canvases.
+- [x] Settle after the full round trip, click to return smoothly to rest, and stay parked until explicitly woken.
+- [x] All 43 bird tests and build checks pass; controlled-clock browser checks at 1280/820/390px confirm sizes, rest/wake and usable menus. Original artwork is bundled under public/website-guide for Hostinger; live deployment remains unverified.

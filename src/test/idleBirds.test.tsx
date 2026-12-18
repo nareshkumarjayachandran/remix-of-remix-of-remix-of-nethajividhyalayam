@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import WebsiteGuide, { collectKingfisherIcons, GUIDE_FISH_MS, KINGFISHER_POSE_COUNT, KINGFISHER_HD_POSES } from "@/components/common/WebsiteGuide";
+import WebsiteGuide, { collectKingfisherIcons, GUIDE_FISH_MS, KINGFISHER_POSE_COUNT, KINGFISHER_HD_POSES, kingfisherSize } from "@/components/common/WebsiteGuide";
 let reduced = false;
 beforeEach(() => {
   vi.useFakeTimers(); reduced = false;
@@ -27,7 +27,7 @@ it("shows no guide box, highlighter, close button or other controls", () => {
   open(); advance(40_000);
   expect(screen.queryByTestId("website-guide")).toBeNull();
   expect(screen.queryByTestId("guide-highlight")).toBeNull();
-  expect(screen.queryAllByRole("button")).toHaveLength(0);
+  expect(screen.queryByRole("button", { name: /close/i })).toBeNull();
   expect(screen.queryByText(/website guide/i)).toBeNull();
 });
 it("restarts the fifteen seconds on activity before the flight", () => {
@@ -54,7 +54,7 @@ it("scrolls down to the bottom and returns to the top once before leaving", () =
   expect(kingfisher()).toBeNull();
   expect(window.scrollY).toBeLessThan(5);
   advance(90_000); expect(kingfisher()).toBeNull();
-  fireEvent.pointerMove(window); advance(15_000); expect(kingfisher()).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Wake kingfisher and start website tour" })); expect(kingfisher()).toBeInTheDocument();
 });
 it("flies back up the page when the visitor is already at the bottom", () => {
   pageHeight(4000); (window as unknown as { scrollY: number }).scrollY = 4000 - window.innerHeight;
@@ -109,7 +109,7 @@ it("introduces an icon with its beak then settles natural gripping feet without 
   expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-natural-foot-perch.webp");
   advance(850);
   const [x, y] = position();
-  expect(Math.abs(x - 655)).toBeLessThan(6); expect(Math.abs(y - 70)).toBeLessThan(6);
+  expect(Math.abs(x - (720 - 65 * 112 / 148))).toBeLessThan(6); expect(Math.abs(y - (200 - 130 * 112 / 148))).toBeLessThan(6);
   advance(1_000); expect(screen.getByTestId("kingfisher-label")).toBeEmptyDOMElement();
   advance(2_000); expect(kingfisher()).not.toHaveAttribute("data-action", "perch");
   expect(clicked).not.toHaveBeenCalled();
@@ -216,7 +216,7 @@ it("increases wingbeat rate for a hovering icon without flipping its facing", ()
 it("looks down and makes small continuous sighting bobs before plunging", () => {
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.sighting === "head-down");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-angled-strike.webp");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-ref-strike.webp");
   const tilts: number[] = [];
   let previous = position();
   for (let t = 0; t < 600; t += 50) {
@@ -323,15 +323,15 @@ it("never sits without legs and reserves flip artwork for a caught fish", () => 
   expect(sawFlip).toBe(true);
 });
 
-it("has eight focused HD hunting poses and one approved natural-foot perch while preserving the original four-frame flight", () => {
-  expect(KINGFISHER_HD_POSES).toHaveLength(9);
+it("adds six reference-inspired actions while preserving approved hunting and four-frame flight", () => {
+  expect(KINGFISHER_HD_POSES).toHaveLength(15);
   expect(KINGFISHER_POSE_COUNT).toBe(4);
   pageHeight(4000); open(); advance(15_000);
   const poses = new Set<string>();
   for (let t = 0; t < 180000 && kingfisher(); t += 16) {
     advance(16); if (kingfisher()) poses.add(kingfisher()!.dataset.hdPose!);
   }
-  for (const pose of ["original", "hover-strike", "plunge", "breach", "recovery", "trophy", "flip", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
+  for (const pose of ["original", "reference-strike", "reference-rise", "reference-water-exit", "reference-downstroke", "reference-upflight", "reference-wet-shiver", "plunge", "breach", "recovery", "trophy", "flip", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
 });
 
 it("retains natural water-exit feet then tucks them during normal flight", () => {
@@ -455,4 +455,42 @@ it("moves on when a moving icon slides outside the screen", () => {
   advance(1000);
   expect(kingfisher()).not.toHaveAttribute("data-goal", "icon");
   bounds.mockRestore(); rects.mockRestore();
+});
+
+
+it("uses balanced common sizes for phone, tablet and PC", () => {
+  expect(kingfisherSize(390)).toBe(72);
+  expect(kingfisherSize(820)).toBe(92);
+  expect(kingfisherSize(1280)).toBe(112);
+});
+it("clicking the flying bird returns smoothly to rest and stays until explicitly woken", () => {
+  open(); advance(15_000); advance(2000);
+  const before = position();
+  const control = screen.getByRole("button", { name: "Let kingfisher rest" });
+  fireEvent.pointerDown(control); fireEvent.click(control); advance(100);
+  expect(kingfisher()).toBeInTheDocument();
+  const after = position();
+  expect(Math.hypot(after[0] - before[0], after[1] - before[1])).toBeLessThan(150);
+  until(() => screen.queryByTestId("resting-kingfisher"), 20_000);
+  expect(screen.getByTestId("resting-kingfisher")).toBeInTheDocument();
+  advance(60_000); fireEvent.pointerMove(window); advance(15_000);
+  expect(kingfisher()).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Wake kingfisher and start website tour" }));
+  expect(kingfisher()).toBeInTheDocument();
+  expect(screen.queryByTestId("resting-kingfisher")).toBeNull();
+});
+it("finishes a complete round trip at its resting badge", () => {
+  pageHeight(4000); open(); advance(15_000);
+  until(() => screen.queryByTestId("resting-kingfisher"), 240_000);
+  expect(screen.getByTestId("resting-kingfisher")).toBeInTheDocument();
+  expect(window.scrollY).toBeLessThan(5);
+});
+it("does not wake from rest while media is playing", () => {
+  open(); advance(15_000); advance(2000);
+  fireEvent.click(screen.getByRole("button", { name: "Let kingfisher rest" }));
+  until(() => screen.queryByTestId("resting-kingfisher"));
+  const audio = document.createElement("audio");
+  Object.defineProperty(audio, "paused", { value: false }); document.body.append(audio);
+  fireEvent.click(screen.getByRole("button", { name: "Wake kingfisher and start website tour" }));
+  expect(kingfisher()).toBeNull(); audio.remove();
 });
