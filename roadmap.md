@@ -419,3 +419,9 @@
 - [x] Add six original reference-inspired actions and a resting portrait, with 112/92/72px common canvases.
 - [x] Settle after the full round trip, click to return smoothly to rest, and stay parked until explicitly woken.
 - [x] All 43 bird tests and build checks pass; controlled-clock browser checks at 1280/820/390px confirm sizes, rest/wake and usable menus. Original artwork is bundled under public/website-guide for Hostinger; live deployment remains unverified.
+
+# Coherent kingfisher journey
+- [x] Normalize hunting proportions and remove mismatched static reference actions and icon sitting.
+- [x] Fish once at the actual page bottom, introduce icons in order, return to the resting badge, and retain click-to-rest/wake; all 46 focused tests pass.
+- [x] All 46 focused tests and compilation pass; real-time idle flight, 112/92/72px sizing, rest/wake and menu controls pass at 1280/820/390px. Full homepage controlled-clock journey was cancelled; every-icon order and complete bottom/up journey are test-covered.
+- [ ] Confirm the live Hostinger rollout after the existing GitHub Actions pipeline deploys; external deployment access is unavailable here.
