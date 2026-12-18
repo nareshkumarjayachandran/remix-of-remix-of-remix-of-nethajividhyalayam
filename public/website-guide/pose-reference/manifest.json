@@ -1,0 +1,156 @@
+{
+  "status": "prepared-only-not-connected",
+  "source": "Kingfisher_Animation_Pose_Reference_Sheet.png",
+  "canvas": 296,
+  "poses": [
+    {
+      "name": "idle-standing",
+      "file": "idle-standing.webp",
+      "sourceRow": 1,
+      "sourceColumn": 1
+    },
+    {
+      "name": "head-tilt",
+      "file": "head-tilt.webp",
+      "sourceRow": 1,
+      "sourceColumn": 2
+    },
+    {
+      "name": "look-up",
+      "file": "look-up.webp",
+      "sourceRow": 1,
+      "sourceColumn": 3
+    },
+    {
+      "name": "look-down",
+      "file": "look-down.webp",
+      "sourceRow": 1,
+      "sourceColumn": 4
+    },
+    {
+      "name": "preen",
+      "file": "preen.webp",
+      "sourceRow": 1,
+      "sourceColumn": 5
+    },
+    {
+      "name": "feather-shake",
+      "file": "feather-shake.webp",
+      "sourceRow": 1,
+      "sourceColumn": 6
+    },
+    {
+      "name": "wing-flap-open",
+      "file": "wing-flap-open.webp",
+      "sourceRow": 2,
+      "sourceColumn": 1
+    },
+    {
+      "name": "wing-flap-upward",
+      "file": "wing-flap-upward.webp",
+      "sourceRow": 2,
+      "sourceColumn": 2
+    },
+    {
+      "name": "wing-flap-forward",
+      "file": "wing-flap-forward.webp",
+      "sourceRow": 2,
+      "sourceColumn": 3
+    },
+    {
+      "name": "hover",
+      "file": "hover.webp",
+      "sourceRow": 2,
+      "sourceColumn": 4
+    },
+    {
+      "name": "fly-forward",
+      "file": "fly-forward.webp",
+      "sourceRow": 2,
+      "sourceColumn": 5
+    },
+    {
+      "name": "fly-upward",
+      "file": "fly-upward.webp",
+      "sourceRow": 2,
+      "sourceColumn": 6
+    },
+    {
+      "name": "landing-descending",
+      "file": "landing-descending.webp",
+      "sourceRow": 3,
+      "sourceColumn": 1
+    },
+    {
+      "name": "landing-touchdown",
+      "file": "landing-touchdown.webp",
+      "sourceRow": 3,
+      "sourceColumn": 2
+    },
+    {
+      "name": "sit-perched",
+      "file": "sit-perched.webp",
+      "sourceRow": 3,
+      "sourceColumn": 3
+    },
+    {
+      "name": "hop",
+      "file": "hop.webp",
+      "sourceRow": 3,
+      "sourceColumn": 4
+    },
+    {
+      "name": "call",
+      "file": "call.webp",
+      "sourceRow": 3,
+      "sourceColumn": 5
+    },
+    {
+      "name": "alert",
+      "file": "alert.webp",
+      "sourceRow": 3,
+      "sourceColumn": 6
+    },
+    {
+      "name": "sleep-eyes-closed",
+      "file": "sleep-eyes-closed.webp",
+      "sourceRow": 4,
+      "sourceColumn": 1
+    },
+    {
+      "name": "relax",
+      "file": "relax.webp",
+      "sourceRow": 4,
+      "sourceColumn": 2
+    },
+    {
+      "name": "look-around",
+      "file": "look-around.webp",
+      "sourceRow": 4,
+      "sourceColumn": 3
+    },
+    {
+      "name": "curious",
+      "file": "curious.webp",
+      "sourceRow": 4,
+      "sourceColumn": 4
+    },
+    {
+      "name": "happy-wings-up",
+      "file": "happy-wings-up.webp",
+      "sourceRow": 4,
+      "sourceColumn": 5
+    },
+    {
+      "name": "idle-return",
+      "file": "idle-return.webp",
+      "sourceRow": 4,
+      "sourceColumn": 6
+    }
+  ],
+  "notes": [
+    "Supplied source order only; no playback order or timing assigned.",
+    "Sleep and relax are still references, not a generated blink cycle.",
+    "Current website animation unchanged."
+  ]
+}

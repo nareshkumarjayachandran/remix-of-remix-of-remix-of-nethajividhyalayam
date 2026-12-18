@@ -463,3 +463,7 @@
 # Prepared kingfisher pose library
 - [x] Extract 34 transparent idle, flight and turning poses from the supplied sheet; keep current animation unchanged and do not run animation tests, as requested.
 - [ ] Connect only the poses and playback order the owner chooses after arranging this prepared set.
+
+# Additional kingfisher action references
+- [x] Prepare 24 separate transparent sitting, head movement, feather, wing, hopping, flying and landing poses from the new supplied sheet; leave the active animation unchanged and run no animation tests.
+- [ ] Arrange and connect these poses only after the owner supplies their chosen sequence and timing.
