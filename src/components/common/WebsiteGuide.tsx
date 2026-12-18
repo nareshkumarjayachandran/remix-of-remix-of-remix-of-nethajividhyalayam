@@ -48,7 +48,7 @@ const stops = [
 
 /** Every goal is a place on the whole page (document coordinates), not only the visible window. */
 type Goal =
-  | { kind: "icon"; element: HTMLElement; label: string; still: boolean; face: number; cameraTop: number; row: number }
+  | { kind: "icon"; element: HTMLElement; label: string; still: boolean; face: number; cameraTop: number; row: number; perch?: boolean; perchedFor?: number }
   | { kind: "point"; x: number; y: number; radius: number; pace?: number; gain?: number; agility?: number; face?: number; hold?: number; still?: boolean; plunge?: boolean; action?: string; exit?: boolean; begin?: () => void; then?: () => void };
 
 const iconOf = (element: HTMLElement) => element.querySelector<HTMLElement | SVGElement>("svg, img") || element;
@@ -89,8 +89,8 @@ export function collectKingfisherIcons() {
     const el = Array.from(document.querySelectorAll<HTMLElement>(stop.selector)).find(available);
     if (el) add(el, stop.label);
   }
-  for (const el of document.querySelectorAll<HTMLElement>('a[href], button[aria-label]')) {
-    if (!el.querySelector("svg, img") || el.closest('[role="dialog"], form, [data-kingfisher-control], [data-testid="flying-kingfisher"]')) continue;
+  for (const el of document.querySelectorAll<HTMLElement>('a[href], button')) {
+    if (el.closest('[role="dialog"], form, [data-kingfisher-control], [data-testid="flying-kingfisher"]')) continue;
     const label = (el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || "").replace(/\s+/g, " ").trim();
     add(el, label);
   }
@@ -208,7 +208,7 @@ export default function WebsiteGuide() {
     let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, bank = 0, wet = 0;
     let wingRate = 4.5, glideRemaining = 0, poweredStrokes = 0, glideReady = false;
     let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), ending = false, settled = true;
-    let returning = false, hunted = false, landingScale = scale, restDwell = 0, lastBreath = -30;
+    let returning = false, hunted = false, landingScale = scale, restDwell = 0, lastBreath = -20, lastRow = -1;
 
     const tour = orderKingfisherRows(collectKingfisherIcons().map(item => {
       const r = iconOf(item.element).getBoundingClientRect();
@@ -255,6 +255,13 @@ export default function WebsiteGuide() {
         const icon = nextIcon();
         if (icon) {
           route = Math.max(route, icon.still ? route : iconOf(icon.element).getBoundingClientRect().top + window.scrollY);
+          // A small edge bank between completed rows, never during an introduction.
+          if (lastRow >= 0 && icon.row !== lastRow && visited.size >= 4) {
+            const right = icon.face < 0;
+            const y = Math.max(window.scrollY + 90, Math.min(window.scrollY + innerHeight - BIRD - 90, p.y));
+            queue.push({ kind: "point", x: right ? innerWidth - BIRD + 28 : -28, y, radius: 8, pace: 340, gain: 4, agility: 4, still: true, action: "edge-sweep" });
+          }
+          lastRow = icon.row;
           visited.add(icon.label); queue.push(icon); return;
         }
       }
@@ -315,11 +322,12 @@ export default function WebsiteGuide() {
         const r = iconOf(goal.element).getBoundingClientRect();
         const tipX = r.left + r.width / 2, tipY = r.top + r.height / 2;
         direction = tipX < BIRD ? -1 : tipX > innerWidth - BIRD ? 1 : goal.face;
-        // Touch with the beak first, then steer the feet onto roomy icons before sitting.
-        const breathing = time / 1000 - lastBreath >= 30 && visited.size % 4 === 0;
-        const landing = breathing && r.top >= size && hover > 0 && hover <= .8;
+        // Finish the beak introduction before an occasional, fully settled breath.
+        const landing = Boolean(goal.perch) && hover > 0 && hover <= .8;
+        const wall = goal.element.getBoundingClientRect();
+        const perchTop = Math.max(r.top, wall.top);
         goalX = landing ? tipX - BIRD / 2 : tipX - beakX(direction);
-        goalY = landing ? r.top + top - 130 * scale : tipY + top - BEAK_Y + (hover > 0 ? Math.sin(time / 260) * 2 : 0);
+        goalY = landing ? perchTop + top - 130 * scale : tipY + top - BEAK_Y + (hover > 0 ? Math.sin(time / 260) * 2 : 0);
         gain = landing ? 9 : 2.6; agility = landing ? 12 : 4;
         perching = landing && Math.hypot(goalX - p.x, goalY - p.y) < 8;
         hovering = hover > 0 && !perching;
@@ -381,7 +389,7 @@ export default function WebsiteGuide() {
       const canGlide = cruising && !hovering && !plunging && !climbing && !turning && distance > 180 && swallow <= 0 && wet <= 0;
       if (!canGlide) { glideRemaining = 0; glideReady = false; poweredStrokes = 0; }
       const gliding = canGlide && glideRemaining > 0;
-      element.dataset.action = restRequested.current ? "landing" : perching ? "perch" : swallow > .8 ? "catch" : swallow > 0 ? "swallow" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
+      element.dataset.action = restRequested.current ? "landing" : perching ? "perch" : swallow > .8 ? "catch" : swallow > 0 ? "swallow" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : goal?.kind === "point" && goal.action === "edge-sweep" ? "edge-sweep" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
       element.dataset.direction = direction > 0 ? "right" : "left";
       element.dataset.journey = heading > 0 ? "down" : "up";
       element.dataset.goal = goal?.kind ?? "exit";
@@ -466,10 +474,19 @@ export default function WebsiteGuide() {
       if (leaving.current || restRequested.current) return;
 
       if (goal.kind === "icon") {
-        if (hover === 0 && distance < 26 && Math.abs(window.scrollY - goal.cameraTop) < 2 && onScreen(iconOf(goal.element))) { hover = GUIDE_HOVER_MS / 1000; setLabel(goal.label); }
-        else if (hover > 0 && (hover -= dt) <= 0) {
-          if (perching) lastBreath = time / 1000;
-          queue.shift(); hover = 0; setLabel(null);
+        if (hover === 0 && distance < 18 && (goal.still || Math.abs(window.scrollY - goal.cameraTop) < 4) && onScreen(iconOf(goal.element))) {
+          hover = GUIDE_HOVER_MS / 1000; setLabel(goal.label);
+          const r = iconOf(goal.element).getBoundingClientRect();
+          goal.perch = visited.size % 4 === 0 && time / 1000 - lastBreath >= 20 && r.top >= BIRD && r.width >= 20;
+          goal.perchedFor = 0;
+        }
+        else if (hover > 0) {
+          if (goal.perch && hover <= .8) {
+            if (perching) goal.perchedFor = (goal.perchedFor ?? 0) + dt;
+            if ((goal.perchedFor ?? 0) < 1.5) return;
+            lastBreath = time / 1000;
+          }
+          if ((hover -= dt) <= 0) { queue.shift(); hover = 0; setLabel(null); }
         }
       } else if (goal.exit) {
         if (screenY < -BIRD && settled) return stop(false);

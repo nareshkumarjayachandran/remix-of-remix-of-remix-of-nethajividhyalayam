@@ -623,13 +623,17 @@ it("uses occasional breathing perches, not a sitting pose at every introduction"
   render(<MemoryRouter><WebsiteGuide />{Array.from({ length: 8 }, (_, i) => <a key={i} data-index={i} href={"/item" + i}><svg />Item {i}</a>)}</MemoryRouter>);
   advance(15000);
   const perched = new Set<string>(); const introduced = new Set<string>();
+  let perchRun = 0, longestPerch = 0;
   for (let t = 0; t < 60000 && introduced.size < 8; t += 50) {
     advance(50); const label = screen.getByTestId("kingfisher-label").textContent || "";
     if (label) introduced.add(label);
-    if (kingfisher()?.dataset.action === "perch") perched.add(label);
+    if (kingfisher()?.dataset.action === "perch") {
+      perched.add(label); perchRun += 50; longestPerch = Math.max(longestPerch, perchRun);
+    } else perchRun = 0;
   }
   expect(introduced.size).toBe(8);
   expect(perched.has("Item 3")).toBe(true);
+  expect(longestPerch).toBeGreaterThanOrEqual(1500);
   expect(perched.size).toBeLessThanOrEqual(2);
   for (const label of perched) expect(["Item 3", "Item 7"]).toContain(label);
   bounds.mockRestore(); rects.mockRestore();
@@ -647,5 +651,46 @@ it.each([[360, 651], [820, 1180], [1280, 1800]])("follows a distant icon without
     expect(y).toBeGreaterThanOrEqual(-5); expect(y + kingfisherSize(width)).toBeLessThanOrEqual(height + 5);
   }
   expect(screen.getByTestId("kingfisher-label")).toHaveTextContent("Gallery");
+  bounds.mockRestore(); rects.mockRestore();
+});
+
+it("introduces fixed bottom controls even when the bird-follow camera cannot equal zero", () => {
+  pageHeight(4000);
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 700, right: 740, top: innerHeight - 60, bottom: innerHeight - 20, width: 40, height: 40, x: 700, y: innerHeight - 60, toJSON: () => ({}) });
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<MemoryRouter><WebsiteGuide /><button style={{ position: "fixed" }} aria-label="Open chat"><svg /></button></MemoryRouter>);
+  advance(15000); until(() => screen.getByTestId("kingfisher-label").textContent === "Nethaji AI Assistant", 30000);
+  expect(screen.getByTestId("kingfisher-label")).toHaveTextContent("Nethaji AI Assistant");
+  bounds.mockRestore(); rects.mockRestore();
+});
+
+it("collects named text buttons without icons but excludes forms and bird controls", () => {
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 300, right: 400, top: 200, bottom: 240, width: 100, height: 40, x: 300, y: 200, toJSON: () => ({}) });
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<div><button>Explore school</button><form><button>Send</button></form><button data-kingfisher-control="rest">Rest</button></div>);
+  expect(collectKingfisherIcons().map(item => item.label)).toEqual(["Explore school"]);
+  bounds.mockRestore(); rects.mockRestore();
+});
+
+it("banks slightly beyond an edge between finished rows and returns for every label", () => {
+  pageHeight(4000);
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const i = Number(this.closest("a")?.getAttribute("data-index") || 0);
+    const x = 100 + (i % 4) * 200, y = i < 4 ? 300 : 1300;
+    return { left: x, right: x + 40, top: y - scrollY, bottom: y + 40 - scrollY, width: 40, height: 40, x, y: y - scrollY, toJSON: () => ({}) };
+  });
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<MemoryRouter><WebsiteGuide />{Array.from({ length: 5 }, (_, i) => <a key={i} data-index={i} href={"/item" + i}><svg />Item {i}</a>)}</MemoryRouter>);
+  advance(15000);
+  advance(100);
+  const labels = new Set<string>(); let beyond = false, previous = position();
+  for (let t = 0; t < 100000 && labels.size < 5; t += 50) {
+    advance(50); const now = position();
+    expect(Math.hypot(now[0] - previous[0], now[1] - previous[1])).toBeLessThan(100);
+    if (kingfisher()?.dataset.action === "edge-sweep" && now[0] + kingfisherSize(innerWidth) > innerWidth) beyond = true;
+    const label = screen.getByTestId("kingfisher-label").textContent; if (label) labels.add(label);
+    previous = now;
+  }
+  expect(labels.size).toBe(5); expect(beyond).toBe(true);
   bounds.mockRestore(); rects.mockRestore();
 });

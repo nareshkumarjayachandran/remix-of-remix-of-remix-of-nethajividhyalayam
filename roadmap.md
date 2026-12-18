@@ -444,3 +444,8 @@
 - [x] Create coherent original hunting and landing artwork and gently land at the resting badge.
 - [x] 58 focused tests pass for timing, visible camera approaches, occasional perches and landing; PC/tablet/phone browser checks confirm visible flight and gentle click-to-rest.
 - [x] Full journey is covered by tests; full homepage controlled-clock browser run did not finish and was stopped. Complete browser tour remains unverified; no work is running.
+
+# Reliable bird introductions and periodic perching
+- [x] Restore button/icon labels and beak touches, including fixed controls without exact scroll alignment.
+- [x] Add occasional 1.5-second settled perches and small edge swoops between rows.
+- [x] All 61 tests pass; real PC/tablet/phone homepage checks confirm visible name introductions and click-to-rest landing. Periodic perches, full row order, and edge re-entry are unit-tested, not fully browser-verified; Hostinger rollout remains unverified.
