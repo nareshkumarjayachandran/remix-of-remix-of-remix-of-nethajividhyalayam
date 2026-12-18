@@ -459,3 +459,7 @@
 # Ordered kingfisher dive and catch
 - [x] Use the supplied image for eight ordered hunting stages, keeping the existing scrolling, introductions and final rest.
 - [x] Keep the fish visible through takeoff and spread-wing flight; update and deploy assistant knowledge. All 71 focused tests pass. Isolated browser hunting and final rest pass at 1280, 820 and 390px; complete unmodified page tour and Hostinger rollout remain unverified.
+
+# Prepared kingfisher pose library
+- [x] Extract 34 transparent idle, flight and turning poses from the supplied sheet; keep current animation unchanged and do not run animation tests, as requested.
+- [ ] Connect only the poses and playback order the owner chooses after arranging this prepared set.
