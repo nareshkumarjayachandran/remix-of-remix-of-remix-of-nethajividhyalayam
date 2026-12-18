@@ -8,8 +8,21 @@ const vibrantRecovery = { url: "/website-guide/kingfisher-vibrant-recovery-clean
 export const GUIDE_IDLE_MS = 15_000;
 /** How long the kingfisher keeps its beak on one icon. */
 export const GUIDE_HOVER_MS = 2_000;
-/** How long a caught fish stays in the beak before it is swallowed. */
+/** Swallow duration after the visible takeoff and fish-carrying flight. */
 export const GUIDE_FISH_MS = 1_000;
+/** Ordered owner-supplied hunting artwork; same-origin files also work on Hostinger. */
+export const KINGFISHER_HUNT_STAGES = ["search-flight", "head-down", "vertical-dive", "inverted", "water-entry", "fish-catch", "fast-takeoff", "fish-flight"] as const;
+type HuntStage = typeof KINGFISHER_HUNT_STAGES[number];
+const HUNT_ART: Record<HuntStage, { bill: [number, number]; tilt: number }> = {
+  "search-flight": { bill: [142, 100], tilt: 0 },
+  "head-down": { bill: [137, 84], tilt: 45 },
+  "vertical-dive": { bill: [140, 72], tilt: 90 },
+  "inverted": { bill: [140, 72], tilt: 180 },
+  "water-entry": { bill: [121, 59], tilt: 90 },
+  "fish-catch": { bill: [120, 77], tilt: 0 },
+  "fast-takeoff": { bill: [133, 77], tilt: -20 },
+  "fish-flight": { bill: [112, 42], tilt: 0 },
+};
 const ART_SIZE = 148;
 export const kingfisherSize = (width: number) => width < 640 ? 72 : width < 1024 ? 92 : 112;
 export const KINGFISHER_POSE_COUNT = 4;
@@ -125,7 +138,7 @@ export default function WebsiteGuide() {
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
-  useEffect(() => { [twoWingFlight.url, ...Object.values(HD_POSES)].forEach(src => { const image = new Image(); image.src = src; }); }, []);
+  useEffect(() => { [twoWingFlight.url, ...Object.values(HD_POSES), ...KINGFISHER_HUNT_STAGES.map(stage => `/website-guide/${stage}.webp`)].forEach(src => { const image = new Image(); image.src = src; }); }, []);
   const [label, setLabel] = useState<string | null>(null);
   const [fish, setFish] = useState(false);
   const [pool, setPool] = useState<"swim" | "splash" | null>(null);
@@ -208,6 +221,7 @@ export default function WebsiteGuide() {
     let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, bank = 0, wet = 0;
     let wingRate = 4.5, glideRemaining = 0, poweredStrokes = 0, glideReady = false;
     let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), ending = false, settled = true;
+    let carrying = false;
     let returning = false, hunted = false, landingScale = scale, restDwell = 0, lastBreath = -20, lastRow = -1;
 
     const tour = orderKingfisherRows(collectKingfisherIcons().map(item => {
@@ -235,14 +249,19 @@ export default function WebsiteGuide() {
       spot.x = x + beakX(face);
       const riseX = Math.max(8, Math.min(innerWidth - BIRD - 8, x + face * BIRD * .55));
       const riseY = y - Math.min(170, innerHeight * .35);
+      const searchX = Math.max(8, Math.min(innerWidth - BIRD - 8, x - face * BIRD * .8));
       queue.push(
         // Travel all the way to the footer before showing water or beginning the hunt.
-        { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 12, pace: 520 },
-        { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 22, gain: 3, face, hold: 1.5, still: true, begin: () => setPool("swim") },
-        { kind: "point", x, y, radius: 18, pace: 1400, gain: 14, agility: 12, face, still: true, plunge: true, then: () => { setPool("splash"); splash = .9; } },
-        { kind: "point", x, y, radius: 22, face, still: true, hold: .4, action: "surface-strike", begin: () => { setFish(true); swallow = GUIDE_FISH_MS / 1000; wet = 2.5; } },
-        { kind: "point", x: riseX, y: riseY, radius: 65, pace: 520, agility: 7, face, still: true, action: "breach" },
-        { kind: "point", x: riseX, y: riseY - 150, radius: 12, pace: 240, gain: 3, agility: 6, face, still: true, hold: .65, action: "recovery" },
+        { kind: "point", x: searchX, y: y - Math.min(190, innerHeight * .4), radius: 12, pace: 520 },
+        { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 22, pace: 200, gain: 3, face, hold: 1.5, still: true, action: "search-flight", begin: () => setPool("swim") },
+        { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 22, face, still: true, hold: .3, action: "head-down" },
+        { kind: "point", x, y: y - 100, radius: 14, pace: 1000, gain: 12, agility: 10, face, still: true, hold: .25, action: "vertical-dive" },
+        { kind: "point", x, y: y - 100, radius: 14, face, still: true, hold: .25, action: "inverted" },
+        { kind: "point", x, y, radius: 18, pace: 1400, gain: 14, agility: 12, face, still: true, plunge: true, action: "water-entry", then: () => { setPool("splash"); splash = .9; } },
+        { kind: "point", x, y, radius: 22, face, still: true, hold: .4, action: "fish-catch", begin: () => { carrying = true; setFish(true); wet = 2.5; } },
+        { kind: "point", x: riseX, y: riseY, radius: 16, pace: 950, gain: 10, agility: 9, face, still: true, action: "fast-takeoff" },
+        { kind: "point", x: Math.max(8, Math.min(innerWidth - BIRD - 8, riseX + face * BIRD)), y: riseY - 40, radius: 14, pace: 440, gain: 5, agility: 6, face, still: true, hold: .7, action: "fish-flight", then: () => { carrying = false; swallow = GUIDE_FISH_MS / 1000; } },
+        { kind: "point", x: riseX, y: riseY - 150, radius: 12, pace: 240, gain: 3, agility: 6, face, still: true, hold: 1.1, action: "recovery" },
         { kind: "point", x: riseX, y: riseY - 164, radius: 12, face, still: true, hold: .3, action: "shake" },
       );
 
@@ -302,6 +321,8 @@ export default function WebsiteGuide() {
       let goalX = p.x, goalY = p.y, pace = 420, gain = 3.5, agility = 3, cruising = false, hovering = false, plunging = false, perching = false;
       if (!leaving.current && !queue.length) decide();
       const goal = queue[0];
+      const huntStage = !leaving.current && !restRequested.current && goal?.kind === "point" && KINGFISHER_HUNT_STAGES.includes(goal.action as HuntStage) ? goal.action as HuntStage : undefined;
+      const huntArt = huntStage ? HUNT_ART[huntStage] : undefined;
       if (restRequested.current) {
         setLanding(true); setLabel(null);
         const badgeSize = innerWidth < 640 ? 44 : innerWidth < 1024 ? 52 : 60;
@@ -375,11 +396,11 @@ export default function WebsiteGuide() {
 
       // Do not squash the bird during turns: facing changes only once, never on each wingbeat.
       flip = direction;
-      const spotting = goal?.kind === "point" && Boolean(goal.hold) && !goal.action;
-      const sighting = spotting && hovering ? (goal.hold! - hover) : 0;
-      const targetTilt = restRequested.current || perching ? 0 : spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
+      const spotting = huntStage === "search-flight" || huntStage === "head-down";
+      const sighting = spotting && hovering && goal?.kind === "point" ? (goal.hold! - hover) : 0;
+      const targetTilt = restRequested.current || perching ? 0 : huntArt ? huntArt.tilt : spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
         : Math.max(-18, Math.min(plunging ? 78 : 22, v.y * (plunging ? .11 : .045)));
-      tilt += (targetTilt - tilt) * Math.min(1, dt * 6);
+      tilt += (targetTilt - tilt) * Math.min(1, dt * (huntArt ? 14 : 6));
       element.style.transform = `translate(${p.x.toFixed(1)}px, ${screenY.toFixed(1)}px)`;
       // Preserve the same silhouette width through changes of direction.
       const facingScale = flip < 0 ? -1 : 1;
@@ -389,21 +410,29 @@ export default function WebsiteGuide() {
       const canGlide = cruising && !hovering && !plunging && !climbing && !turning && distance > 180 && swallow <= 0 && wet <= 0;
       if (!canGlide) { glideRemaining = 0; glideReady = false; poweredStrokes = 0; }
       const gliding = canGlide && glideRemaining > 0;
-      element.dataset.action = restRequested.current ? "landing" : perching ? "perch" : swallow > .8 ? "catch" : swallow > 0 ? "swallow" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : goal?.kind === "point" && goal.action === "edge-sweep" ? "edge-sweep" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
+      element.dataset.action = restRequested.current ? "landing" : perching ? "perch" : huntStage === "fish-catch" ? "catch" : huntStage === "fast-takeoff" ? "climb" : swallow > .8 ? "catch" : swallow > 0 ? "swallow" : plunging ? "dive" : spotting ? "spot" : hovering ? "hover" : goal?.kind === "point" && goal.action === "edge-sweep" ? "edge-sweep" : climbing ? "climb" : turning ? "bank" : gliding ? "glide" : "fly";
+      element.dataset.huntStage = huntStage ?? "";
       element.dataset.direction = direction > 0 ? "right" : "left";
       element.dataset.journey = heading > 0 ? "down" : "up";
       element.dataset.goal = goal?.kind ?? "exit";
       element.dataset.tourRow = goal?.kind === "icon" ? String(goal.row) : "";
       element.dataset.tourProgress = `${visited.size}/${total}`;
-      const hdPose = restRequested.current ? restDwell > 0 || Math.hypot(goalX - p.x, goalY - p.y) < BIRD ? "landing" : "original" : perching ? "icon-perch" : goal?.kind === "point" && goal.action === "surface-strike" ? "surface-strike" : spotting && hovering ? "spotting" : swallow > .72 && goal?.kind === "point" && goal.action === "breach" ? "breach" : swallow > .4 ? "trophy" : swallow > .35 ? "flip" : swallow > 0 ? "gulp"
-        : plunging ? "plunge"
-        : goal?.kind === "point" && goal.action === "breach" ? "breach"
+      const hdPose = restRequested.current ? restDwell > 0 || Math.hypot(goalX - p.x, goalY - p.y) < BIRD ? "landing" : "original" : perching ? "icon-perch" : goal?.kind === "point" && goal.action === "fish-catch" ? "surface-strike" : spotting && hovering ? "spotting" : swallow > .72 && goal?.kind === "point" && goal.action === "fast-takeoff" ? "breach" : swallow > .4 ? "trophy" : swallow > .35 ? "flip" : swallow > 0 ? "gulp"
+        : ["vertical-dive", "inverted", "water-entry"].includes(huntStage ?? "") ? "plunge"
+        : goal?.kind === "point" && goal.action === "fast-takeoff" ? "breach"
         : goal?.kind === "point" && goal.action === "recovery" ? "droplet-rise"
         : goal?.kind === "point" && goal.action === "shake" ? "shake"
         : "original";
       element.dataset.hdPose = hdPose;
       element.dataset.feet = hdPose === "landing" ? "gripping" : perching ? "gripping" : ["recovery", "droplet-rise"].includes(hdPose) ? "extended" : ["breach", "trophy", "flip", "gulp", "shake"].includes(hdPose) ? "tucked-visible" : "tucked";
-      element.dataset.sighting = spotting && hovering ? "head-down" : "none";
+      element.dataset.sighting = huntStage === "head-down" ? "head-down" : "none";
+      if (caughtFish.current && carrying) {
+        // Catch/carry sprites contain the fish; add it only to the fish-free takeoff sprite.
+        caughtFish.current.dataset.stage = "carry";
+        caughtFish.current.style.opacity = huntStage === "fast-takeoff" ? "1" : "0";
+        caughtFish.current.style.left = "128px"; caughtFish.current.style.top = "55px";
+        caughtFish.current.style.transform = "rotate(0deg)";
+      }
       if (caughtFish.current && swallow > 0) {
         const [billX, billY] = [140, 58];
         caughtFish.current.style.left = `${billX - 12}px`;
@@ -444,7 +473,7 @@ export default function WebsiteGuide() {
         const stroke = wingPhase % 1;
         const pose = plunging ? 2 : gliding ? 0 : stroke < .18 ? 0 : stroke < .34 ? 1 : stroke < .59 ? 2 : 3;
         const framePosition = `${-pose * ART_SIZE}px 0px`;
-        const hd = HD_POSES[hdPose];
+        const hd = huntStage ? `/website-guide/${huntStage}.webp` : HD_POSES[hdPose];
         const image = `url("${hd ?? twoWingFlight.url}")`;
         if (wings.style.backgroundImage !== image) wings.style.backgroundImage = image;
         wings.style.backgroundSize = hd ? "148px 148px" : "592px 148px";
@@ -457,7 +486,7 @@ export default function WebsiteGuide() {
         const lift = hd || gliding ? 0 : Math.sin(stroke * Math.PI * 2) * (hovering ? 1.1 : .65);
         const featherPitch = hd || gliding ? 0 : Math.sin(stroke * Math.PI * 2) * 1.2;
         const artScale = KINGFISHER_ART_SCALE[hdPose] ?? 1;
-        const [billX, billY] = HD_BILL[hdPose] ?? [140, 58];
+        const [billX, billY] = huntArt?.bill ?? HD_BILL[hdPose] ?? [140, 58];
         wings.style.transformOrigin = hd ? "0px 0px" : "74px 74px";
         // Perching artwork uses the gripping toes as its anchor, not the flight bill.
         const anchor = perching ? `translate(${74 - 61 * artScale}px, ${130 - 130 * artScale}px) scale(${artScale}) `
@@ -491,7 +520,7 @@ export default function WebsiteGuide() {
       } else if (goal.exit) {
         if (screenY < -BIRD && settled) return stop(false);
       } else if (hover > 0) {
-        if ((hover -= dt) <= 0) { hover = 0; queue.shift(); }
+        if ((hover -= dt) <= 0) { hover = 0; goal.then?.(); queue.shift(); }
       } else if (goal.plunge ? beakDepth() >= spot.y - 4 || distance < 6 : distance < goal.radius) {
         if (goal.hold) hover = goal.hold;
         else { goal.then?.(); queue.shift(); }
@@ -510,7 +539,7 @@ export default function WebsiteGuide() {
     <div ref={bird} className="kingfisher-flight" style={style} data-testid="flying-kingfisher" data-pose-count={KINGFISHER_POSE_COUNT}>
       <div className="kingfisher-body">
         <div className="kingfisher-wingbeat" />
-        {fish && <img ref={caughtFish} src="/website-guide/minnow.webp" alt="" className="kingfisher-fish kingfisher-caught-fish" data-testid="kingfisher-caught-fish" />}
+        {fish && <img ref={caughtFish} src="/website-guide/minnow.webp" alt="" className="kingfisher-fish kingfisher-caught-fish" style={{ opacity: 0 }} data-testid="kingfisher-caught-fish" />}
       </div>
       <button type="button" className="kingfisher-rest-action" data-kingfisher-control="flight" aria-label="Let kingfisher rest" title="Let kingfisher rest" onClick={() => { restRequested.current = true; }} />
     </div>

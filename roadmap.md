@@ -455,3 +455,7 @@
 - [x] Remove stale question-level knowledge caching and select the newest website release; public announcements are also fetched per question.
 - [x] Test the knowledge pipeline, deploy the assistant and check a real Kingfisher question; HTTP 200 and correct start/rest instructions verified. Add automatic Hostinger pre-deployment knowledge checks.
 - [ ] Confirm Hostinger has deployed the updated knowledge release; GitHub Actions deployment access is unavailable here.
+
+# Ordered kingfisher dive and catch
+- [x] Use the supplied image for eight ordered hunting stages, keeping the existing scrolling, introductions and final rest.
+- [x] Keep the fish visible through takeoff and spread-wing flight; update and deploy assistant knowledge. All 71 focused tests pass. Isolated browser hunting and final rest pass at 1280, 820 and 390px; complete unmodified page tour and Hostinger rollout remain unverified.

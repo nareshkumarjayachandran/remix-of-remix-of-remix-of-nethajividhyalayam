@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import WebsiteGuide, { collectKingfisherIcons, orderKingfisherRows, GUIDE_FISH_MS, KINGFISHER_POSE_COUNT, KINGFISHER_HD_POSES, kingfisherSize, KINGFISHER_ART_SCALE } from "@/components/common/WebsiteGuide";
+import WebsiteGuide, { collectKingfisherIcons, orderKingfisherRows, GUIDE_FISH_MS, KINGFISHER_POSE_COUNT, KINGFISHER_HD_POSES, kingfisherSize, KINGFISHER_ART_SCALE, KINGFISHER_HUNT_STAGES } from "@/components/common/WebsiteGuide";
 let reduced = false;
 beforeEach(() => {
   vi.useFakeTimers(); reduced = false;
@@ -64,7 +64,7 @@ it("flies back up the page when the visitor is already at the bottom", () => {
 it("its own scrolling does not send the kingfisher away", () => {
   pageHeight(4000); open(); advance(15_000); advance(1_000); fireEvent.scroll(window); advance(3_000); expect(kingfisher()).toBeInTheDocument();
 });
-it("hovers over a swimming fish, dives to catch it, and the fish is gone within a second while still flying", () => {
+it("hovers over a swimming fish, dives to catch it, then carries the fish through takeoff before its one-second swallow", () => {
   open(); advance(15_000); advance(100);
   expect(screen.queryByTestId("kingfisher-caught-fish")).toBeNull();
   until(() => screen.queryByTestId("kingfisher-water"));
@@ -78,6 +78,7 @@ it("hovers over a swimming fish, dives to catch it, and the fish is gone within 
   expect(screen.getByTestId("kingfisher-water")).toHaveAttribute("data-state", "splash");
   const caught = position();
   expect(caught[1]).toBeGreaterThan(above[1] + 100);
+  until(() => screen.queryByTestId("kingfisher-caught-fish")?.dataset.stage === "turn");
   advance(GUIDE_FISH_MS + 50);
   expect(screen.queryByTestId("kingfisher-caught-fish")).toBeNull();
   expect(screen.queryByTestId("kingfisher-water")).toBeNull();
@@ -151,7 +152,7 @@ it("uses a settled dive pose rather than flapping through the water", () => {
   expect(kingfisher()).toHaveAttribute("data-action", "dive");
   expect(kingfisher()).toHaveAttribute("data-hd-pose", "plunge");
   const wings = kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement;
-  expect(wings.style.backgroundImage).toContain("kingfisher-coherent-plunge.webp");
+  expect(wings.style.backgroundImage).toContain("water-entry.webp");
   expect(wings.style.transform).toContain("rotate(0.00deg)");
   expect(wings.style.transform).toContain("scaleY(1)");
   expect(kingfisher()).toHaveAttribute("data-wing-mode", "folded");
@@ -195,11 +196,11 @@ it("increases wingbeat rate for a hovering icon without flipping its facing", ()
 it("looks down and makes small continuous sighting bobs before plunging", () => {
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.sighting === "head-down");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-coherent-spotting.webp");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("head-down.webp");
   const tilts: number[] = [];
   let previous = position();
-  for (let t = 0; t < 600; t += 50) {
-    advance(50);
+  for (let t = 0; t < 200; t += 16) {
+    advance(16);
     const body = kingfisher()!.querySelector(".kingfisher-body") as HTMLElement;
     tilts.push(Number(body.style.transform.match(/rotate\(([-\d.]+)deg\)/)![1]));
     const now = position();
@@ -215,7 +216,7 @@ it("looks down and makes small continuous sighting bobs before plunging", () => 
 it("turns the caught fish head-first in the beak before swallowing within one second", () => {
   open(); advance(15_000);
   until(() => screen.queryByTestId("kingfisher-caught-fish"));
-  advance(16);
+  until(() => screen.queryByTestId("kingfisher-caught-fish")?.dataset.stage === "turn");
   const fish = screen.getByTestId("kingfisher-caught-fish");
   expect(fish).toHaveAttribute("data-stage", "turn");
   expect(Number(fish.style.transform.match(/rotate\(([-\d.]+)deg\)/)![1])).toBeGreaterThan(40);
@@ -250,6 +251,7 @@ it("restores the original four poses while retaining spotting, catch and one-sec
   expect(Number(kingfisher()!.dataset.pose)).toBeLessThan(4);
   until(() => kingfisher()?.dataset.action === "catch");
   expect(screen.getByTestId("kingfisher-caught-fish")).toBeInTheDocument();
+  until(() => screen.queryByTestId("kingfisher-caught-fish")?.dataset.stage === "turn");
   advance(250);
   expect(kingfisher()).toHaveAttribute("data-action", "swallow");
   advance(800); expect(screen.queryByTestId("kingfisher-caught-fish")).toBeNull();
@@ -693,4 +695,47 @@ it("banks slightly beyond an edge between finished rows and returns for every la
   }
   expect(labels.size).toBe(5); expect(beyond).toBe(true);
   bounds.mockRestore(); rects.mockRestore();
+});
+
+
+it("follows all eight requested hunting stages exactly once before swallowing and rest", () => {
+  open(); advance(15000);
+  const stages: string[] = [];
+  for (let t = 0; t < 120000 && !screen.queryByTestId("resting-kingfisher"); t += 16) {
+    advance(16);
+    const stage = kingfisher()?.dataset.huntStage;
+    if (stage && stage !== stages[stages.length - 1]) stages.push(stage);
+    if (["fish-catch", "fast-takeoff", "fish-flight"].includes(stage ?? "")) {
+      expect(screen.getByTestId("kingfisher-caught-fish")).toBeInTheDocument();
+      expect(screen.getByTestId("kingfisher-caught-fish")).not.toHaveAttribute("data-stage", "swallow");
+    }
+  }
+  expect(stages).toEqual([...KINGFISHER_HUNT_STAGES]);
+  expect(screen.getByTestId("resting-kingfisher")).toBeInTheDocument();
+});
+
+it("turns head-down, dives vertically and briefly inverts without teleporting", () => {
+  open(); advance(15000);
+  for (const [stage, degrees] of [["head-down", 30], ["vertical-dive", 75], ["inverted", 150]] as const) {
+    until(() => kingfisher()?.dataset.huntStage === stage);
+    let prior = position(), highest = 0;
+    for (let t = 0; t < 200; t += 16) {
+      advance(16); const now = position();
+      expect(Math.hypot(now[0] - prior[0], now[1] - prior[1])).toBeLessThan(50); prior = now;
+      const body = kingfisher()!.querySelector(".kingfisher-body") as HTMLElement;
+      highest = Math.max(highest, Number(body.style.transform.match(/rotate\(([-\d.]+)deg\)/)![1]));
+    }
+    expect(highest).toBeGreaterThan(degrees);
+  }
+});
+
+
+it("searches horizontally above the footer water before turning head-down", () => {
+  open(); advance(15000);
+  until(() => kingfisher()?.dataset.huntStage === "search-flight");
+  const start = position();
+  until(() => kingfisher()?.dataset.huntStage === "head-down");
+  const end = position();
+  expect(Math.abs(end[0] - start[0])).toBeGreaterThan(20);
+  expect(Math.abs(end[1] - start[1])).toBeLessThan(30);
 });
