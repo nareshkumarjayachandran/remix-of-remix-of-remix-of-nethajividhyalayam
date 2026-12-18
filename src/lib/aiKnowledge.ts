@@ -1,5 +1,6 @@
 import posts from "../data/blogPosts.json";
 import { getPageSeo } from "./pageSeo";
+import { websiteFeatures } from "../../supabase/functions/school-chat/websiteKnowledge";
 
 type Post = { title: string; slug: string; excerpt: string; category: string; published_date: string; content: string };
 
@@ -22,5 +23,5 @@ export function buildAiKnowledge(routes: string[]) {
     summary: post.excerpt,
     content: plain(post.content ?? "").slice(0, 1800),
   }));
-  return { generatedAt: new Date().toISOString(), pages, blogs };
+  return { generatedAt: new Date().toISOString(), pages, blogs, features: websiteFeatures };
 }

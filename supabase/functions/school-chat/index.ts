@@ -1,25 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { getTodayPanchangamText } from "./panchangam.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { loadFreshWebsiteKnowledge } from "./websiteKnowledge.ts";
 
 // Live knowledge: refreshed automatically from the published site and Cloud data.
-const KNOWLEDGE_URLS = ["https://nethajividhyalayam.org/ai-knowledge.json", "https://nethajividhyalayam.lovable.app/ai-knowledge.json"];
-const CACHE_MS = 10 * 60 * 1000;
-let cached: { at: number; text: string } | null = null;
-
-async function fetchSiteKnowledge(): Promise<string> {
-  for (const url of KNOWLEDGE_URLS) {
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
-      if (!res.ok) continue;
-      const data = await res.json();
-      const pages = (data.pages ?? []).map((p: any) => `- [${p.title}](${p.path}): ${p.description}`).join("\n");
-      const blogs = (data.blogs ?? []).map((b: any) => `### [${b.title}](${b.path}) (${b.category}, ${b.date})\n${b.summary}\n${b.content}`).join("\n\n");
-      return `===== ALL WEBSITE PAGES (link with these exact paths) =====\n${pages}\n\n===== SCHOOL BLOG ARTICLES (answer from these and link the article) =====\n${blogs}`;
-    } catch (e) { console.warn("knowledge fetch failed", url, e); }
-  }
-  return "";
-}
+const KNOWLEDGE_URLS = ["https://nethajividhyalayam.org/ai-knowledge.json", "https://nethavidhyalayam.lovable.app/ai-knowledge.json"];
 
 async function fetchLiveData(): Promise<string> {
   try {
@@ -39,10 +24,8 @@ async function fetchLiveData(): Promise<string> {
 }
 
 async function getLiveKnowledge(): Promise<string> {
-  if (cached && Date.now() - cached.at < CACHE_MS) return cached.text;
-  const [site, live] = await Promise.all([fetchSiteKnowledge(), fetchLiveData()]);
-  cached = { at: Date.now(), text: `${site}\n\n${live}` };
-  return cached.text;
+  const [site, live] = await Promise.all([loadFreshWebsiteKnowledge(KNOWLEDGE_URLS), fetchLiveData()]);
+  return `${site}\n\n${live}`;
 }
 
 const corsHeaders = {
@@ -403,7 +386,7 @@ When someone asks about the TAMIL PANCHANGAM or PANCHANGAM details:
 
 ${liveKnowledge}
 
-Use the website pages, blog articles, announcements and dates above as the most up-to-date source; never mention private staff, fee or student records.
+Use the public website features, pages, blog articles, announcements and dates above as the most up-to-date source; they override older general descriptions. When asked about the kingfisher, explain the website tour guide and its start/rest controls, not just general bird facts. Never reveal private staff, fee or student records. Website changes become available after their release is deployed; do not claim to see unpublished editor changes or to know every update instantly.
 
 ===== RULES =====
 - Be warm and concise (3-4 lines max + links)

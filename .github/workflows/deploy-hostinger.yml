@@ -113,11 +113,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check assistant knowledge pipeline
+        run: npm run test -- src/test/aiKnowledge.test.ts src/test/staticPageHead.test.ts --maxWorkers=2
+
       - name: Build project
         run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+
+      - name: Verify public assistant knowledge release
+        run: |
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const data = JSON.parse(readFileSync("dist/ai-knowledge.json", "utf8"));
+            if (!data.generatedAt || !data.pages?.length || !data.blogs?.length || !data.features?.length) {
+              throw new Error("The website release is missing public assistant knowledge.");
+            }
+            for (const id of ["kingfisher-guide", "live-translator", "worksheet-maker", "feedesk"]) {
+              const feature = data.features.find(item => item.id === id);
+              if (!feature?.usage || !feature?.behaviour) throw new Error(`Missing assistant instructions: ${id}`);
+            }
+            console.log(`Verified ${data.pages.length} pages, ${data.blogs.length} blogs and ${data.features.length} public features.`);
+          '
 
       - name: Deploy to Hostinger via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5

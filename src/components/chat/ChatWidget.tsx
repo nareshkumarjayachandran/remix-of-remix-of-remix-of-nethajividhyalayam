@@ -1,4 +1,5 @@
 import { showActionGuidance } from "@/lib/actionGuidance";
+import { offlineFeatureAnswer } from "@/lib/assistantFeatures";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { MessageCircle, X, Send, Mic, MicOff, ChevronDown, Volume2, VolumeX, Trash2, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -211,6 +212,8 @@ const ChatWidget = () => {
   // Offline local responder — answers common school queries without internet
   const getOfflineResponse = useCallback((query: string): string => {
     const q = query.toLowerCase().trim();
+    const featureAnswer = offlineFeatureAnswer(query);
+    if (featureAnswer) return featureAnswer;
 
     // Greetings
     if (/^(hi|hello|hey|vanakkam|good\s*(morning|afternoon|evening))/.test(q))

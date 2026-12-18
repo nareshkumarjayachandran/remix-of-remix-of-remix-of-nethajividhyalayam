@@ -449,3 +449,9 @@
 - [x] Restore button/icon labels and beak touches, including fixed controls without exact scroll alignment.
 - [x] Add occasional 1.5-second settled perches and small edge swoops between rows.
 - [x] All 61 tests pass; real PC/tablet/phone homepage checks confirm visible name introductions and click-to-rest landing. Periodic perches, full row order, and edge re-entry are unit-tested, not fully browser-verified; Hostinger rollout remains unverified.
+
+# Automatic assistant feature knowledge
+- [x] Share public feature instructions between website builds, the deployed assistant and offline fallback, including Kingfisher controls and private-data limits.
+- [x] Remove stale question-level knowledge caching and select the newest website release; public announcements are also fetched per question.
+- [x] Test the knowledge pipeline, deploy the assistant and check a real Kingfisher question; HTTP 200 and correct start/rest instructions verified. Add automatic Hostinger pre-deployment knowledge checks.
+- [ ] Confirm Hostinger has deployed the updated knowledge release; GitHub Actions deployment access is unavailable here.
