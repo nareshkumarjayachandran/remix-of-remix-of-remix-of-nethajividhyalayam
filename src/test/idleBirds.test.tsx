@@ -84,37 +84,15 @@ it("hovers over a swimming fish, dives to catch it, and the fish is gone within 
   expect(kingfisher()).toBeInTheDocument();
   expect(position()).not.toEqual(caught);
 });
-it("introduces with its beak then settles natural feet on the icon without clicking it", () => {
+it("introduces a single icon in flight without sitting on every item or clicking it", () => {
   const clicked = vi.fn();
   const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 700, right: 740, top: 200, bottom: 240, width: 40, height: 40, x: 700, y: 200, toJSON: () => ({}) });
   const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
   render(<MemoryRouter><WebsiteGuide /><button aria-label="Open chat" onClick={clicked}><svg /></button></MemoryRouter>);
-  advance(15_000);
-  expect(screen.getByTestId("kingfisher-label")).toBeEmptyDOMElement();
-  until(() => screen.getByTestId("kingfisher-label").textContent);
+  advance(15000); until(() => screen.getByTestId("kingfisher-label").textContent);
   expect(screen.getByTestId("kingfisher-label")).toHaveTextContent("Nethaji AI Assistant");
-  const facing = kingfisher()!.dataset.direction;
-  const frames = new Set<string>();
-  for (let t = 0; t < 300; t += 50) {
-    advance(50);
-    expect(kingfisher()).toHaveAttribute("data-direction", facing);
-    expect(kingfisher()).toHaveAttribute("data-hd-pose", "original");
-    frames.add(kingfisher()!.dataset.pose!);
-  }
-  expect(frames.size).toBeGreaterThan(1);
-  until(() => kingfisher()?.dataset.action === "perch", 1500);
-  expect(kingfisher()).toHaveAttribute("data-hd-pose", "icon-perch");
-  expect(kingfisher()).toHaveAttribute("data-feet", "gripping");
-  expect(kingfisher()).toHaveAttribute("data-wing-mode", "folded");
-  const wings = kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement;
-  expect(wings.style.backgroundImage).toContain("kingfisher-natural-foot-perch.webp");
-  expect(wings.style.transform).toContain(`scale(${KINGFISHER_ART_SCALE["icon-perch"]})`);
-  const seated = position();
-  advance(50);
-  expect(Math.hypot(position()[0] - seated[0], position()[1] - seated[1])).toBeLessThan(8);
-  advance(2_000); expect(screen.getByTestId("kingfisher-label")).toBeEmptyDOMElement();
-  expect(clicked).not.toHaveBeenCalled();
-  bounds.mockRestore(); rects.mockRestore();
+  for (let t = 0; t < 1800; t += 50) { advance(50); expect(kingfisher()).not.toHaveAttribute("data-action", "perch"); }
+  expect(clicked).not.toHaveBeenCalled(); bounds.mockRestore(); rects.mockRestore();
 });
 it("mouse movement does not send the kingfisher away", () => {
   open(); advance(15_000); advance(1_000); fireEvent.pointerMove(window); advance(3_000); expect(kingfisher()).toBeInTheDocument();
@@ -173,7 +151,7 @@ it("uses a settled dive pose rather than flapping through the water", () => {
   expect(kingfisher()).toHaveAttribute("data-action", "dive");
   expect(kingfisher()).toHaveAttribute("data-hd-pose", "plunge");
   const wings = kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement;
-  expect(wings.style.backgroundImage).toContain("kingfisher-vertical-plunge.webp");
+  expect(wings.style.backgroundImage).toContain("kingfisher-coherent-plunge.webp");
   expect(wings.style.transform).toContain("rotate(0.00deg)");
   expect(wings.style.transform).toContain("scaleY(1)");
   expect(kingfisher()).toHaveAttribute("data-wing-mode", "folded");
@@ -217,7 +195,7 @@ it("increases wingbeat rate for a hovering icon without flipping its facing", ()
 it("looks down and makes small continuous sighting bobs before plunging", () => {
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.sighting === "head-down");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-sequence-spotting.webp");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-coherent-spotting.webp");
   const tilts: number[] = [];
   let previous = position();
   for (let t = 0; t < 600; t += 50) {
@@ -295,18 +273,17 @@ it("moves left, right, upward and downward during one continuous journey", () =>
   expect([...directions].sort()).toEqual(["down", "left", "right", "up"]);
 });
 
-it("flies beyond the page edge and returns continuously before finishing", () => {
-  pageHeight(4000); open(); advance(15_000);
-  until(() => Boolean(kingfisher() && (position()[0] > window.innerWidth || position()[0] < -148)), 120_000);
-  expect(kingfisher()).toBeInTheDocument();
-  expect(position()[0] > window.innerWidth || position()[0] < -148).toBe(true);
+it("keeps post-catch flight inside the page instead of disappearing beyond its edges", () => {
+  pageHeight(4000); open(); advance(15000);
+  until(() => screen.queryByTestId("kingfisher-caught-fish"), 120000);
   let prior = position();
   for (let t = 0; t < 6000 && kingfisher(); t += 100) {
     advance(100); if (!kingfisher()) break;
-    const now = position(); expect(Math.hypot(now[0] - prior[0], now[1] - prior[1])).toBeLessThan(150); prior = now;
+    const now = position();
+    expect(now[0]).toBeGreaterThanOrEqual(-5);
+    expect(now[0] + kingfisherSize(innerWidth)).toBeLessThanOrEqual(innerWidth + 5);
+    expect(Math.hypot(now[0] - prior[0], now[1] - prior[1])).toBeLessThan(150); prior = now;
   }
-  expect(kingfisher()).toBeInTheDocument();
-  expect(position()[0]).toBeGreaterThan(-148); expect(position()[0]).toBeLessThan(window.innerWidth);
 });
 
 
@@ -325,7 +302,7 @@ it("never sits without legs and reserves flip artwork for a caught fish", () => 
 });
 
 it("uses only coherent hunting actions, never the unmatched reference stills", () => {
-  expect(KINGFISHER_HD_POSES).toHaveLength(11);
+  expect(KINGFISHER_HD_POSES).toHaveLength(12);
   expect(KINGFISHER_POSE_COUNT).toBe(4);
   pageHeight(4000); open(); advance(15_000);
   const poses = new Set<string>();
@@ -358,7 +335,7 @@ it("retains natural water-exit feet then tucks them during normal flight", () =>
   expect(kingfisher()).toHaveAttribute("data-feet", "tucked-visible");
   until(() => kingfisher()?.dataset.hdPose === "droplet-rise");
   expect(kingfisher()).toHaveAttribute("data-feet", "extended");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-sequence-droplet-rise.webp");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-coherent-droplet-rise.webp");
   until(() => kingfisher()?.dataset.hdPose === "original");
   expect(kingfisher()).toHaveAttribute("data-feet", "tucked");
 });
@@ -373,7 +350,7 @@ it("keeps approved coral-orange feet in every fish-handling and wet-shiver pose"
       seen.add(pose);
       expect(kingfisher()).toHaveAttribute("data-feet", "tucked-visible");
       const artwork = kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement;
-      expect(artwork.style.backgroundImage).toContain(`kingfisher-natural-feet-${pose}.webp`);
+      expect(artwork.style.backgroundImage).toContain(`kingfisher-coherent-${pose === "flip" ? "trophy" : pose}.webp`);
     }
   }
   expect([...seen].sort()).toEqual(["flip", "gulp", "shake", "trophy"]);
@@ -435,7 +412,7 @@ it("introduces the final below-fold icon in flight without forcing the camera to
 it("never uses numbered Poses 1–7 or the other rejected sitting and frozen-flight poses", () => {
   // Numbered review sheet: 1 scan, 2 head-lock, 3 profile, 4 rear,
   // 5 roost, 6 preen, 7 call. Feet-bearing revisions are rejected too.
-  const rejected = ["call", "preen", "roost", "rear", "profile", "spread", "skim", "scan", "head-lock", "landing", "launch"];
+  const rejected = ["call", "preen", "roost", "rear", "profile", "spread", "skim", "scan", "head-lock", "launch"];
   for (const pose of rejected) expect(KINGFISHER_HD_POSES).not.toContain(pose);
   pageHeight(4000); open(); advance(15_000);
   const observed = new Set<string>();
@@ -610,5 +587,65 @@ it("holds the camera across a row and introduces all row targets before scrollin
   expect(Math.abs(cameras[0] - cameras[1])).toBeLessThan(5);
   expect(cameras[2]).toBeGreaterThan(cameras[1] + 700);
   expect(Math.abs(cameras[2] - cameras[3])).toBeLessThan(5);
+  bounds.mockRestore(); rects.mockRestore();
+});
+
+it("keeps the bird visible throughout a distant-icon camera approach", () => {
+  pageHeight(6000);
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => ({ left: 500, right: 540, top: 4400 - window.scrollY, bottom: 4440 - window.scrollY, width: 40, height: 40, x: 500, y: 4400 - window.scrollY, toJSON: () => ({}) }));
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<MemoryRouter><WebsiteGuide /><a href="/gallery"><svg />Gallery</a></MemoryRouter>);
+  advance(15000); advance(2000);
+  for (let t = 0; t < 18000 && !screen.getByTestId("kingfisher-label").textContent; t += 50) {
+    advance(50); expect(position()[1]).toBeGreaterThan(-5); expect(position()[1] + kingfisherSize(innerWidth)).toBeLessThan(innerHeight + 5);
+  }
+  expect(screen.getByTestId("kingfisher-label")).toHaveTextContent("Gallery");
+  bounds.mockRestore(); rects.mockRestore();
+});
+it("flies to the resting place and brakes with feet before gently sitting", () => {
+  open(); advance(15000); advance(2000);
+  fireEvent.click(screen.getByRole("button", { name: "Let kingfisher rest" }));
+  until(() => kingfisher()?.dataset.hdPose === "landing");
+  expect(kingfisher()).toHaveAttribute("data-feet", "gripping");
+  expect(screen.getByTestId("kingfisher-landing-place")).toBeInTheDocument();
+  advance(100); expect(kingfisher()).toBeInTheDocument();
+  until(() => screen.queryByTestId("resting-kingfisher"));
+  expect(screen.getByTestId("resting-kingfisher")).toBeInTheDocument();
+});
+
+it("uses occasional breathing perches, not a sitting pose at every introduction", () => {
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const i = Number(this.closest("a")?.getAttribute("data-index") || 0);
+    const x = 70 + i * 105;
+    return { left: x, right: x + 40, top: 200, bottom: 240, width: 40, height: 40, x, y: 200, toJSON: () => ({}) };
+  });
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<MemoryRouter><WebsiteGuide />{Array.from({ length: 8 }, (_, i) => <a key={i} data-index={i} href={"/item" + i}><svg />Item {i}</a>)}</MemoryRouter>);
+  advance(15000);
+  const perched = new Set<string>(); const introduced = new Set<string>();
+  for (let t = 0; t < 60000 && introduced.size < 8; t += 50) {
+    advance(50); const label = screen.getByTestId("kingfisher-label").textContent || "";
+    if (label) introduced.add(label);
+    if (kingfisher()?.dataset.action === "perch") perched.add(label);
+  }
+  expect(introduced.size).toBe(8);
+  expect(perched.has("Item 3")).toBe(true);
+  expect(perched.size).toBeLessThanOrEqual(2);
+  for (const label of perched) expect(["Item 3", "Item 7"]).toContain(label);
+  bounds.mockRestore(); rects.mockRestore();
+});
+
+it.each([[360, 651], [820, 1180], [1280, 1800]])("follows a distant icon without losing the bird at %ipx width", (width, height) => {
+  vi.stubGlobal("innerWidth", width); vi.stubGlobal("innerHeight", height); pageHeight(7000);
+  const x = width / 2;
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => ({ left: x, right: x + 24, top: 4200 - window.scrollY, bottom: 4224 - window.scrollY, width: 24, height: 24, x, y: 4200 - window.scrollY, toJSON: () => ({}) }));
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<MemoryRouter><WebsiteGuide /><a href="/gallery"><svg />Gallery</a></MemoryRouter>);
+  advance(15000); advance(2000);
+  for (let t = 0; t < 30000 && !screen.getByTestId("kingfisher-label").textContent; t += 50) {
+    advance(50); const [, y] = position();
+    expect(y).toBeGreaterThanOrEqual(-5); expect(y + kingfisherSize(width)).toBeLessThanOrEqual(height + 5);
+  }
+  expect(screen.getByTestId("kingfisher-label")).toHaveTextContent("Gallery");
   bounds.mockRestore(); rects.mockRestore();
 });

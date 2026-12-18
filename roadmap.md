@@ -438,3 +438,9 @@
 # Clearer hunting pose timing
 - [x] Extend spotting, surface strike and rising artwork visibility without extending the one-second fish swallow; 52 focused tests pass.
 - [x] Browser-isolated hunting check confirms the three poses in order, readable dwell and return to rest. Full homepage tour and Hostinger rollout remain unverified.
+
+# Visible kingfisher flight and occasional resting
+- [x] Reduce icon sitting to occasional breathing pauses and follow the moving bird while scrolling.
+- [x] Create coherent original hunting and landing artwork and gently land at the resting badge.
+- [x] 58 focused tests pass for timing, visible camera approaches, occasional perches and landing; PC/tablet/phone browser checks confirm visible flight and gentle click-to-rest.
+- [x] Full journey is covered by tests; full homepage controlled-clock browser run did not finish and was stopped. Complete browser tour remains unverified; no work is running.
