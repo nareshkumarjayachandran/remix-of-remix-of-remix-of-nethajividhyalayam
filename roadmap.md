@@ -431,6 +431,6 @@
 - [x] Check perching, rest/wake and device sizes: 48 tests pass; PC 1280px, tablet 820px and phone 390px browser checks pass.
 
 # Row-by-row kingfisher introductions
-- [ ] Order top-to-bottom alternating horizontal rows, finishing each before scrolling further.
-- [ ] Add matching original spotting, surface-strike and droplet-rise poses; retain feet and rest controls.
-- [ ] Verify row order, hunting and responsive display with focused tests and browser checks.
+- [x] Order top-to-bottom alternating horizontal rows, finishing each before scrolling further.
+- [x] Add matching original spotting, surface-strike and droplet-rise poses; retain feet and rest controls.
+- [x] 51 focused tests pass for row order, fixed-row camera, hunting and rest; browser verified visible introductions, 112/92/72px sizes and rest/restart on PC/tablet/phone. Full multi-row journey is test-covered; full browser journey and Hostinger deployment remain unverified.
