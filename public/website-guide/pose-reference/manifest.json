@@ -1,5 +1,5 @@
 {
-  "status": "prepared-only-not-connected",
+  "status": "connected-to-approved-nine-state-animation",
   "source": "Kingfisher_Animation_Pose_Reference_Sheet.png",
   "canvas": 296,
   "poses": [
@@ -149,8 +149,9 @@
     }
   ],
   "notes": [
-    "Supplied source order only; no playback order or timing assigned.",
-    "Sleep and relax are still references, not a generated blink cycle.",
-    "Current website animation unchanged."
-  ]
+    "All source poses are assigned suitable states in the shared normalized atlas.",
+    "Closed-eye stills provide brief blinks; no new anatomical frames were generated.",
+    "Existing controls and scrolling are retained."
+  ],
+  "playback": "src/components/common/kingfisherAnimation.ts"
 }

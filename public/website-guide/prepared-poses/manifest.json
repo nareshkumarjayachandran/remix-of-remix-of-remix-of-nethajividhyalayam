@@ -1,5 +1,5 @@
 {
-  "status": "prepared-only-not-connected",
+  "status": "connected-to-approved-nine-state-animation",
   "source": "Kingfisher_Animation_Sprite_Sheet.png",
   "canvas": 296,
   "groups": {
@@ -45,5 +45,6 @@
       "turn-right-07.webp",
       "turn-right-08.webp"
     ]
-  }
+  },
+  "playback": "src/components/common/kingfisherAnimation.ts"
 }

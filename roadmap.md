@@ -462,8 +462,13 @@
 
 # Prepared kingfisher pose library
 - [x] Extract 34 transparent idle, flight and turning poses from the supplied sheet; keep current animation unchanged and do not run animation tests, as requested.
-- [ ] Connect only the poses and playback order the owner chooses after arranging this prepared set.
+- [x] Connect the prepared set using the owner-approved nine-state sequence.
 
 # Additional kingfisher action references
 - [x] Prepare 24 separate transparent sitting, head movement, feather, wing, hopping, flying and landing poses from the new supplied sheet; leave the active animation unchanged and run no animation tests.
-- [ ] Arrange and connect these poses only after the owner supplies their chosen sequence and timing.
+- [x] Arrange and connect all 24 action references using the approved resting, takeoff, hovering and landing sequence.
+
+# Approved nine-state kingfisher animation
+- [x] Connect all 58 prepared frames in appropriate flight, turn, rest, launch and landing sequences; retain controls and bird-follow scrolling.
+- [x] Replace spiral with beak-first hunting; update and deploy the public assistant description.
+- [x] All 77 focused tests pass. Browser checks at 1280/820/390px verify living rest, takeoff, ten-frame flight, click-to-rest, isolated beak-first hunt and final rest. Full unmodified page tour and Hostinger rollout remain unverified.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
+import { animationPose, atlasPosition, restingPose, KINGFISHER_ATLAS_URL, type KingfisherState } from "./kingfisherAnimation";
 
 // Bundle same-origin artwork with static deployments, including Hostinger.
 const twoWingFlight = { url: "/website-guide/kingfisher-two-wing-flight.webp" };
@@ -11,13 +12,12 @@ export const GUIDE_HOVER_MS = 2_000;
 /** Swallow duration after the visible takeoff and fish-carrying flight. */
 export const GUIDE_FISH_MS = 1_000;
 /** Ordered owner-supplied hunting artwork; same-origin files also work on Hostinger. */
-export const KINGFISHER_HUNT_STAGES = ["search-flight", "head-down", "vertical-dive", "inverted", "water-entry", "fish-catch", "fast-takeoff", "fish-flight"] as const;
+export const KINGFISHER_HUNT_STAGES = ["search-flight", "head-down", "vertical-dive", "water-entry", "fish-catch", "fast-takeoff", "fish-flight"] as const;
 type HuntStage = typeof KINGFISHER_HUNT_STAGES[number];
 const HUNT_ART: Record<HuntStage, { bill: [number, number]; tilt: number }> = {
   "search-flight": { bill: [142, 100], tilt: 0 },
   "head-down": { bill: [137, 84], tilt: 45 },
   "vertical-dive": { bill: [140, 72], tilt: 90 },
-  "inverted": { bill: [140, 72], tilt: 180 },
   "water-entry": { bill: [121, 59], tilt: 90 },
   "fish-catch": { bill: [120, 77], tilt: 0 },
   "fast-takeoff": { bill: [133, 77], tilt: -20 },
@@ -25,7 +25,7 @@ const HUNT_ART: Record<HuntStage, { bill: [number, number]; tilt: number }> = {
 };
 const ART_SIZE = 148;
 export const kingfisherSize = (width: number) => width < 640 ? 72 : width < 1024 ? 92 : 112;
-export const KINGFISHER_POSE_COUNT = 4;
+export const KINGFISHER_POSE_COUNT = 10;
 const HD_POSES: Record<string, string> = {
   "spotting": "/website-guide/kingfisher-coherent-spotting.webp",
   "surface-strike": "/website-guide/kingfisher-coherent-surface-strike.webp",
@@ -132,13 +132,33 @@ export default function WebsiteGuide() {
   const [size, setSize] = useState(() => kingfisherSize(innerWidth));
   const restRequested = useRef(false);
   const parked = useRef(false);
+  const restingArt = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (active || !resting) return;
+    let frame = 0, start = 0;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const draw = (time: number) => {
+      if (!start) start = time;
+      const art = restingArt.current;
+      if (art) {
+        const elapsed = reduced.matches ? 0 : time - start;
+        const pose = restingPose(elapsed);
+        art.dataset.animationState = "RESTING"; art.dataset.animationPose = pose;
+        art.style.backgroundPosition = atlasPosition(pose);
+        art.style.transform = `scale(${((art.parentElement?.clientWidth ?? 56) - 8) / 148 * (1 + Math.sin(elapsed / 1100) * .012)})`;
+      }
+      if (!reduced.matches) frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [active, resting]);
   const wake = useRef(() => {});
   useEffect(() => {
     const resize = () => setSize(kingfisherSize(innerWidth));
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
-  useEffect(() => { [twoWingFlight.url, ...Object.values(HD_POSES), ...KINGFISHER_HUNT_STAGES.map(stage => `/website-guide/${stage}.webp`)].forEach(src => { const image = new Image(); image.src = src; }); }, []);
+  useEffect(() => { [KINGFISHER_ATLAS_URL, twoWingFlight.url, ...Object.values(HD_POSES), ...KINGFISHER_HUNT_STAGES.map(stage => `/website-guide/${stage}.webp`)].forEach(src => { const image = new Image(); image.src = src; }); }, []);
   const [label, setLabel] = useState<string | null>(null);
   const [fish, setFish] = useState(false);
   const [pool, setPool] = useState<"swim" | "splash" | null>(null);
@@ -213,8 +233,10 @@ export default function WebsiteGuide() {
     const start = window.scrollY;
     // Always finish the downward leg (even when starting near the footer), fish once, then return.
     let heading = 1;
-    const p = { x: innerWidth * .1, y: start - BIRD - 20 };
-    const v = { x: 130, y: 170 };
+    const p = { x: 12, y: start + innerHeight - 92 - BIRD };
+    const launchY = p.y;
+    let launched = 0, animationState: KingfisherState = "TAKEOFF", stateTime = 0, turnTime = 0, lastDirection = 1, turnDirection = 1;
+    const v = { x: 0, y: 0 };
     const spot = { x: 0, y: 0 };
     const visited = new Set<string>();
     const queue: Goal[] = [];
@@ -256,7 +278,6 @@ export default function WebsiteGuide() {
         { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 22, pace: 200, gain: 3, face, hold: 1.5, still: true, action: "search-flight", begin: () => setPool("swim") },
         { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 22, face, still: true, hold: .3, action: "head-down" },
         { kind: "point", x, y: y - 100, radius: 14, pace: 1000, gain: 12, agility: 10, face, still: true, hold: .25, action: "vertical-dive" },
-        { kind: "point", x, y: y - 100, radius: 14, face, still: true, hold: .25, action: "inverted" },
         { kind: "point", x, y, radius: 18, pace: 1400, gain: 14, agility: 12, face, still: true, plunge: true, action: "water-entry", then: () => { setPool("splash"); splash = .9; } },
         { kind: "point", x, y, radius: 22, face, still: true, hold: .4, action: "fish-catch", begin: () => { carrying = true; setFish(true); wet = 2.5; } },
         { kind: "point", x: riseX, y: riseY, radius: 16, pace: 950, gain: 10, agility: 9, face, still: true, action: "fast-takeoff" },
@@ -320,10 +341,15 @@ export default function WebsiteGuide() {
 
       let goalX = p.x, goalY = p.y, pace = 420, gain = 3.5, agility = 3, cruising = false, hovering = false, plunging = false, perching = false;
       if (!leaving.current && !queue.length) decide();
+      const takingOff = launched < 1.12 && !leaving.current && !restRequested.current;
+      launched += dt;
       const goal = queue[0];
       const huntStage = !leaving.current && !restRequested.current && goal?.kind === "point" && KINGFISHER_HUNT_STAGES.includes(goal.action as HuntStage) ? goal.action as HuntStage : undefined;
       const huntArt = huntStage ? HUNT_ART[huntStage] : undefined;
-      if (restRequested.current) {
+      if (takingOff) {
+        goalX = 12; goalY = launchY - Math.max(0, launched - .32) * 140;
+        pace = 180; gain = 8; agility = 8;
+      } else if (restRequested.current) {
         setLanding(true); setLabel(null);
         const badgeSize = innerWidth < 640 ? 44 : innerWidth < 1024 ? 52 : 60;
         const badgeArt = badgeSize - 12;
@@ -395,7 +421,11 @@ export default function WebsiteGuide() {
       const screenY = p.y - view;
 
       // Do not squash the bird during turns: facing changes only once, never on each wingbeat.
-      flip = direction;
+      if (!huntStage && !restRequested.current && !takingOff && direction !== lastDirection) {
+        turnTime = .52; turnDirection = direction; lastDirection = direction;
+      }
+      turnTime = Math.max(0, turnTime - dt);
+      flip = turnTime > .26 ? -turnDirection : direction;
       const spotting = huntStage === "search-flight" || huntStage === "head-down";
       const sighting = spotting && hovering && goal?.kind === "point" ? (goal.hold! - hover) : 0;
       const targetTilt = restRequested.current || perching ? 0 : huntArt ? huntArt.tilt : spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
@@ -406,7 +436,7 @@ export default function WebsiteGuide() {
       const facingScale = flip < 0 ? -1 : 1;
       body.style.transform = `translate(${BIRD / 2}px, ${BIRD / 2}px) scale(${landingScale}) scaleX(${facingScale.toFixed(3)}) rotate(${tilt.toFixed(1)}deg) translate(-74px, -74px)`;
       const climbing = !hovering && !plunging && v.y < -90;
-      const turning = !hovering && !plunging && Math.abs(wantX - v.x) > 100;
+      const turning = !hovering && !plunging && (turnTime > 0 || Math.abs(wantX - v.x) > 100);
       const canGlide = cruising && !hovering && !plunging && !climbing && !turning && distance > 180 && swallow <= 0 && wet <= 0;
       if (!canGlide) { glideRemaining = 0; glideReady = false; poweredStrokes = 0; }
       const gliding = canGlide && glideRemaining > 0;
@@ -418,7 +448,7 @@ export default function WebsiteGuide() {
       element.dataset.tourRow = goal?.kind === "icon" ? String(goal.row) : "";
       element.dataset.tourProgress = `${visited.size}/${total}`;
       const hdPose = restRequested.current ? restDwell > 0 || Math.hypot(goalX - p.x, goalY - p.y) < BIRD ? "landing" : "original" : perching ? "icon-perch" : goal?.kind === "point" && goal.action === "fish-catch" ? "surface-strike" : spotting && hovering ? "spotting" : swallow > .72 && goal?.kind === "point" && goal.action === "fast-takeoff" ? "breach" : swallow > .4 ? "trophy" : swallow > .35 ? "flip" : swallow > 0 ? "gulp"
-        : ["vertical-dive", "inverted", "water-entry"].includes(huntStage ?? "") ? "plunge"
+        : ["vertical-dive", "water-entry"].includes(huntStage ?? "") ? "plunge"
         : goal?.kind === "point" && goal.action === "fast-takeoff" ? "breach"
         : goal?.kind === "point" && goal.action === "recovery" ? "droplet-rise"
         : goal?.kind === "point" && goal.action === "shake" ? "shake"
@@ -468,28 +498,36 @@ export default function WebsiteGuide() {
       element.dataset.wingMode = perching || plunging ? "folded" : gliding ? "glide" : hovering ? "hover-beat" : climbing ? "climb-beat" : turning ? "turn-beat" : "cruise-beat";
       element.dataset.wingRate = wingRate.toFixed(2);
       bank += ((turning ? Math.max(-12, Math.min(12, (wantX - v.x) * .035)) : 0) - bank) * Math.min(1, dt * 4);
+      const nextState: KingfisherState = restRequested.current || perching ? "LANDING" : takingOff ? "TAKEOFF" : huntStage ? ["fish-catch", "fast-takeoff", "fish-flight"].includes(huntStage) ? "FISH_CATCH" : "DIVING" : hovering ? "HOVERING" : turnTime > 0 ? turnDirection < 0 ? "TURNING_LEFT" : "TURNING_RIGHT" : "FLYING";
+      if (nextState !== animationState) { animationState = nextState; stateTime = 0; }
+      else stateTime += dt * 1000;
+      element.dataset.animationState = animationState;
       if (wings) {
         // Unequal frame dwell gives the downstroke more snap than the recovery stroke.
         const stroke = wingPhase % 1;
-        const pose = plunging ? 2 : gliding ? 0 : stroke < .18 ? 0 : stroke < .34 ? 1 : stroke < .59 ? 2 : 3;
+        const pose = plunging ? 2 : gliding ? 0 : Math.floor(time / 50) % 10;
         const framePosition = `${-pose * ART_SIZE}px 0px`;
         const hd = huntStage ? `/website-guide/${huntStage}.webp` : HD_POSES[hdPose];
-        const image = `url("${hd ?? twoWingFlight.url}")`;
+        const usesAtlas = !huntStage && swallow <= 0 && !["droplet-rise", "shake"].includes(hdPose);
+        const landingProgress = perching ? (goal?.kind === "icon" ? (goal.perchedFor ?? 0) * 1000 : 0) : Math.max(0, 1 - distance / (BIRD * 2)) * 500 + restDwell * 1000;
+        const selectedPose = animationState === "LANDING" && !perching && distance > BIRD * 2 ? animationPose("FLYING", time) : animationState === "HOVERING" && stateTime < 100 ? "hover" : animationState.startsWith("TURNING") ? animationPose(animationState, (.52 - turnTime) * 1000) : animationPose(animationState, animationState === "LANDING" ? landingProgress : animationState === "TAKEOFF" ? launched * 1000 : time, gliding);
+        const image = `url("${usesAtlas ? KINGFISHER_ATLAS_URL : hd ?? twoWingFlight.url}")`;
+        element.dataset.animationPose = usesAtlas ? selectedPose : huntStage ?? hdPose;
         if (wings.style.backgroundImage !== image) wings.style.backgroundImage = image;
-        wings.style.backgroundSize = hd ? "148px 148px" : "592px 148px";
-        const position = hd ? "0px 0px" : framePosition;
+        wings.style.backgroundSize = usesAtlas ? "1480px 888px" : hd ? "148px 148px" : "592px 148px";
+        const position = usesAtlas ? atlasPosition(selectedPose) : hd ? "0px 0px" : framePosition;
         if (position !== beat) { beat = position; wings.style.backgroundPosition = position; }
         element.dataset.pose = String(pose);
         // Tiny breaths and feather-shakes; the document position never jumps between poses.
         const shake = hdPose === "shake" ? Math.sin(time / 28) * 3 : 0;
         // New hunting artwork is bill-right at rest; the body's tilt supplies the dive angle.
-        const lift = hd || gliding ? 0 : Math.sin(stroke * Math.PI * 2) * (hovering ? 1.1 : .65);
-        const featherPitch = hd || gliding ? 0 : Math.sin(stroke * Math.PI * 2) * 1.2;
+        const lift = hd || gliding || usesAtlas ? 0 : Math.sin(stroke * Math.PI * 2) * (hovering ? 1.1 : .65);
+        const featherPitch = hd || gliding || usesAtlas ? 0 : Math.sin(stroke * Math.PI * 2) * 1.2;
         const artScale = KINGFISHER_ART_SCALE[hdPose] ?? 1;
         const [billX, billY] = huntArt?.bill ?? HD_BILL[hdPose] ?? [140, 58];
         wings.style.transformOrigin = hd ? "0px 0px" : "74px 74px";
         // Perching artwork uses the gripping toes as its anchor, not the flight bill.
-        const anchor = perching ? `translate(${74 - 61 * artScale}px, ${130 - 130 * artScale}px) scale(${artScale}) `
+        const anchor = usesAtlas ? "" : perching ? `translate(${74 - 61 * artScale}px, ${130 - 130 * artScale}px) scale(${artScale}) `
           : hd ? `translate(${140 - billX * artScale}px, ${58 - billY * artScale}px) scale(${artScale}) ` : "";
         wings.style.transform = `${anchor}translateY(${lift.toFixed(2)}px) rotate(${(shake + featherPitch + (hd ? 0 : bank * .3)).toFixed(2)}deg) skewY(${(hd ? 0 : bank).toFixed(2)}deg) scaleY(1)`;
       }
@@ -500,7 +538,7 @@ export default function WebsiteGuide() {
         name.current.style.left = `${Math.max(half, Math.min(innerWidth - half, p.x + BIRD / 2))}px`;
         name.current.style.top = `${below > innerHeight - 34 ? screenY - 6 : below}px`;
       }
-      if (leaving.current || restRequested.current) return;
+      if (leaving.current || restRequested.current || takingOff) return;
 
       if (goal.kind === "icon") {
         if (hover === 0 && distance < 18 && (goal.still || Math.abs(window.scrollY - goal.cameraTop) < 4) && onScreen(iconOf(goal.element))) {
@@ -532,7 +570,7 @@ export default function WebsiteGuide() {
 
   const style = { "--kingfisher-size": `${size}px` } as CSSProperties;
   if (!active) return resting ? <button type="button" className="kingfisher-rest" data-kingfisher-control="rest" data-testid="resting-kingfisher" aria-label="Wake kingfisher and start website tour" title="Start website tour" onClick={() => wake.current()}>
-    <img src="/website-guide/kingfisher-resting-perch.webp" alt="" />
+    <span ref={restingArt} className="kingfisher-rest-art" aria-hidden="true" style={{ backgroundImage: `url("${KINGFISHER_ATLAS_URL}")`, backgroundPosition: atlasPosition("idle-standing") }} />
   </button> : null;
   return <>
     {landing && <div className="kingfisher-rest" aria-hidden="true" data-testid="kingfisher-landing-place" style={{ pointerEvents: "none" }} />}

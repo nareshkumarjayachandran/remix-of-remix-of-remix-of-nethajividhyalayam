@@ -1,0 +1,234 @@
+{
+  "flying-01": {
+    "column": 0,
+    "row": 0
+  },
+  "flying-02": {
+    "column": 1,
+    "row": 0
+  },
+  "flying-03": {
+    "column": 2,
+    "row": 0
+  },
+  "flying-04": {
+    "column": 3,
+    "row": 0
+  },
+  "flying-05": {
+    "column": 4,
+    "row": 0
+  },
+  "flying-06": {
+    "column": 5,
+    "row": 0
+  },
+  "flying-07": {
+    "column": 6,
+    "row": 0
+  },
+  "flying-08": {
+    "column": 7,
+    "row": 0
+  },
+  "flying-09": {
+    "column": 8,
+    "row": 0
+  },
+  "flying-10": {
+    "column": 9,
+    "row": 0
+  },
+  "idle-01": {
+    "column": 0,
+    "row": 1
+  },
+  "idle-02": {
+    "column": 1,
+    "row": 1
+  },
+  "idle-03": {
+    "column": 2,
+    "row": 1
+  },
+  "idle-04": {
+    "column": 3,
+    "row": 1
+  },
+  "idle-05": {
+    "column": 4,
+    "row": 1
+  },
+  "idle-06": {
+    "column": 5,
+    "row": 1
+  },
+  "idle-07": {
+    "column": 6,
+    "row": 1
+  },
+  "idle-08": {
+    "column": 7,
+    "row": 1
+  },
+  "turn-left-01": {
+    "column": 8,
+    "row": 1
+  },
+  "turn-left-02": {
+    "column": 9,
+    "row": 1
+  },
+  "turn-left-03": {
+    "column": 0,
+    "row": 2
+  },
+  "turn-left-04": {
+    "column": 1,
+    "row": 2
+  },
+  "turn-left-05": {
+    "column": 2,
+    "row": 2
+  },
+  "turn-left-06": {
+    "column": 3,
+    "row": 2
+  },
+  "turn-left-07": {
+    "column": 4,
+    "row": 2
+  },
+  "turn-left-08": {
+    "column": 5,
+    "row": 2
+  },
+  "turn-right-01": {
+    "column": 6,
+    "row": 2
+  },
+  "turn-right-02": {
+    "column": 7,
+    "row": 2
+  },
+  "turn-right-03": {
+    "column": 8,
+    "row": 2
+  },
+  "turn-right-04": {
+    "column": 9,
+    "row": 2
+  },
+  "turn-right-05": {
+    "column": 0,
+    "row": 3
+  },
+  "turn-right-06": {
+    "column": 1,
+    "row": 3
+  },
+  "turn-right-07": {
+    "column": 2,
+    "row": 3
+  },
+  "turn-right-08": {
+    "column": 3,
+    "row": 3
+  },
+  "alert": {
+    "column": 4,
+    "row": 3
+  },
+  "call": {
+    "column": 5,
+    "row": 3
+  },
+  "curious": {
+    "column": 6,
+    "row": 3
+  },
+  "feather-shake": {
+    "column": 7,
+    "row": 3
+  },
+  "fly-forward": {
+    "column": 8,
+    "row": 3
+  },
+  "fly-upward": {
+    "column": 9,
+    "row": 3
+  },
+  "happy-wings-up": {
+    "column": 0,
+    "row": 4
+  },
+  "head-tilt": {
+    "column": 1,
+    "row": 4
+  },
+  "hop": {
+    "column": 2,
+    "row": 4
+  },
+  "hover": {
+    "column": 3,
+    "row": 4
+  },
+  "idle-return": {
+    "column": 4,
+    "row": 4
+  },
+  "idle-standing": {
+    "column": 5,
+    "row": 4
+  },
+  "landing-descending": {
+    "column": 6,
+    "row": 4
+  },
+  "landing-touchdown": {
+    "column": 7,
+    "row": 4
+  },
+  "look-around": {
+    "column": 8,
+    "row": 4
+  },
+  "look-down": {
+    "column": 9,
+    "row": 4
+  },
+  "look-up": {
+    "column": 0,
+    "row": 5
+  },
+  "preen": {
+    "column": 1,
+    "row": 5
+  },
+  "relax": {
+    "column": 2,
+    "row": 5
+  },
+  "sit-perched": {
+    "column": 3,
+    "row": 5
+  },
+  "sleep-eyes-closed": {
+    "column": 4,
+    "row": 5
+  },
+  "wing-flap-forward": {
+    "column": 5,
+    "row": 5
+  },
+  "wing-flap-open": {
+    "column": 6,
+    "row": 5
+  },
+  "wing-flap-upward": {
+    "column": 7,
+    "row": 5
+  }
+}

@@ -12,3 +12,7 @@ These transparent 296×296 WebP images are prepared artwork only. They are NOT c
 Keep these transformed artwork files source-controlled at same-origin paths for the existing Hostinger deployment. Do not substitute preview-only asset links.
 
 No animation tests or browser checks were run for this preparation request.
+
+## Approved playback
+
+The owner subsequently approved connecting this set. All frames are assigned suitable contexts in `kingfisherAnimation.ts` and rendered from the normalized `kingfisher-approved-atlas.webp`. The source files remain separate for later editing. Resting, launch, ten-frame flight, eight-frame turns and landing retain existing controls and scrolling. The source-order notes above describe the original preparation stage, not the current connection status.

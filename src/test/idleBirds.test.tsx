@@ -176,7 +176,7 @@ it("varies powered wingbeats and short completed-stroke glides without changing 
   }
   expect(modes.has("cruise-beat")).toBe(true);
   expect(modes.has("glide")).toBe(true);
-  expect(frames.size).toBe(4);
+  expect(frames.size).toBe(10);
   expect(longestGlide).toBeLessThanOrEqual(500);
 });
 
@@ -242,13 +242,13 @@ it("distinguishes hovering and upward recovery while retaining continuous moveme
   expect(kingfisher()).toHaveAttribute("data-action", "climb");
 });
 
-it("restores the original four poses while retaining spotting, catch and one-second swallow", () => {
-  expect(KINGFISHER_POSE_COUNT).toBe(4);
+it("uses the approved ten flight poses while retaining spotting, catch and one-second swallow", () => {
+  expect(KINGFISHER_POSE_COUNT).toBe(10);
   open(); advance(15_000);
-  expect(kingfisher()).toHaveAttribute("data-pose-count", "4");
+  expect(kingfisher()).toHaveAttribute("data-pose-count", "10");
   until(() => kingfisher()?.dataset.action === "spot");
   expect(kingfisher()).toHaveAttribute("data-action", "spot");
-  expect(Number(kingfisher()!.dataset.pose)).toBeLessThan(4);
+  expect(Number(kingfisher()!.dataset.pose)).toBeLessThan(10);
   until(() => kingfisher()?.dataset.action === "catch");
   expect(screen.getByTestId("kingfisher-caught-fish")).toBeInTheDocument();
   until(() => screen.queryByTestId("kingfisher-caught-fish")?.dataset.stage === "turn");
@@ -305,7 +305,7 @@ it("never sits without legs and reserves flip artwork for a caught fish", () => 
 
 it("uses only coherent hunting actions, never the unmatched reference stills", () => {
   expect(KINGFISHER_HD_POSES).toHaveLength(12);
-  expect(KINGFISHER_POSE_COUNT).toBe(4);
+  expect(KINGFISHER_POSE_COUNT).toBe(10);
   pageHeight(4000); open(); advance(15_000);
   const poses = new Set<string>();
   for (let t = 0; t < 180000 && kingfisher(); t += 16) {
@@ -698,7 +698,7 @@ it("banks slightly beyond an edge between finished rows and returns for every la
 });
 
 
-it("follows all eight requested hunting stages exactly once before swallowing and rest", () => {
+it("follows all seven refined hunting stages exactly once before swallowing and rest", () => {
   open(); advance(15000);
   const stages: string[] = [];
   for (let t = 0; t < 120000 && !screen.queryByTestId("resting-kingfisher"); t += 16) {
@@ -714,9 +714,9 @@ it("follows all eight requested hunting stages exactly once before swallowing an
   expect(screen.getByTestId("resting-kingfisher")).toBeInTheDocument();
 });
 
-it("turns head-down, dives vertically and briefly inverts without teleporting", () => {
+it("turns head-down and dives beak-first without teleporting", () => {
   open(); advance(15000);
-  for (const [stage, degrees] of [["head-down", 30], ["vertical-dive", 75], ["inverted", 150]] as const) {
+  for (const [stage, degrees] of [["head-down", 30], ["vertical-dive", 75]] as const) {
     until(() => kingfisher()?.dataset.huntStage === stage);
     let prior = position(), highest = 0;
     for (let t = 0; t < 200; t += 16) {

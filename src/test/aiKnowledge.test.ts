@@ -17,7 +17,7 @@ describe("automatic public assistant knowledge", () => {
     expect(bird.usage).toContain("bottom-left");
     expect(bird.usage).toContain("Click the flying bird");
     expect(bird.behaviour).toContain("actual page bottom");
-    expect(bird.behaviour).toContain("eight ordered stages");
+    expect(bird.behaviour).toContain("seven ordered stages");
     expect(bird.behaviour).toContain("fast upward takeoff");
   });
 
