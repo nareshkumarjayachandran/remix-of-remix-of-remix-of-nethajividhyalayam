@@ -429,3 +429,8 @@
 # Kingfisher sitting restoration
 - [x] Restore brief natural-foot perching on suitable icons and an immediately visible resting badge; 48 focused tests pass.
 - [x] Check perching, rest/wake and device sizes: 48 tests pass; PC 1280px, tablet 820px and phone 390px browser checks pass.
+
+# Row-by-row kingfisher introductions
+- [ ] Order top-to-bottom alternating horizontal rows, finishing each before scrolling further.
+- [ ] Add matching original spotting, surface-strike and droplet-rise poses; retain feet and rest controls.
+- [ ] Verify row order, hunting and responsive display with focused tests and browser checks.

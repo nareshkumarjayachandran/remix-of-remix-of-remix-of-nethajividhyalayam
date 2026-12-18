@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import WebsiteGuide, { collectKingfisherIcons, GUIDE_FISH_MS, KINGFISHER_POSE_COUNT, KINGFISHER_HD_POSES, kingfisherSize, KINGFISHER_ART_SCALE } from "@/components/common/WebsiteGuide";
+import WebsiteGuide, { collectKingfisherIcons, orderKingfisherRows, GUIDE_FISH_MS, KINGFISHER_POSE_COUNT, KINGFISHER_HD_POSES, kingfisherSize, KINGFISHER_ART_SCALE } from "@/components/common/WebsiteGuide";
 let reduced = false;
 beforeEach(() => {
   vi.useFakeTimers(); reduced = false;
@@ -217,7 +217,7 @@ it("increases wingbeat rate for a hovering icon without flipping its facing", ()
 it("looks down and makes small continuous sighting bobs before plunging", () => {
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.sighting === "head-down");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-two-wing-flight.webp");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-sequence-spotting.webp");
   const tilts: number[] = [];
   let previous = position();
   for (let t = 0; t < 600; t += 50) {
@@ -325,14 +325,14 @@ it("never sits without legs and reserves flip artwork for a caught fish", () => 
 });
 
 it("uses only coherent hunting actions, never the unmatched reference stills", () => {
-  expect(KINGFISHER_HD_POSES).toHaveLength(8);
+  expect(KINGFISHER_HD_POSES).toHaveLength(11);
   expect(KINGFISHER_POSE_COUNT).toBe(4);
   pageHeight(4000); open(); advance(15_000);
   const poses = new Set<string>();
   for (let t = 0; t < 180000 && kingfisher(); t += 16) {
     advance(16); if (kingfisher()) poses.add(kingfisher()!.dataset.hdPose!);
   }
-  for (const pose of ["original", "plunge", "breach", "recovery", "trophy", "flip", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
+  for (const pose of ["original", "spotting", "surface-strike", "plunge", "breach", "droplet-rise", "trophy", "flip", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
   expect([...poses].some(pose => pose.startsWith("reference-"))).toBe(false);
 });
 
@@ -340,9 +340,9 @@ it("retains natural water-exit feet then tucks them during normal flight", () =>
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.hdPose === "breach");
   expect(kingfisher()).toHaveAttribute("data-feet", "tucked-visible");
-  until(() => kingfisher()?.dataset.hdPose === "recovery");
+  until(() => kingfisher()?.dataset.hdPose === "droplet-rise");
   expect(kingfisher()).toHaveAttribute("data-feet", "extended");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-vibrant-recovery-clean.webp");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-sequence-droplet-rise.webp");
   until(() => kingfisher()?.dataset.hdPose === "original");
   expect(kingfisher()).toHaveAttribute("data-feet", "tucked");
 });
@@ -552,3 +552,47 @@ it("anchors normalized hunting artwork and fish to one common bill position", ()
   advance(16); expect(kingfisher()).toHaveAttribute("data-journey", "down");
   expect(screen.queryByTestId("resting-kingfisher")).toBeNull();
  });
+
+
+it("finishes each horizontal row in alternating directions before moving down", () => {
+  const rows = orderKingfisherRows([
+    { x: 600, y: 1500, label: "bottom right" },
+    { x: 600, y: 400, label: "top right" },
+    { x: 100, y: 420, label: "top left" },
+    { x: 100, y: 1000, label: "middle left" },
+    { x: 600, y: 1010, label: "middle right" },
+    { x: 100, y: 1510, label: "bottom left" },
+  ]);
+  expect(rows.map(x => x.label)).toEqual(["top left", "top right", "middle right", "middle left", "bottom left", "bottom right"]);
+  expect(rows.map(x => x.row)).toEqual([0, 0, 1, 1, 2, 2]);
+});
+
+it("keeps fixed public controls in the first row regardless of initial scroll", () => {
+  const rows = orderKingfisherRows([{ x: 200, y: 4000, fixed: true }, { x: 100, y: 120 }, { x: 100, y: 3900, fixed: true }]);
+  expect(rows.map(x => x.x)).toEqual([100, 200, 100]);
+  expect(rows.map(x => x.row)).toEqual([0, 0, 1]);
+});
+
+it("holds the camera across a row and introduces all row targets before scrolling to the next", () => {
+  pageHeight(4000);
+  const entries = { A: [150, 1000], B: [700, 1000], C: [150, 1800], D: [700, 1800] };
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const key = this.closest("a")?.textContent || "A";
+    const [x, y] = entries[key as keyof typeof entries] || entries.A;
+    return { left: x, right: x + 40, top: y - window.scrollY, bottom: y + 40 - window.scrollY, width: 40, height: 40, x, y: y - window.scrollY, toJSON: () => ({}) };
+  });
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<MemoryRouter><WebsiteGuide />{Object.keys(entries).map(key => <a key={key} href={"/" + key}><svg />{key}</a>)}</MemoryRouter>);
+  advance(15000);
+  const labels: string[] = []; const cameras: number[] = []; let last = "";
+  for (let t = 0; t < 100000 && labels.length < 4; t += 50) {
+    advance(50); const label = screen.queryByTestId("kingfisher-label")?.textContent || "";
+    if (label && label !== last) { labels.push(label); cameras.push(window.scrollY); }
+    last = label;
+  }
+  expect(labels).toEqual(["A", "B", "D", "C"]);
+  expect(Math.abs(cameras[0] - cameras[1])).toBeLessThan(5);
+  expect(cameras[2]).toBeGreaterThan(cameras[1] + 700);
+  expect(Math.abs(cameras[2] - cameras[3])).toBeLessThan(5);
+  bounds.mockRestore(); rects.mockRestore();
+});

@@ -20,6 +20,9 @@ const ART_SIZE = 148;
 export const kingfisherSize = (width: number) => width < 640 ? 72 : width < 1024 ? 92 : 112;
 export const KINGFISHER_POSE_COUNT = 4;
 const HD_POSES: Record<string, string> = {
+  "spotting": "/website-guide/kingfisher-sequence-spotting.webp",
+  "surface-strike": "/website-guide/kingfisher-sequence-surface-strike.webp",
+  "droplet-rise": "/website-guide/kingfisher-sequence-droplet-rise.webp",
   "icon-perch": "/website-guide/kingfisher-natural-foot-perch.webp",
   "breach": vibrantBreach.url,
   "recovery": vibrantRecovery.url,
@@ -30,9 +33,9 @@ const HD_POSES: Record<string, string> = {
   "trophy": naturalFootTrophy.url,
 };
 export const KINGFISHER_HD_POSES = Object.keys(HD_POSES);
-const HD_BILL: Record<string, [number, number]> = { breach: [139.5, 47], recovery: [139.5, 64], trophy: [143, 68], flip: [143, 25.8], gulp: [143, 17], plunge: [139.5, 73.5], shake: [143, 47.8] };
+const HD_BILL: Record<string, [number, number]> = { spotting: [132, 109], "surface-strike": [133, 122], "droplet-rise": [139, 71], breach: [139.5, 47], recovery: [139.5, 64], trophy: [143, 68], flip: [143, 25.8], gulp: [143, 17], plunge: [139.5, 73.5], shake: [143, 47.8] };
 // Normalize head/torso proportions, not wing span; keep every bill on the same anchor.
-export const KINGFISHER_ART_SCALE: Record<string, number> = { "icon-perch": .68, plunge: 1, breach: .88, recovery: .82, trophy: .84, flip: .82, gulp: .82, shake: .84 };
+export const KINGFISHER_ART_SCALE: Record<string, number> = { spotting: .78, "surface-strike": .78, "droplet-rise": .78, "icon-perch": .68, plunge: 1, breach: .88, recovery: .82, trophy: .84, flip: .82, gulp: .82, shake: .84 };
 
 const stops = [
   { label: "Website menu", selector: 'button[aria-label="Open menu"]' },
@@ -50,7 +53,7 @@ const stops = [
 
 /** Every goal is a place on the whole page (document coordinates), not only the visible window. */
 type Goal =
-  | { kind: "icon"; element: HTMLElement; label: string; still: boolean; face: number }
+  | { kind: "icon"; element: HTMLElement; label: string; still: boolean; face: number; cameraTop: number; row: number }
   | { kind: "point"; x: number; y: number; radius: number; pace?: number; gain?: number; agility?: number; face?: number; hold?: number; still?: boolean; plunge?: boolean; action?: string; exit?: boolean; begin?: () => void; then?: () => void };
 
 const iconOf = (element: HTMLElement) => element.querySelector<HTMLElement | SVGElement>("svg, img") || element;
@@ -97,6 +100,19 @@ export function collectKingfisherIcons() {
     add(el, label);
   }
   return entries;
+}
+
+/** Finish one visual row before moving down; fixed controls belong to the first row. */
+export function orderKingfisherRows<T extends { x: number; y: number; fixed?: boolean }>(items: T[], tolerance = 64) {
+  const rows: { y: number; items: T[] }[] = [];
+  const sorted = [...items].sort((a, b) => (a.fixed ? 0 : a.y) - (b.fixed ? 0 : b.y));
+  for (const item of sorted) {
+    const y = item.fixed ? 0 : item.y;
+    const row = rows[rows.length - 1];
+    if (!row || y - row.y > tolerance) rows.push({ y, items: [item] });
+    else row.items.push(item);
+  }
+  return rows.flatMap((row, index) => row.items.sort((a, b) => index % 2 ? b.x - a.x : a.x - b.x).map(item => ({ ...item, row: index, rowY: row.y })));
 }
 
 /** A non-modal flying guide: no card, backdrop, highlight, focus capture, speech or clicks. */
@@ -195,24 +211,24 @@ export default function WebsiteGuide() {
     const queue: Goal[] = [];
     let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, bank = 0, wet = 0;
     let wingRate = 4.5, glideRemaining = 0, poweredStrokes = 0, glideReady = false;
-    let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), afterIcon = false, ending = false, settled = true, excursion = false;
+    let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), ending = false, settled = true, excursion = false;
     let returning = false, hunted = false, landingScale = scale;
+
+    const tour = orderKingfisherRows(collectKingfisherIcons().map(item => {
+      const r = iconOf(item.element).getBoundingClientRect();
+      return { ...item, x: r.left + r.width / 2, y: r.top + start, fixed: pinned(item.element) };
+    }));
+    const total = tour.length;
 
     const rest = () => { parked.current = true; flying.current = false; setActive(false); setResting(true); };
     const stop = (again: boolean) => { flying.current = false; setActive(false); if (again) restart.current(); };
     const nextIcon = (): Extract<Goal, { kind: "icon" }> | undefined => {
-      const top = window.scrollY;
-      return collectKingfisherIcons()
-        .filter(item => !visited.has(item.label))
-        .filter(item => pinned(item.element) || (heading > 0 ? iconOf(item.element).getBoundingClientRect().bottom >= 0 : iconOf(item.element).getBoundingClientRect().top <= innerHeight))
-        .map(({ label, element }) => {
-          const r = iconOf(element).getBoundingClientRect();
-          const still = pinned(element);
-          // Include below-fold targets and visit document icons in page order.
-          const far = still ? -100_000 + Math.hypot(r.left - p.x, r.top + top - p.y) : heading * (r.top + top);
-          return { far, goal: { kind: "icon" as const, element, label, still, face: r.left + r.width / 2 > innerWidth / 2 ? 1 : -1 } };
-        })
-        .sort((a, b) => a.far - b.far)[0]?.goal;
+      while (tour.length) {
+        const item = tour.shift()!;
+        if (!item.element.isConnected || !item.element.getClientRects().length) continue;
+        const cameraTop = item.fixed ? 0 : Math.max(0, Math.min(limit(), item.rowY - Math.min(180, innerHeight * .25)));
+        return { kind: "icon", element: item.element, label: item.label, still: Boolean(item.fixed), face: item.row % 2 ? -1 : 1, cameraTop, row: item.row };
+      }
     };
     // Real behaviour: hover above the water, plunge beak-first, come up with the fish and fly on.
     const dive = () => {
@@ -226,7 +242,8 @@ export default function WebsiteGuide() {
         // Travel all the way to the footer before showing water or beginning the hunt.
         { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 12, pace: 520 },
         { kind: "point", x, y: y - Math.min(190, innerHeight * .4), radius: 22, gain: 3, face, hold: 1.1, still: true, begin: () => setPool("swim") },
-        { kind: "point", x, y, radius: 18, pace: 1400, gain: 14, agility: 12, face, still: true, plunge: true, then: () => { setFish(true); swallow = GUIDE_FISH_MS / 1000; setPool("splash"); splash = .9; wet = 2.5; } },
+        { kind: "point", x, y, radius: 18, pace: 1400, gain: 14, agility: 12, face, still: true, plunge: true, then: () => { setPool("splash"); splash = .9; } },
+        { kind: "point", x, y, radius: 22, face, still: true, hold: .12, action: "surface-strike", begin: () => { setFish(true); swallow = GUIDE_FISH_MS / 1000; wet = 2.5; } },
         { kind: "point", x: riseX, y: riseY, radius: 65, pace: 520, agility: 7, face, still: true, action: "breach" },
         { kind: "point", x: riseX, y: riseY - 150, radius: 12, pace: 240, gain: 3, agility: 6, face, still: true, action: "recovery" },
         { kind: "point", x: riseX, y: riseY - 164, radius: 12, face, still: true, hold: .3, action: "shake" },
@@ -245,11 +262,13 @@ export default function WebsiteGuide() {
       const end = heading > 0 ? limit() + innerHeight * .6 : innerHeight * .25;
       const finished = heading > 0 ? route >= end - 1 : route <= end + 1;
       ending = finished;
-      if (!afterIcon || finished) {
+      if (heading > 0) {
         const icon = nextIcon();
-        if (icon) { visited.add(icon.label); afterIcon = true; queue.push(icon); return; }
+        if (icon) {
+          route = Math.max(route, icon.still ? route : iconOf(icon.element).getBoundingClientRect().top + window.scrollY);
+          visited.add(icon.label); queue.push(icon); return;
+        }
       }
-      afterIcon = false;
       if (finished && heading > 0 && !hunted) { hunted = true; return dive(); }
       if (finished && !returning && limit() > 0) {
         heading = -1; returning = true; ending = false; settled = true;
@@ -339,9 +358,9 @@ export default function WebsiteGuide() {
 
       // The page follows the bird, so it can cover the whole page from top to bottom.
       const most = limit();
-      if (!leaving.current && !restRequested.current && most > 0 && !goal.still) {
+      if (!leaving.current && !restRequested.current && most > 0 && (!goal.still || goal.kind === "icon")) {
         // On the last stretch the page settles fully at its end.
-        const wish = ending && goal.kind !== "icon" ? (heading > 0 ? most : 0) : Math.max(0, Math.min(most, p.y + BIRD / 2 - innerHeight * (heading > 0 ? .45 : .55)));
+        const wish = goal.kind === "icon" ? goal.cameraTop : ending ? (heading > 0 ? most : 0) : Math.max(0, Math.min(most, p.y + BIRD / 2 - innerHeight * (heading > 0 ? .45 : .55)));
         const target = goal.kind === "icon" ? wish : heading > 0 ? Math.max(camera, wish) : Math.min(camera, wish);
         camera += (target - camera) * Math.min(1, dt * (ending ? 5 : 2.4));
         settled = !ending || Math.abs(target - camera) < 1;
@@ -370,14 +389,16 @@ export default function WebsiteGuide() {
       element.dataset.direction = direction > 0 ? "right" : "left";
       element.dataset.journey = heading > 0 ? "down" : "up";
       element.dataset.goal = goal?.kind ?? "exit";
-      const hdPose = restRequested.current ? "original" : perching ? "icon-perch" : swallow > .92 && goal?.kind === "point" && goal.action === "breach" ? "breach" : swallow > .82 ? "trophy" : swallow > .58 ? "flip" : swallow > 0 ? "gulp"
+      element.dataset.tourRow = goal?.kind === "icon" ? String(goal.row) : "";
+      element.dataset.tourProgress = `${visited.size}/${total}`;
+      const hdPose = restRequested.current ? "original" : perching ? "icon-perch" : goal?.kind === "point" && goal.action === "surface-strike" ? "surface-strike" : spotting && hovering ? "spotting" : swallow > .72 && goal?.kind === "point" && goal.action === "breach" ? "breach" : swallow > .58 ? "trophy" : swallow > .35 ? "flip" : swallow > 0 ? "gulp"
         : plunging ? "plunge"
         : goal?.kind === "point" && goal.action === "breach" ? "breach"
-        : goal?.kind === "point" && goal.action === "recovery" ? "recovery"
+        : goal?.kind === "point" && goal.action === "recovery" ? "droplet-rise"
         : goal?.kind === "point" && goal.action === "shake" ? "shake"
         : "original";
       element.dataset.hdPose = hdPose;
-      element.dataset.feet = perching ? "gripping" : hdPose === "recovery" ? "extended" : ["breach", "trophy", "flip", "gulp", "shake"].includes(hdPose) ? "tucked-visible" : "tucked";
+      element.dataset.feet = perching ? "gripping" : ["recovery", "droplet-rise"].includes(hdPose) ? "extended" : ["breach", "trophy", "flip", "gulp", "shake"].includes(hdPose) ? "tucked-visible" : "tucked";
       element.dataset.sighting = spotting && hovering ? "head-down" : "none";
       if (caughtFish.current && swallow > 0) {
         const [billX, billY] = [140, 58];
