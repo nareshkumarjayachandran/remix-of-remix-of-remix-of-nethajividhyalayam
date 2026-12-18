@@ -425,3 +425,7 @@
 - [x] Fish once at the actual page bottom, introduce icons in order, return to the resting badge, and retain click-to-rest/wake; all 46 focused tests pass.
 - [x] All 46 focused tests and compilation pass; real-time idle flight, 112/92/72px sizing, rest/wake and menu controls pass at 1280/820/390px. Full homepage controlled-clock journey was cancelled; every-icon order and complete bottom/up journey are test-covered.
 - [ ] Confirm the live Hostinger rollout after the existing GitHub Actions pipeline deploys; external deployment access is unavailable here.
+
+# Kingfisher sitting restoration
+- [x] Restore brief natural-foot perching on suitable icons and an immediately visible resting badge; 48 focused tests pass.
+- [x] Check perching, rest/wake and device sizes: 48 tests pass; PC 1280px, tablet 820px and phone 390px browser checks pass.
