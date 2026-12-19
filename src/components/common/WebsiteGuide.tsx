@@ -243,7 +243,7 @@ export default function WebsiteGuide() {
     function draw(sequence: V3Sequence, elapsed: number, index?: number) {
       const node = art.current; if (!node) return;
       const actual = loaded.has(sequence) ? sequence : loaded.has("flight") ? "flight" : null;
-      if (!actual) { node.style.backgroundImage=`url("${KINGFISHER_ATLAS_URL}")`;node.style.backgroundSize="1480px 888px";node.style.backgroundPosition=atlasPosition("idle-standing"); return; }
+      if (!actual) { node.style.backgroundImage=`url("${KINGFISHER_ATLAS_URL}")`;node.style.backgroundSize="1480px 888px";node.style.backgroundPosition=atlasPosition("idle-standing"); node.dataset.sequence="calibrated-atlas"; node.dataset.pose="idle-standing"; return; }
       const s = V3_ASSETS[actual], frame = index === undefined ? sequenceFrame(actual,elapsed) : Math.min(s.count-1,index);
       blend(actual);
       node.style.backgroundImage = `url("${s.url}")`; node.style.backgroundSize=`${s.columns*148}px ${s.rows*148}px`;
@@ -355,7 +355,7 @@ export default function WebsiteGuide() {
         const calibrated = art.current.dataset.sequence==="calibrated-atlas";
         const poseScale = calibrated ? atlasPoseScale(art.current.dataset.pose) : 1;
         const facing = turnSheet ? 1 : resting||nearHome ? 1 : direction;
-        art.current.style.transform=`translate(-50%, ${feet?"-81.48%":"-50%"}) scale(${artSize/148*poseScale}) scaleX(${facing})${calibrated&&!launching?" translate(7px, -7px)":""}`;
+        art.current.style.transform=`translate(-50%, ${feet?"-81.48%":"-50%"}) scale(${artSize/148*poseScale}) scaleX(${facing})${calibrated&&!launching&&art.current.dataset.pose!=="idle-standing"?" translate(7px, -7px)":""}`;
         art.current.style.transformOrigin=feet?"50% 81.48%":"50% 50%";
         art.current.style.clipPath=["DIVE","UNDERWATER"].includes(state)?`inset(0 0 ${Math.min(148,Math.max(0,(position.y+artSize/2-waterline)*148/artSize))}px 0)`:"none";
         art.current.dataset.animationState=state;
