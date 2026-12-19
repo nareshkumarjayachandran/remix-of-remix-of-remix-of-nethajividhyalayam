@@ -258,5 +258,18 @@
       "column": 9,
       "row": 5
     }
+  },
+  "anatomyRepair": {
+    "scope": "flight and turning tiles only; fishing and resting files unchanged",
+    "method": "individually corrected native frames without torso or foot compositing",
+    "frameResolution": [
+      296,
+      296
+    ],
+    "anchor": [
+      270,
+      116
+    ],
+    "reviewStatus": "anatomy review required before new fishing sprites"
   }
 }

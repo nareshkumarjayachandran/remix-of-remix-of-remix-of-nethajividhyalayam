@@ -494,3 +494,9 @@
 # Photorealistic consistent kingfisher
 - [x] Stabilize stationary hovering and twelve-frame wingbeat continuity without changing commands or scrolling; 83 focused tests pass, including fixed body position during animated wingbeats.
 - [x] Connect one 4800×3584 AI-generated photographic-style source across rest, flight, turns and hunting; full tours, all fishing stages, stable hover and final rest verified at 1280×1800, 820×1024 and 390×844. Assistant knowledge deployed. Generated poses are not wildlife footage or individually 4K; live Hostinger rollout remains unverified.
+
+# Staged kingfisher anatomy repair
+- [x] Remove duplicate flight feet with individually corrected frames and no torso/leg stamping; review all twelve frames and real hovering/rest controls at 1280×1800, 714×476 and 390×844. All 83 focused tests pass.
+- [ ] Owner visual anatomy approval remains required: native tail angle still varies between wing poses; do not claim perfectly uniform tail behaviour or proceed to fishing sprites.
+- [ ] Distinct fishing sprite creation awaits the owner's anatomy review and permission.
+- [ ] Fishing integration and timing await approved new sprites; existing sequence remains unchanged.
