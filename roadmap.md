@@ -490,3 +490,7 @@
 # Preserve approved two-wing kingfisher
 - [x] Restore the previous ten-frame two-wing flight artwork without changing scrolling, fishing order or controls; 81 focused tests pass. Complete real homepage tour and all footer fishing/landing stages pass at 1280×1800, 769×476 and 390×844; assistant knowledge deployed. Hostinger live rollout unverified.
 - [x] Prepare eight original supplementary poses in chronological order using today’s references only; preserve the approved bird. Not connected to live animation; the braking reference still carries a fish, so it must not replace post-swallow landing.
+
+# Photorealistic consistent kingfisher
+- [x] Stabilize stationary hovering and twelve-frame wingbeat continuity without changing commands or scrolling; 83 focused tests pass, including fixed body position during animated wingbeats.
+- [x] Connect one 4800×3584 AI-generated photographic-style source across rest, flight, turns and hunting; full tours, all fishing stages, stable hover and final rest verified at 1280×1800, 820×1024 and 390×844. Assistant knowledge deployed. Generated poses are not wildlife footage or individually 4K; live Hostinger rollout remains unverified.

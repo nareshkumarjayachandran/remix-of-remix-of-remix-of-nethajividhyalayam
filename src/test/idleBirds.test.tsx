@@ -155,7 +155,7 @@ it("uses a settled dive pose rather than flapping through the water", () => {
   expect(kingfisher()).toHaveAttribute("data-action", "dive");
   expect(kingfisher()).toHaveAttribute("data-hd-pose", "plunge");
   const wings = kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement;
-  expect(wings.style.backgroundImage).toContain("water-entry-normalized.webp");
+  expect(wings.style.backgroundImage).toContain("photorealistic/water-entry.webp");
   expect(wings.style.transform).toContain("rotate(0.00deg)");
   expect(wings.style.transform).toContain("scaleY(1)");
   expect(kingfisher()).toHaveAttribute("data-wing-mode", "folded");
@@ -179,7 +179,7 @@ it("varies powered wingbeats and short completed-stroke glides without changing 
   }
   expect(modes.has("cruise-beat")).toBe(true);
   expect(modes.has("glide")).toBe(true);
-  expect(frames.size).toBe(10);
+  expect(frames.size).toBe(12);
   expect(longestGlide).toBeLessThanOrEqual(500);
 });
 
@@ -189,6 +189,12 @@ it("increases wingbeat rate for a hovering icon without flipping its facing", ()
   render(<MemoryRouter><WebsiteGuide /><button aria-label="Open chat"><svg /></button></MemoryRouter>);
   advance(15_000); until(() => kingfisher()?.dataset.wingMode === "hover-beat");
   const facing = kingfisher()!.dataset.direction;
+  until(() => kingfisher()?.dataset.hoverLocked === "true");
+  const held = position();
+  const poses = new Set<string>();
+  for (let i = 0; i < 10; i++) { advance(50); expect(position()).toEqual(held); poses.add(kingfisher()!.dataset.animationPose!); }
+  expect(poses.size).toBeGreaterThan(1);
+  expect(poses.has("hover")).toBe(false);
   advance(250);
   expect(kingfisher()).toHaveAttribute("data-wing-mode", "hover-beat");
   expect(Number(kingfisher()!.dataset.wingRate)).toBeGreaterThan(5);
@@ -199,7 +205,7 @@ it("increases wingbeat rate for a hovering icon without flipping its facing", ()
 it("looks down and makes small continuous sighting bobs before plunging", () => {
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.sighting === "head-down");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("head-down-normalized.webp");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("photorealistic/head-down.webp");
   const tilts: number[] = [];
   let previous = position();
   for (let t = 0; t < 200; t += 16) {
@@ -246,12 +252,12 @@ it("distinguishes hovering and upward recovery while retaining continuous moveme
   expect(kingfisher()).toHaveAttribute("data-action", "climb");
 });
 
-it("uses the previous approved ten two-wing flight poses while retaining spotting, catch and one-second swallow", () => {
-  expect(KINGFISHER_POSE_COUNT).toBe(10);
+it("uses the consistent twelve two-wing flight poses while retaining spotting, catch and one-second swallow", () => {
+  expect(KINGFISHER_POSE_COUNT).toBe(12);
   open(); advance(15_000);
   advance(32); // Run the first drawing frames after React mounts the flying bird.
-  expect(kingfisher()).toHaveAttribute("data-pose-count", "10");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-approved-atlas.webp");
+  expect(kingfisher()).toHaveAttribute("data-pose-count", "12");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("photorealistic/kingfisher-atlas.webp");
   expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).not.toContain("kingfisher-flight-cycle.webp");
   until(() => kingfisher()?.dataset.action === "spot");
   expect(kingfisher()).toHaveAttribute("data-action", "spot");
@@ -309,7 +315,7 @@ it("uses one ordered gulp and shake without overlapping trophy or flip poses", (
 
 it("uses only coherent hunting actions, never the unmatched reference stills", () => {
   expect(KINGFISHER_HD_POSES).toHaveLength(12);
-  expect(KINGFISHER_POSE_COUNT).toBe(10);
+  expect(KINGFISHER_POSE_COUNT).toBe(12);
   pageHeight(4000); open(); advance(15_000);
   const poses = new Set<string>();
   for (let t = 0; t < 180000 && kingfisher(); t += 16) {
@@ -332,7 +338,7 @@ it("holds scan and catch clearly before the strong takeoff", () => {
 it("keeps natural feet during breach and returns directly to landing", () => {
  open(); advance(15000); until(() => kingfisher()?.dataset.sequenceStage === "BREACH");
  expect(kingfisher()).toHaveAttribute("data-feet", "tucked-visible");
- expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("fast-takeoff-normalized.webp");
+ expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("photorealistic/fast-takeoff.webp");
  until(() => kingfisher()?.dataset.sequenceStage === "LAND");
  until(() => screen.queryByTestId("resting-kingfisher"));
  expect(screen.getByTestId("resting-kingfisher")).toBeInTheDocument();
@@ -343,7 +349,7 @@ it("keeps approved feet in gulp and shake then lands", () => {
  for (const pose of ["gulp", "shake"]) {
    until(() => kingfisher()?.dataset.hdPose === pose);
    expect(kingfisher()).toHaveAttribute("data-feet", "tucked-visible");
-   expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain(`kingfisher-coherent-${pose}-normalized.webp`);
+   expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain(`photorealistic/${pose}.webp`);
  }
  until(() => screen.queryByTestId("resting-kingfisher"));
  expect(screen.getByTestId("resting-kingfisher")).toBeInTheDocument();
@@ -518,7 +524,7 @@ it("anchors normalized hunting artwork and fish to one common bill position", ()
   open(); advance(15_000); until(() => kingfisher()?.dataset.hdPose === "gulp");
   const wings = kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement;
   expect(wings.style.transform).toContain("scale(1)");
-  expect(wings.style.transformOrigin).toBe("148px 148px");
+  expect(wings.style.transformOrigin).toBe("0px 0px");
   expect(screen.getByTestId("kingfisher-caught-fish").style.left).toBe("128px");
   expect(screen.getByTestId("kingfisher-caught-fish").style.top).toBe("55px");
 });

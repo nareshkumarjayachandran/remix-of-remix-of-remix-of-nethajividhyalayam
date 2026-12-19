@@ -6,17 +6,17 @@ const frames = (prefix: string, count: number) => Array.from({ length: count }, 
 export const KINGFISHER_STATE_POSES: Record<KingfisherState, string[]> = {
   RESTING: ["idle-standing", ...frames("idle", 8), "head-tilt", "look-around", "look-up", "look-down", "curious", "alert", "sleep-eyes-closed", "relax", "preen", "feather-shake", "idle-return"],
   TAKEOFF: ["call", "hop", "wing-flap-open", "wing-flap-upward", "wing-flap-forward", "fly-upward", "fly-forward"],
-  FLYING: frames("flying", 10),
+  FLYING: frames("flying", 12),
   TURNING_LEFT: frames("turn-left", 8),
   TURNING_RIGHT: frames("turn-right", 8),
-  HOVERING: ["hover", ...frames("flying", 10)],
+  HOVERING: frames("flying", 12),
   DIVING: ["search-flight", "head-down", "vertical-dive", "water-entry"],
   FISH_CATCH: ["fish-catch", "fast-takeoff", "fish-flight"],
   LANDING: ["happy-wings-up", "landing-descending", "landing-touchdown", "sit-perched", "idle-return"],
 };
 
-export const KINGFISHER_ATLAS_URL = "/website-guide/kingfisher-approved-atlas.webp";
-export const KINGFISHER_RESTING_ATLAS_URL = "/website-guide/kingfisher-resting-atlas.webp";
+export const KINGFISHER_ATLAS_URL = "/website-guide/photorealistic/kingfisher-atlas.webp";
+export const KINGFISHER_RESTING_ATLAS_URL = "/website-guide/photorealistic/resting-atlas.webp";
 export const KINGFISHER_REST_HOLD_MS = 6000;
 export function atlasPosition(pose: string) {
   const tile = atlas[pose as keyof typeof atlas];
@@ -46,4 +46,12 @@ export function animationPose(state: KingfisherState, elapsed: number, gliding =
   if (state === "TAKEOFF") return poses[Math.min(poses.length - 1, Math.floor(elapsed / 160))];
   if (state === "LANDING") return poses[Math.min(poses.length - 1, Math.floor(elapsed / 180))];
   return poses[0];
+}
+
+/** Hold a reached introduction target exactly; wings still follow their own clock. */
+export function steadyKingfisherHover(position: { x: number; y: number }, velocity: { x: number; y: number }, target: { x: number; y: number }, holding: boolean) {
+  if (!holding || Math.hypot(target.x - position.x, target.y - position.y) >= 18) return false;
+  position.x = target.x; position.y = target.y;
+  velocity.x = 0; velocity.y = 0;
+  return true;
 }

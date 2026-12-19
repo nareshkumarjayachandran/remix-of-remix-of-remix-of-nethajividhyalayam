@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
-import { animationPose, atlasPosition, restingPose, KINGFISHER_ATLAS_URL, KINGFISHER_RESTING_ATLAS_URL, type KingfisherState } from "./kingfisherAnimation";
+import { animationPose, atlasPosition, restingPose, steadyKingfisherHover, KINGFISHER_ATLAS_URL, KINGFISHER_RESTING_ATLAS_URL, type KingfisherState } from "./kingfisherAnimation";
 
 // Bundle same-origin artwork with static deployments, including Hostinger.
-const twoWingFlight = { url: "/website-guide/kingfisher-two-wing-flight.webp" };
-const vibrantRecovery = { url: "/website-guide/kingfisher-vibrant-recovery-clean.webp" };
+const twoWingFlight = { url: "/website-guide/photorealistic/kingfisher-atlas.webp" };
+const vibrantRecovery = { url: "/website-guide/photorealistic/fast-takeoff.webp" };
 
 export const GUIDE_IDLE_MS = 15_000;
 /** How long the kingfisher keeps its beak on one icon. */
@@ -25,21 +25,21 @@ const HUNT_ART: Record<HuntStage, { bill: [number, number]; tilt: number }> = {
 };
 const ART_SIZE = 148;
 export const kingfisherSize = (width: number) => width < 640 ? 72 : width < 1024 ? 92 : 112;
-export const KINGFISHER_POSE_COUNT = 10;
+export const KINGFISHER_POSE_COUNT = 12;
 export const KINGFISHER_FISHING_SEQUENCE = ["GLIDE_TO_WATER", "HOVER", "SCAN", "LOCK", "DIVE", "SPLASH", "CATCH", "BREACH", "TAKEOFF", "FISH_FLIGHT", "GULP", "SHAKE", "LAND", "REST"] as const;
 const HD_POSES: Record<string, string> = {
-  "spotting": "/website-guide/kingfisher-coherent-spotting.webp",
-  "surface-strike": "/website-guide/kingfisher-coherent-surface-strike.webp",
-  "droplet-rise": "/website-guide/kingfisher-coherent-droplet-rise.webp",
-  "icon-perch": "/website-guide/kingfisher-natural-foot-perch.webp",
-  "landing": "/website-guide/kingfisher-coherent-landing.webp",
-  "breach": "/website-guide/kingfisher-coherent-droplet-rise.webp",
+  "spotting": "/website-guide/photorealistic/search-flight.webp",
+  "surface-strike": "/website-guide/photorealistic/fish-catch.webp",
+  "droplet-rise": "/website-guide/photorealistic/fast-takeoff.webp",
+  "icon-perch": "/website-guide/photorealistic/resting-atlas.webp",
+  "landing": "/website-guide/photorealistic/resting-atlas.webp",
+  "breach": "/website-guide/photorealistic/fast-takeoff.webp",
   "recovery": vibrantRecovery.url,
-  "flip": "/website-guide/kingfisher-coherent-trophy.webp",
-  "gulp": "/website-guide/kingfisher-coherent-gulp-normalized.webp",
-  "plunge": "/website-guide/kingfisher-coherent-plunge.webp",
-  "shake": "/website-guide/kingfisher-coherent-shake-normalized.webp",
-  "trophy": "/website-guide/kingfisher-coherent-trophy.webp",
+  "flip": "/website-guide/photorealistic/fish-flight.webp",
+  "gulp": "/website-guide/photorealistic/gulp.webp",
+  "plunge": "/website-guide/photorealistic/vertical-dive.webp",
+  "shake": "/website-guide/photorealistic/shake.webp",
+  "trophy": "/website-guide/photorealistic/fish-flight.webp",
 };
 export const KINGFISHER_HD_POSES = Object.keys(HD_POSES);
 const HD_BILL: Record<string, [number, number]> = { landing: [142, 69], spotting: [142, 67], "surface-strike": [142, 44], "droplet-rise": [142, 69], breach: [142, 69], recovery: [139.5, 64], trophy: [142, 47], flip: [142, 47], gulp: [121, 28], plunge: [142, 65], shake: [142, 47] };
@@ -178,7 +178,7 @@ export default function WebsiteGuide() {
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
-  useEffect(() => { [KINGFISHER_ATLAS_URL, KINGFISHER_RESTING_ATLAS_URL, twoWingFlight.url, ...Object.values(HD_POSES), ...KINGFISHER_HUNT_STAGES.map(stage => `/website-guide/${stage}-normalized.webp`)].forEach(src => { const image = new Image(); image.src = src; }); }, []);
+  useEffect(() => { [KINGFISHER_ATLAS_URL, KINGFISHER_RESTING_ATLAS_URL, ...KINGFISHER_HUNT_STAGES.map(stage => `/website-guide/photorealistic/${stage}.webp`), HD_POSES.gulp, HD_POSES.shake].forEach(src => { const image = new Image(); image.src = src; }); }, []);
   const [label, setLabel] = useState<string | null>(null);
   const [fish, setFish] = useState(false);
   const [pool, setPool] = useState<"swim" | "splash" | null>(null);
@@ -417,6 +417,7 @@ export default function WebsiteGuide() {
       v.x += (wantX - v.x) * Math.min(1, dt * agility);
       v.y += (wantY - v.y) * Math.min(1, dt * agility);
       p.x += v.x * dt; p.y += v.y * dt;
+      const steadyHover = steadyKingfisherHover(p, v, { x: goalX, y: goalY }, hovering && goal.kind === "icon" && !perching);
 
       // The page follows the bird, so it can cover the whole page from top to bottom.
       const most = limit();
@@ -445,9 +446,11 @@ export default function WebsiteGuide() {
       flip = turnTime > .26 ? -turnDirection : direction;
       const spotting = huntStage === "search-flight" || huntStage === "head-down";
       const sighting = spotting && hovering && goal?.kind === "point" ? (goal.hold! - hover) : 0;
-      const targetTilt = restRequested.current || perching ? 0 : huntArt ? huntArt.tilt : spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
+      const targetTilt = restRequested.current || perching || steadyHover ? 0 : huntArt ? huntArt.tilt : spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
         : Math.max(-18, Math.min(plunging ? 78 : 22, v.y * (plunging ? .11 : .012)));
       tilt += (targetTilt - tilt) * Math.min(1, dt * (huntArt ? 14 : 6));
+      if (steadyHover) tilt = 0;
+      element.dataset.hoverLocked = String(steadyHover);
       element.style.transform = `translate(${p.x.toFixed(1)}px, ${screenY.toFixed(1)}px)`;
       // Preserve the same silhouette width through changes of direction.
       const facingScale = flip < 0 ? -1 : 1;
@@ -525,14 +528,14 @@ export default function WebsiteGuide() {
         const stroke = wingPhase % 1;
         const pose = plunging ? 2 : gliding ? 0 : Math.floor(time / 50) % KINGFISHER_POSE_COUNT;
         const framePosition = `${-pose * ART_SIZE}px 0px`;
-        const hd = huntStage ? `/website-guide/${huntStage}-normalized.webp` : HD_POSES[hdPose];
+        const hd = huntStage ? `/website-guide/photorealistic/${huntStage}.webp` : HD_POSES[hdPose];
         const usesAtlas = !huntStage && swallow <= 0 && !["droplet-rise", "gulp", "shake"].includes(hdPose);
         const landingProgress = perching ? (goal?.kind === "icon" ? (goal.perchedFor ?? 0) * 1000 : 0) : Math.max(0, 1 - distance / (BIRD * 2)) * 500 + restDwell * 1000;
-        const selectedPose = animationState === "LANDING" && !perching && distance > BIRD * 2 ? animationPose("FLYING", time) : animationState === "HOVERING" && stateTime < 100 ? "hover" : animationState.startsWith("TURNING") ? animationPose(animationState, (.52 - turnTime) * 1000) : animationPose(animationState, animationState === "LANDING" ? landingProgress : animationState === "TAKEOFF" ? launched * 1000 : time, gliding);
+        const selectedPose = animationState === "LANDING" && !perching && distance > BIRD * 2 ? animationPose("FLYING", time) : animationState.startsWith("TURNING") ? animationPose(animationState, (.52 - turnTime) * 1000) : animationPose(animationState, animationState === "LANDING" ? landingProgress : animationState === "TAKEOFF" ? launched * 1000 : time, gliding);
         const image = `url("${usesAtlas ? KINGFISHER_ATLAS_URL : hd ?? twoWingFlight.url}")`;
         element.dataset.animationPose = usesAtlas ? selectedPose : huntStage ?? hdPose;
         if (wings.style.backgroundImage !== image) wings.style.backgroundImage = image;
-        wings.style.backgroundSize = usesAtlas ? "1480px 888px" : hd?.includes("-normalized") ? "296px 296px" : hd ? "148px 148px" : "592px 148px";
+        wings.style.backgroundSize = usesAtlas ? "1480px 888px" : hd?.includes("photorealistic") ? "148px 148px" : hd?.includes("-normalized") ? "296px 296px" : hd ? "148px 148px" : "592px 148px";
         const padded = !usesAtlas && Boolean(hd?.includes("-normalized"));
         wings.style.width = wings.style.height = padded ? "296px" : "148px";
         wings.style.margin = padded ? "-74px" : "0px";
@@ -545,13 +548,13 @@ export default function WebsiteGuide() {
         const lift = hd || gliding || usesAtlas ? 0 : Math.sin(stroke * Math.PI * 2) * (hovering ? 1.1 : .65);
         const featherPitch = hd || gliding || usesAtlas ? 0 : Math.sin(stroke * Math.PI * 2) * 1.2;
         const artScale = huntStage || hdPose === "gulp" || hdPose === "shake" ? 1 : KINGFISHER_ART_SCALE[hdPose] ?? 1;
-        const [billX, billY] = huntStage || hdPose === "gulp" || hdPose === "shake" ? [140, 58] : HD_BILL[hdPose] ?? [140, 58];
+        const [billX, billY] = huntStage || hdPose === "gulp" || hdPose === "shake" ? [135, 58] : HD_BILL[hdPose] ?? [140, 58];
         wings.style.transformOrigin = padded ? "148px 148px" : hd ? "0px 0px" : "74px 74px";
         // Perching artwork uses the gripping toes as its anchor, not the flight bill.
         const anchor = usesAtlas ? "" : perching ? `translate(${74 - 61 * artScale}px, ${130 - 130 * artScale}px) scale(${artScale}) `
           : hd ? `translate(${140 - billX * artScale}px, ${58 - billY * artScale}px) scale(${artScale}) ` : "";
         // Bank the whole bird gently; do not shear the torso while wings change frames.
-        wings.style.transform = `${anchor}translateY(${lift.toFixed(2)}px) rotate(${(shake + featherPitch + (hd ? 0 : bank * .08)).toFixed(2)}deg) scaleY(1)`;
+        wings.style.transform = `${anchor}translateY(${lift.toFixed(2)}px) rotate(${(steadyHover ? 0 : shake + featherPitch + (hd ? 0 : bank * .08)).toFixed(2)}deg) scaleY(1)`;
       }
       if (water.current) water.current.style.transform = `translate(${(spot.x - 60).toFixed(1)}px, ${(spot.y - view - 22).toFixed(1)}px)`;
       if (name.current) {
@@ -577,7 +580,7 @@ export default function WebsiteGuide() {
             if ((goal.perchedFor ?? 0) < 1.5) return;
             lastBreath = time / 1000;
           }
-          if ((hover -= dt) <= 0) { queue.shift(); hover = 0; setLabel(null); }
+          if ((hover -= dt) <= 0) { queue.shift(); hover = 0; element.dataset.action = "fly"; setLabel(null); }
         }
       } else if (goal.exit) {
         if (screenY < -BIRD && settled) return stop(false);
