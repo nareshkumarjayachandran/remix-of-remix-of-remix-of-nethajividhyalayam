@@ -1,7 +1,0 @@
-{
-  "reference": "Owner-supplied image-13.png, twelve ordered flight poses",
-  "flight": { "frames": 12, "tileSize": 592, "billAnchor": [428, 264], "cycle": "forward-only" },
-  "hunting": { "tileSize": 592, "billAnchor": [428, 264], "scaleMetric": "orange chest/head area, excluding wings" },
-  "resting": { "tileSize": 296, "silhouetteRadius": 137, "holdMilliseconds": 6000 },
-  "note": "Prepared illustrations, not authentic wildlife footage or newly generated photographic detail. Padded tiles preserve wings without changing body scale."
-}

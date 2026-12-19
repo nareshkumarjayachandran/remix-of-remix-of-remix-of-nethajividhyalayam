@@ -230,13 +230,5 @@
   "wing-flap-upward": {
     "column": 7,
     "row": 5
-  },
-  "flying-11": {
-    "column": 8,
-    "row": 5
-  },
-  "flying-12": {
-    "column": 9,
-    "row": 5
   }
 }
