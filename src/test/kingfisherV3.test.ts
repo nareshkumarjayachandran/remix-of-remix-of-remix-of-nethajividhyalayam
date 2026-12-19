@@ -1,17 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { KINGFISHER_ATLAS_URL } from "@/components/common/kingfisherAnimation";
 import { V3_ASSETS, V3_STATES, sequenceFrame, spritePosition, smoothFlight, visibleFeature, pondVisible, tourDecision, calmTurnPose, takeoffPose } from "@/components/common/kingfisherV3";
 describe("approved V3 rules",()=>{
  it("restores hop, wing opening, thrust and upward takeoff in order",()=>{
   expect([0,187,374,560,747,934].map(takeoffPose)).toEqual(["hop","wing-flap-open","wing-flap-upward","wing-flap-forward","fly-upward","fly-forward"]);
  });
- it("turns in both directions using only the six calibrated side-facing poses",()=>{
-  for(const direction of [-1,1]) expect([0,87,174,260,347,434].map(t=>calmTurnPose(direction,t))).toEqual(Array.from({length:6},(_,i)=>`turn-${direction<0?"left":"right"}-${String(i+3).padStart(2,"0")}`));
+ it("turns in both directions using all sixteen latest uploaded frames in order",()=>{
+  for(const direction of [-1,1]) expect(Array.from({length:16},(_,i)=>calmTurnPose(direction,i*650/16+.01))).toEqual(Array.from({length:16},(_,i)=>`turn-${direction<0?"left":"right"}-${String(i+1).padStart(2,"0")}`));
  });
  it("registers all 184 animation slots with source manifest timing",()=>{
   const manifest=JSON.parse(readFileSync("public/website-guide/v3/animation-manifest.json","utf8"));
   expect(Object.values(manifest.sequences).reduce((n:number,s:{count:number})=>n+s.count,0)).toBe(184);
   for(const [name,s] of Object.entries(manifest.sequences) as [keyof typeof V3_ASSETS,{count:number;durationMs:number;loop:boolean}][]){expect(V3_ASSETS[name]).toMatchObject({count:s.count,durationMs:s.durationMs,loop:s.loop});expect(existsSync("public"+V3_ASSETS[name].url)).toBe(true);}
+ });
+ it("uses only the latest uploaded artwork and removes legacy image collections",()=>{
+  expect(KINGFISHER_ATLAS_URL).toBe("/website-guide/v3/kingfisher-master-hd.webp");
+  expect(existsSync("public"+KINGFISHER_ATLAS_URL)).toBe(true);
+  expect(readdirSync("public/website-guide").filter(name=>/\.(webp|png)$/i.test(name))).toEqual([]);
+  expect(existsSync("public/website-guide/prepared-poses")).toBe(false);
+  expect(existsSync("public/website-guide/pose-reference")).toBe(false);
+  expect(existsSync("src/components/common/WebsiteGuideLegacy.tsx")).toBe(false);
  });
  it("plays the complete 20-frame flight loop and wraps",()=>{expect(Array.from({length:20},(_,i)=>sequenceFrame("flight",i*16))).toEqual(Array.from({length:20},(_,i)=>i));expect(sequenceFrame("flight",320)).toBe(0);});
  it("swallows once through 16 frames and resumes flight at frame 17",()=>{expect(sequenceFrame("midair-swallow",640)).toBe(15);expect(sequenceFrame("midair-swallow",5000)).toBe(15);expect(sequenceFrame("flight",0,16)).toBe(16);});

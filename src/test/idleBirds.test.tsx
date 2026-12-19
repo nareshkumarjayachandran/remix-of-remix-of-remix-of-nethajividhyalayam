@@ -81,9 +81,10 @@ it("detects changes of travel direction without target lookup overwriting them",
   return {left,right:left+40,top:250,bottom:290,width:40,height:40} as DOMRect;
  });
  render(<MemoryRouter><WebsiteGuide/><a href="/gallery">Gallery</a><a href="/admissions">Admissions</a></MemoryRouter>);await wake();
- const poses=new Set<string>();for(let t=0;t<18000;t+=32){await advance(32);const p=screen.getByTestId("kingfisher-art").dataset.pose;if(p?.startsWith("turn-"))poses.add(p);}
+ const poses=new Set<string>();for(let t=0;t<18000;t+=16){await advance(16);const p=screen.getByTestId("kingfisher-art").dataset.pose;if(p?.startsWith("turn-"))poses.add(p);}
  expect([...poses].some(p=>p.startsWith("turn-left-"))).toBe(true);
- expect([...poses].every(p=>!p.endsWith("-01")&&!p.endsWith("-02"))).toBe(true);
+ for(let i=1;i<=16;i++) expect(poses).toContain(`turn-left-${String(i).padStart(2,"0")}`);
+ expect(screen.getByTestId("kingfisher-art").style.backgroundImage).not.toContain("kingfisher-approved-atlas");
  expect(window.scrollTo).not.toHaveBeenCalled();
 });
 

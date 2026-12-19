@@ -480,7 +480,7 @@
 # Steady kingfisher head in flight
 - [x] Align all ten flying pictures and the twelve side-facing turning pictures to one head position and size; bill tip measured within 1px across all ten wing frames in the running site; 71 focused tests pass. The two head-on turn pictures per direction are unchanged; full tour and Hostinger rollout unverified.
 - [x] Also align the hovering and last take-off pictures, and place the flying beak on the same point the fishing pictures use, so there is no jump at icons, take-off or the start of fishing.
-- [ ] Owner decision: each turn still shows two head-on wing-spread pictures for about 0.13 s; removing them needs approval because the eight-picture turn was approved.
+- [x] Superseded by owner approval to replace older turns with the latest complete uploaded 16-frame turns.
 
 # Approved V3 Kingfisher preview
 - [x] Preserve restoration checkpoint 3939416 and existing mascot fallback; keep Hostinger deployment unchanged and suppress deployment for this preview commit.
@@ -510,3 +510,8 @@
 
 # Natural kingfisher perch
 - [x] Remove circle, maintain fixed scale, restore full edge exits and natural button resting; 52 animation tests and desktop/866px/phone preview checks pass.
+
+# Latest uploaded Kingfisher artwork
+- [x] Confirm all 184 extended frames decode, verify uploaded master identity, and replace older turns with complete 16-frame sequences.
+- [x] Remove legacy Kingfisher images and inactive legacy guide; retain latest-package sheets, controls, size, perching and fishing.
+- [x] Verify latest-artwork turns, fixed scale, landing and unchanged scroll in desktop/phone browsers; all 66 focused tests pass. Preview assistant knowledge updated; production publication remains awaiting owner approval.

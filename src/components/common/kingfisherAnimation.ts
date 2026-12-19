@@ -15,7 +15,7 @@ export const KINGFISHER_STATE_POSES: Record<KingfisherState, string[]> = {
   LANDING: ["happy-wings-up", "landing-descending", "landing-touchdown", "sit-perched", "idle-return"],
 };
 
-export const KINGFISHER_ATLAS_URL = "/website-guide/kingfisher-approved-atlas.webp";
+export const KINGFISHER_ATLAS_URL = "/website-guide/v3/kingfisher-master-hd.webp";
 export function atlasPosition(pose: string) {
   const tile = atlas[pose as keyof typeof atlas];
   return tile ? `${-tile.column * 148}px ${-tile.row * 148}px` : "0px 0px";

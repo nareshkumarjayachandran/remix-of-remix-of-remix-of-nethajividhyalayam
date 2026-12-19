@@ -8,9 +8,9 @@ export const V3_IDLE_MS = 15000;
 export const V3_FRAME_SIZE = 148;
 export const V3_FOOT_ANCHOR = [540, 880] as const;
 export const V3_BODY_ANCHOR = [540, 540] as const;
-/** Use the reviewed side-facing atlas poses, not the front-facing turn stills. */
+/** Use every frame of the latest uploaded turn, including the middle banking views. */
 export function calmTurnPose(direction: number, elapsed: number) {
-  const frame = 3 + Math.min(5, Math.floor(Math.max(0, elapsed) / 520 * 6));
+  const frame = sequenceFrame(direction < 0 ? "turn-left" : "turn-right", elapsed) + 1;
   return `turn-${direction < 0 ? "left" : "right"}-${String(frame).padStart(2, "0")}`;
 }
 export function takeoffPose(elapsed: number) {

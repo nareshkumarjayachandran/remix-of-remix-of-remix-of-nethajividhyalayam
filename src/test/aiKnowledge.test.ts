@@ -17,6 +17,8 @@ describe("automatic public assistant knowledge", () => {
     expect(bird.usage).toContain("no white resting circle");
     expect(bird.usage).toContain("visible website button");
     expect(bird.usage).toContain("Click the flying bird");
+    expect(bird.behaviour).toContain("complete 16-frame left and right turns");
+    expect(bird.behaviour).toContain("no legacy Kingfisher pictures");
     expect(bird.behaviour).toBe(websiteFeatures.find(feature => feature.id === "kingfisher-guide")!.behaviour);
   });
 
