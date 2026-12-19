@@ -481,3 +481,12 @@
 - [x] Align all ten flying pictures and the twelve side-facing turning pictures to one head position and size; bill tip measured within 1px across all ten wing frames in the running site; 71 focused tests pass. The two head-on turn pictures per direction are unchanged; full tour and Hostinger rollout unverified.
 - [x] Also align the hovering and last take-off pictures, and place the flying beak on the same point the fishing pictures use, so there is no jump at icons, take-off or the start of fishing.
 - [ ] Owner decision: each turn still shows two head-on wing-spread pictures for about 0.13 s; removing them needs approval because the eight-picture turn was approved.
+
+# Approved V3 Kingfisher preview
+- [x] Preserve restoration checkpoint 3939416 and existing mascot fallback; keep Hostinger deployment unchanged and suppress deployment for this preview commit.
+- [x] Integrate supplied registered sequence sheets, deterministic states, visible-only tour, retained pending fishing until natural footer arrival, pond effects and gentle settling.
+- [x] Update build-emitted public assistant knowledge without deploying the live function before approval.
+- [x] Check timing, cancellation, assets and rendered desktop/tablet/phone previews; deliver QA, slow source-pose animation and labelled rendered checkpoint slideshow. Continuous browser recording was not verified; owner should review live motion before approval.
+- [ ] Publish only after owner approves the preview and QA.
+
+- [x] Verify no automatic scrolling, visible-only introductions, retained deferred fishing, and courtesy return after natural scrolling; 49 tests and actual 1280/820/390px browser runs pass.
