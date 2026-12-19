@@ -179,7 +179,7 @@ it("varies powered wingbeats and short completed-stroke glides without changing 
   }
   expect(modes.has("cruise-beat")).toBe(true);
   expect(modes.has("glide")).toBe(true);
-  expect(frames.size).toBe(12);
+  expect(frames.size).toBe(10);
   expect(longestGlide).toBeLessThanOrEqual(500);
 });
 
@@ -246,13 +246,16 @@ it("distinguishes hovering and upward recovery while retaining continuous moveme
   expect(kingfisher()).toHaveAttribute("data-action", "climb");
 });
 
-it("uses the approved twelve flight poses while retaining spotting, catch and one-second swallow", () => {
-  expect(KINGFISHER_POSE_COUNT).toBe(12);
+it("uses the previous approved ten two-wing flight poses while retaining spotting, catch and one-second swallow", () => {
+  expect(KINGFISHER_POSE_COUNT).toBe(10);
   open(); advance(15_000);
-  expect(kingfisher()).toHaveAttribute("data-pose-count", "12");
+  advance(32); // Run the first drawing frames after React mounts the flying bird.
+  expect(kingfisher()).toHaveAttribute("data-pose-count", "10");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-approved-atlas.webp");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).not.toContain("kingfisher-flight-cycle.webp");
   until(() => kingfisher()?.dataset.action === "spot");
   expect(kingfisher()).toHaveAttribute("data-action", "spot");
-  expect(Number(kingfisher()!.dataset.pose)).toBeLessThan(12);
+  expect(Number(kingfisher()!.dataset.pose)).toBeLessThan(10);
   until(() => kingfisher()?.dataset.action === "catch");
   expect(screen.getByTestId("kingfisher-caught-fish")).toBeInTheDocument();
   until(() => screen.queryByTestId("kingfisher-caught-fish")?.dataset.stage === "turn");
@@ -306,7 +309,7 @@ it("uses one ordered gulp and shake without overlapping trophy or flip poses", (
 
 it("uses only coherent hunting actions, never the unmatched reference stills", () => {
   expect(KINGFISHER_HD_POSES).toHaveLength(12);
-  expect(KINGFISHER_POSE_COUNT).toBe(12);
+  expect(KINGFISHER_POSE_COUNT).toBe(10);
   pageHeight(4000); open(); advance(15_000);
   const poses = new Set<string>();
   for (let t = 0; t < 180000 && kingfisher(); t += 16) {

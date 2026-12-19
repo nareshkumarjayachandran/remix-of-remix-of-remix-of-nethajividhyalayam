@@ -486,3 +486,7 @@
 - [x] Replace reversed recovery with twelve forward reference frames; remove cruise rocking and preload same-origin artwork.
 - [x] Normalize hunting artwork by chest/head proportions and enforce one catch-to-rest sequence without returning to the header; 81 focused tests pass. Full-suite run: 937 passed, three unrelated failures in blog narration coverage and translator test setup; those areas were not changed.
 - [x] Full real homepage tour, all thirteen fishing/landing stages and final rest pass at 1366×768, 768×1024, 390×844 and 360×800 after the laptop camera fix. Earlier 1280×1800 and 1920×1080 full-tour checks also passed. Rest/restart checks pass on PC/tablet/phone; reduced motion and playing-media protection pass. Assistant knowledge is deployed. Hostinger rollout remains externally unverified.
+
+# Preserve approved two-wing kingfisher
+- [x] Restore the previous ten-frame two-wing flight artwork without changing scrolling, fishing order or controls; 81 focused tests pass. Complete real homepage tour and all footer fishing/landing stages pass at 1280×1800, 769×476 and 390×844; assistant knowledge deployed. Hostinger live rollout unverified.
+- [x] Prepare eight original supplementary poses in chronological order using today’s references only; preserve the approved bird. Not connected to live animation; the braking reference still carries a fish, so it must not replace post-swallow landing.

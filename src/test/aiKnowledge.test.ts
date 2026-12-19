@@ -21,7 +21,7 @@ describe("automatic public assistant knowledge", () => {
     expect(bird.behaviour).toContain("fast upward takeoff");
     expect(bird.behaviour).toContain("Apply for Admission");
     expect(bird.behaviour).toContain("fills its white circle");
-    expect(bird.behaviour).toContain("twelve forward-only wingbeat frames");
+    expect(bird.behaviour).toContain("previous approved ten-frame two-wing bird");
     expect(bird.behaviour).toContain("without climbing back to the header");
     expect(bird.behaviour).toContain("carousel arrows and incidental buttons are excluded");
   });

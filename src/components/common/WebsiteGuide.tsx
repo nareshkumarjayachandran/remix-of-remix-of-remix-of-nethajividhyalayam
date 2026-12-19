@@ -25,7 +25,7 @@ const HUNT_ART: Record<HuntStage, { bill: [number, number]; tilt: number }> = {
 };
 const ART_SIZE = 148;
 export const kingfisherSize = (width: number) => width < 640 ? 72 : width < 1024 ? 92 : 112;
-export const KINGFISHER_POSE_COUNT = 12;
+export const KINGFISHER_POSE_COUNT = 10;
 export const KINGFISHER_FISHING_SEQUENCE = ["GLIDE_TO_WATER", "HOVER", "SCAN", "LOCK", "DIVE", "SPLASH", "CATCH", "BREACH", "TAKEOFF", "FISH_FLIGHT", "GULP", "SHAKE", "LAND", "REST"] as const;
 const HD_POSES: Record<string, string> = {
   "spotting": "/website-guide/kingfisher-coherent-spotting.webp",
@@ -178,7 +178,7 @@ export default function WebsiteGuide() {
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
-  useEffect(() => { [KINGFISHER_ATLAS_URL, KINGFISHER_RESTING_ATLAS_URL, "/website-guide/kingfisher-flight-cycle.webp", twoWingFlight.url, ...Object.values(HD_POSES), ...KINGFISHER_HUNT_STAGES.map(stage => `/website-guide/${stage}-normalized.webp`)].forEach(src => { const image = new Image(); image.src = src; }); }, []);
+  useEffect(() => { [KINGFISHER_ATLAS_URL, KINGFISHER_RESTING_ATLAS_URL, twoWingFlight.url, ...Object.values(HD_POSES), ...KINGFISHER_HUNT_STAGES.map(stage => `/website-guide/${stage}-normalized.webp`)].forEach(src => { const image = new Image(); image.src = src; }); }, []);
   const [label, setLabel] = useState<string | null>(null);
   const [fish, setFish] = useState(false);
   const [pool, setPool] = useState<"swim" | "splash" | null>(null);
@@ -523,21 +523,20 @@ export default function WebsiteGuide() {
       if (wings) {
         // Unequal frame dwell gives the downstroke more snap than the recovery stroke.
         const stroke = wingPhase % 1;
-        const pose = plunging ? 2 : gliding ? 0 : Math.floor(time / 65) % 12;
+        const pose = plunging ? 2 : gliding ? 0 : Math.floor(time / 50) % KINGFISHER_POSE_COUNT;
         const framePosition = `${-pose * ART_SIZE}px 0px`;
         const hd = huntStage ? `/website-guide/${huntStage}-normalized.webp` : HD_POSES[hdPose];
-        const flightCycle = !huntStage && !perching && !restRequested.current && !takingOff && (animationState === "FLYING" || animationState === "HOVERING");
         const usesAtlas = !huntStage && swallow <= 0 && !["droplet-rise", "gulp", "shake"].includes(hdPose);
         const landingProgress = perching ? (goal?.kind === "icon" ? (goal.perchedFor ?? 0) * 1000 : 0) : Math.max(0, 1 - distance / (BIRD * 2)) * 500 + restDwell * 1000;
         const selectedPose = animationState === "LANDING" && !perching && distance > BIRD * 2 ? animationPose("FLYING", time) : animationState === "HOVERING" && stateTime < 100 ? "hover" : animationState.startsWith("TURNING") ? animationPose(animationState, (.52 - turnTime) * 1000) : animationPose(animationState, animationState === "LANDING" ? landingProgress : animationState === "TAKEOFF" ? launched * 1000 : time, gliding);
-        const image = `url("${usesAtlas ? flightCycle ? "/website-guide/kingfisher-flight-cycle.webp" : KINGFISHER_ATLAS_URL : hd ?? twoWingFlight.url}")`;
-        element.dataset.animationPose = flightCycle ? `flight-cycle-${Math.floor(time / 65) % 12 + 1}` : usesAtlas ? selectedPose : huntStage ?? hdPose;
+        const image = `url("${usesAtlas ? KINGFISHER_ATLAS_URL : hd ?? twoWingFlight.url}")`;
+        element.dataset.animationPose = usesAtlas ? selectedPose : huntStage ?? hdPose;
         if (wings.style.backgroundImage !== image) wings.style.backgroundImage = image;
-        wings.style.backgroundSize = flightCycle ? "3552px 296px" : usesAtlas ? "1480px 888px" : hd?.includes("-normalized") ? "296px 296px" : hd ? "148px 148px" : "592px 148px";
-        const padded = flightCycle || (!usesAtlas && Boolean(hd?.includes("-normalized")));
+        wings.style.backgroundSize = usesAtlas ? "1480px 888px" : hd?.includes("-normalized") ? "296px 296px" : hd ? "148px 148px" : "592px 148px";
+        const padded = !usesAtlas && Boolean(hd?.includes("-normalized"));
         wings.style.width = wings.style.height = padded ? "296px" : "148px";
         wings.style.margin = padded ? "-74px" : "0px";
-        const position = flightCycle ? `${-(gliding ? 3 : Math.floor(time / 65) % 12) * 296}px 0px` : usesAtlas ? atlasPosition(selectedPose) : hd?.includes("-normalized") ? "0px 0px" : hd ? "0px 0px" : framePosition;
+        const position = usesAtlas ? atlasPosition(selectedPose) : hd?.includes("-normalized") ? "0px 0px" : hd ? "0px 0px" : framePosition;
         if (position !== beat) { beat = position; wings.style.backgroundPosition = position; }
         element.dataset.pose = String(pose);
         // Tiny breaths and feather-shakes; the document position never jumps between poses.
