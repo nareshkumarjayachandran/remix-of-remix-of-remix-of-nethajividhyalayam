@@ -497,6 +497,9 @@
 
 # Staged kingfisher anatomy repair
 - [x] Remove duplicate flight feet with individually corrected frames and no torso/leg stamping; review all twelve frames and real hovering/rest controls at 1280×1800, 714×476 and 390×844. All 83 focused tests pass.
-- [ ] Owner visual anatomy approval remains required: native tail angle still varies between wing poses; do not claim perfectly uniform tail behaviour or proceed to fishing sprites.
-- [ ] Distinct fishing sprite creation awaits the owner's anatomy review and permission.
+- [x] Superseded: the owner removed fishing entirely, so no fishing sprites will be made.
+
+# Steady single-tail kingfisher without fishing
+- [x] Remove fishing (water, fish, dive, catch, swallow, shake) and its pictures; the tour ends by flying straight to rest.
+- [x] Rebuild flight from five pictures aligned on one bill tip and one tail tip, each with one tail and two feet; only the wings change.
 - [ ] Fishing integration and timing await approved new sprites; existing sequence remains unchanged.

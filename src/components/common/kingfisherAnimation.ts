@@ -1,18 +1,22 @@
 import atlas from "./kingfisherAtlas.json";
 
-export const KINGFISHER_STATES = ["RESTING", "TAKEOFF", "FLYING", "TURNING_LEFT", "TURNING_RIGHT", "HOVERING", "DIVING", "FISH_CATCH", "LANDING"] as const;
+export const KINGFISHER_STATES = ["RESTING", "TAKEOFF", "FLYING", "TURNING_LEFT", "TURNING_RIGHT", "HOVERING", "LANDING"] as const;
 export type KingfisherState = typeof KINGFISHER_STATES[number];
 const frames = (prefix: string, count: number) => Array.from({ length: count }, (_, i) => `${prefix}-${String(i + 1).padStart(2, "0")}`);
+/**
+ * One wingbeat: five pictures of the same bird played up → down → up. The beak tip,
+ * the single tail and the two feet sit on identical points in every picture.
+ */
+export const KINGFISHER_FLIGHT_CYCLE = frames("flying", 8);
+export const KINGFISHER_FLIGHT_FRAME_MS = 55;
 export const KINGFISHER_STATE_POSES: Record<KingfisherState, string[]> = {
   RESTING: ["idle-standing", ...frames("idle", 8), "head-tilt", "look-around", "look-up", "look-down", "curious", "alert", "sleep-eyes-closed", "relax", "preen", "feather-shake", "idle-return"],
-  TAKEOFF: ["call", "hop", "wing-flap-open", "wing-flap-upward", "wing-flap-forward", "fly-upward", "fly-forward"],
-  FLYING: frames("flying", 12),
-  TURNING_LEFT: frames("turn-left", 8),
-  TURNING_RIGHT: frames("turn-right", 8),
-  HOVERING: frames("flying", 12),
-  DIVING: ["search-flight", "head-down", "vertical-dive", "water-entry"],
-  FISH_CATCH: ["fish-catch", "fast-takeoff", "fish-flight"],
-  LANDING: ["happy-wings-up", "landing-descending", "landing-touchdown", "sit-perched", "idle-return"],
+  TAKEOFF: ["flying-05", "flying-05", "flying-04", "flying-04", "flying-03", "flying-02", "flying-01"],
+  FLYING: KINGFISHER_FLIGHT_CYCLE,
+  TURNING_LEFT: KINGFISHER_FLIGHT_CYCLE,
+  TURNING_RIGHT: KINGFISHER_FLIGHT_CYCLE,
+  HOVERING: KINGFISHER_FLIGHT_CYCLE,
+  LANDING: ["flying-03", "flying-04", "flying-05", "sit-perched", "idle-return"],
 };
 
 export const KINGFISHER_ATLAS_URL = "/website-guide/photorealistic/kingfisher-atlas.webp";
@@ -38,11 +42,10 @@ export function restingPose(elapsed: number) {
 export function animationPose(state: KingfisherState, elapsed: number, gliding = false) {
   const poses = KINGFISHER_STATE_POSES[state];
   if (state === "RESTING") return restingPose(elapsed);
-  if (state === "FLYING" || state === "HOVERING") {
-    const step = Math.floor(elapsed / 50) % poses.length;
-    return poses[gliding ? 0 : step];
+  if (state === "FLYING" || state === "HOVERING" || state.startsWith("TURNING")) {
+    // Gliding holds the level-wing picture, not a raised wing.
+    return gliding ? "flying-03" : poses[Math.floor(elapsed / KINGFISHER_FLIGHT_FRAME_MS) % poses.length];
   }
-  if (state.startsWith("TURNING")) return poses[Math.min(7, Math.floor(elapsed / 65))];
   if (state === "TAKEOFF") return poses[Math.min(poses.length - 1, Math.floor(elapsed / 160))];
   if (state === "LANDING") return poses[Math.min(poses.length - 1, Math.floor(elapsed / 180))];
   return poses[0];
