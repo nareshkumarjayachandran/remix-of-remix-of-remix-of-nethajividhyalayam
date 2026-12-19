@@ -16,6 +16,8 @@ export const KINGFISHER_STATE_POSES: Record<KingfisherState, string[]> = {
 };
 
 export const KINGFISHER_ATLAS_URL = "/website-guide/kingfisher-approved-atlas.webp";
+export const KINGFISHER_RESTING_ATLAS_URL = "/website-guide/kingfisher-resting-atlas.webp";
+export const KINGFISHER_REST_HOLD_MS = 6000;
 export function atlasPosition(pose: string) {
   const tile = atlas[pose as keyof typeof atlas];
   return tile ? `${-tile.column * 148}px ${-tile.row * 148}px` : "0px 0px";
@@ -24,10 +26,10 @@ export function atlasPosition(pose: string) {
 /** Calm holds between behaviours; the closed-eye reference is only a brief blink. */
 export function restingPose(elapsed: number) {
   const poses = KINGFISHER_STATE_POSES.RESTING;
-  const slot = Math.floor(elapsed / 4000) % poses.length;
-  const within = elapsed % 4000;
+  const slot = Math.floor(elapsed / KINGFISHER_REST_HOLD_MS) % poses.length;
+  const within = elapsed % KINGFISHER_REST_HOLD_MS;
   const pose = poses[slot];
-  const duration = pose === "sleep-eyes-closed" ? 120 : pose === "feather-shake" ? 550 : 1500;
+  const duration = pose === "sleep-eyes-closed" ? 120 : pose === "feather-shake" ? 1000 : 2800;
   // Regular blinks remain available even during the long, calm holds.
   if (within >= 3000 && within < 3120) return "sleep-eyes-closed";
   return within < duration ? pose : "idle-standing";
@@ -37,10 +39,8 @@ export function animationPose(state: KingfisherState, elapsed: number, gliding =
   const poses = KINGFISHER_STATE_POSES[state];
   if (state === "RESTING") return restingPose(elapsed);
   if (state === "FLYING" || state === "HOVERING") {
-    // The source sheet is a down-to-up stroke: reverse through recovery instead
-    // of snapping from raised wings straight to the first lowered-wing frame.
-    const step = Math.floor(elapsed / 50) % 18;
-    return KINGFISHER_STATE_POSES.FLYING[gliding ? 0 : step < 10 ? step : 18 - step];
+    const step = Math.floor(elapsed / 50) % poses.length;
+    return poses[gliding ? 0 : step];
   }
   if (state.startsWith("TURNING")) return poses[Math.min(7, Math.floor(elapsed / 65))];
   if (state === "TAKEOFF") return poses[Math.min(poses.length - 1, Math.floor(elapsed / 160))];

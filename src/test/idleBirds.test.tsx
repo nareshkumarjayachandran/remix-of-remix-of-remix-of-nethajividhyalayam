@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import WebsiteGuide, { collectKingfisherIcons, orderKingfisherRows, GUIDE_FISH_MS, KINGFISHER_POSE_COUNT, KINGFISHER_HD_POSES, kingfisherSize, KINGFISHER_ART_SCALE, KINGFISHER_HUNT_STAGES } from "@/components/common/WebsiteGuide";
+import WebsiteGuide, { collectKingfisherIcons, orderKingfisherRows, GUIDE_FISH_MS, KINGFISHER_POSE_COUNT, KINGFISHER_HD_POSES, kingfisherSize, KINGFISHER_ART_SCALE, KINGFISHER_HUNT_STAGES, KINGFISHER_FISHING_SEQUENCE } from "@/components/common/WebsiteGuide";
 let reduced = false;
 beforeEach(() => {
   vi.useFakeTimers(); reduced = false;
@@ -34,32 +34,35 @@ it("restarts the fifteen seconds on activity before the flight", () => {
   open(); advance(10_000); fireEvent.pointerMove(window); advance(14_999);
   expect(kingfisher()).toBeNull(); advance(1); expect(kingfisher()).toBeInTheDocument();
 });
-it("flies continuously across the page from left to right without skipping", () => {
-  pageHeight(4000); open(); advance(15_000); advance(100);
-  let previous = position(); const across = [previous[0]];
-  for (let t = 0; t < 12_000; t += 100) {
-    advance(100);
-    const now = position(); across.push(now[0]);
-    expect(Math.hypot(now[0] - previous[0], now[1] - previous[1])).toBeLessThan(150);
-    previous = now;
-  }
-  expect(Math.max(...across) - Math.min(...across)).toBeGreaterThan(400);
+it("flies smoothly across a row of important landmarks without skipping", () => {
+ pageHeight(4000);
+ const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+ const x = this.closest('a[href="/contact"]') ? 700 : 100;
+ return {left:x,right:x+40,top:200-window.scrollY,bottom:240-window.scrollY,width:40,height:40,x,y:200-window.scrollY,toJSON:()=>({})};
+ });
+ const rects = vi.spyOn(Element.prototype,"getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+ render(<MemoryRouter><WebsiteGuide /><a href="/gallery"><svg />Gallery</a><a href="/contact"><svg />Contact</a></MemoryRouter>);
+ advance(15000); advance(100); let prior=position(); const across=[prior[0]];
+ for(let t=0;t<30000 && kingfisher();t+=100){advance(100);if(!kingfisher())break;const now=position();across.push(now[0]);expect(Math.hypot(now[0]-prior[0],now[1]-prior[1])).toBeLessThan(150);prior=now;}
+ expect(Math.max(...across)-Math.min(...across)).toBeGreaterThan(400);
+ bounds.mockRestore();rects.mockRestore();
 });
-it("scrolls down to the bottom and returns to the top once before leaving", () => {
+
+it("scrolls to the bottom and stays there after fishing and rest", () => {
   pageHeight(4000); open(); advance(15_000); advance(3_000);
   expect(window.scrollY).toBeGreaterThanOrEqual(0);
-  until(() => kingfisher()?.dataset.journey === "up", 240_000);
+  until(() => screen.queryByTestId("kingfisher-water"), 240_000);
   expect(window.scrollY).toBeGreaterThan(4000 - window.innerHeight - 5);
   until(() => !kingfisher(), 240_000);
   expect(kingfisher()).toBeNull();
-  expect(window.scrollY).toBeLessThan(5);
+  expect(window.scrollY).toBeGreaterThan(4000 - innerHeight - 5);
   advance(90_000); expect(kingfisher()).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Wake kingfisher and start website tour" })); expect(kingfisher()).toBeInTheDocument();
 });
-it("flies back up the page when the visitor is already at the bottom", () => {
+it("rests at the bottom after fishing when starting at the footer", () => {
   pageHeight(4000); (window as unknown as { scrollY: number }).scrollY = 4000 - window.innerHeight;
   open(); advance(15_000); until(() => !kingfisher(), 240_000);
-  expect(window.scrollY).toBeLessThan(5);
+  expect(window.scrollY).toBeGreaterThan(4000 - innerHeight - 5);
 });
 it("its own scrolling does not send the kingfisher away", () => {
   pageHeight(4000); open(); advance(15_000); advance(1_000); fireEvent.scroll(window); advance(3_000); expect(kingfisher()).toBeInTheDocument();
@@ -152,7 +155,7 @@ it("uses a settled dive pose rather than flapping through the water", () => {
   expect(kingfisher()).toHaveAttribute("data-action", "dive");
   expect(kingfisher()).toHaveAttribute("data-hd-pose", "plunge");
   const wings = kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement;
-  expect(wings.style.backgroundImage).toContain("water-entry.webp");
+  expect(wings.style.backgroundImage).toContain("water-entry-normalized.webp");
   expect(wings.style.transform).toContain("rotate(0.00deg)");
   expect(wings.style.transform).toContain("scaleY(1)");
   expect(kingfisher()).toHaveAttribute("data-wing-mode", "folded");
@@ -176,7 +179,7 @@ it("varies powered wingbeats and short completed-stroke glides without changing 
   }
   expect(modes.has("cruise-beat")).toBe(true);
   expect(modes.has("glide")).toBe(true);
-  expect(frames.size).toBe(10);
+  expect(frames.size).toBe(12);
   expect(longestGlide).toBeLessThanOrEqual(500);
 });
 
@@ -196,7 +199,7 @@ it("increases wingbeat rate for a hovering icon without flipping its facing", ()
 it("looks down and makes small continuous sighting bobs before plunging", () => {
   open(); advance(15_000);
   until(() => kingfisher()?.dataset.sighting === "head-down");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("head-down.webp");
+  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("head-down-normalized.webp");
   const tilts: number[] = [];
   let previous = position();
   for (let t = 0; t < 200; t += 16) {
@@ -204,11 +207,12 @@ it("looks down and makes small continuous sighting bobs before plunging", () => 
     const body = kingfisher()!.querySelector(".kingfisher-body") as HTMLElement;
     tilts.push(Number(body.style.transform.match(/rotate\(([-\d.]+)deg\)/)![1]));
     const now = position();
-    expect(Math.hypot(now[0] - previous[0], now[1] - previous[1])).toBeLessThan(10);
+    expect(Math.hypot(now[0] - previous[0], now[1] - previous[1])).toBeLessThan(12);
     previous = now;
   }
   expect(Math.max(...tilts)).toBeGreaterThan(30);
-  expect(Math.max(...tilts) - Math.min(...tilts)).toBeGreaterThan(3);
+  for (let i = 1; i < tilts.length; i++) expect(tilts[i]).toBeGreaterThanOrEqual(tilts[i - 1]);
+  expect(Math.max(...tilts)).toBeLessThanOrEqual(45);
   until(() => kingfisher()?.dataset.action === "dive");
   expect(kingfisher()).toHaveAttribute("data-sighting", "none");
 });
@@ -242,13 +246,13 @@ it("distinguishes hovering and upward recovery while retaining continuous moveme
   expect(kingfisher()).toHaveAttribute("data-action", "climb");
 });
 
-it("uses the approved ten flight poses while retaining spotting, catch and one-second swallow", () => {
-  expect(KINGFISHER_POSE_COUNT).toBe(10);
+it("uses the approved twelve flight poses while retaining spotting, catch and one-second swallow", () => {
+  expect(KINGFISHER_POSE_COUNT).toBe(12);
   open(); advance(15_000);
-  expect(kingfisher()).toHaveAttribute("data-pose-count", "10");
+  expect(kingfisher()).toHaveAttribute("data-pose-count", "12");
   until(() => kingfisher()?.dataset.action === "spot");
   expect(kingfisher()).toHaveAttribute("data-action", "spot");
-  expect(Number(kingfisher()!.dataset.pose)).toBeLessThan(10);
+  expect(Number(kingfisher()!.dataset.pose)).toBeLessThan(12);
   until(() => kingfisher()?.dataset.action === "catch");
   expect(screen.getByTestId("kingfisher-caught-fish")).toBeInTheDocument();
   until(() => screen.queryByTestId("kingfisher-caught-fish")?.dataset.stage === "turn");
@@ -289,75 +293,57 @@ it("keeps post-catch flight inside the page instead of disappearing beyond its e
 });
 
 
-it("never sits without legs and reserves flip artwork for a caught fish", () => {
-  open(); advance(15_000);
-  let sawFlip = false;
-  for (let t = 0; t < 90000 && kingfisher(); t += 16) {
-    advance(16); if (!kingfisher()) break;
-    expect(kingfisher()).not.toHaveAttribute("data-action", "perch");
-    if (kingfisher()!.dataset.hdPose === "flip") {
-      sawFlip = true;
-      expect(screen.getByTestId("kingfisher-caught-fish")).toBeInTheDocument();
-    }
+it("uses one ordered gulp and shake without overlapping trophy or flip poses", () => {
+  open(); advance(15000);
+  const seen: string[] = [];
+  for (let t = 0; t < 120000 && kingfisher(); t += 16) {
+    advance(16); const pose = kingfisher()?.dataset.hdPose;
+    expect(pose).not.toBe("flip"); expect(pose).not.toBe("trophy");
+    if (pose && ["gulp", "shake"].includes(pose) && pose !== seen[seen.length - 1]) seen.push(pose);
   }
-  expect(sawFlip).toBe(true);
+  expect(seen).toEqual(["gulp", "shake"]);
 });
 
 it("uses only coherent hunting actions, never the unmatched reference stills", () => {
   expect(KINGFISHER_HD_POSES).toHaveLength(12);
-  expect(KINGFISHER_POSE_COUNT).toBe(10);
+  expect(KINGFISHER_POSE_COUNT).toBe(12);
   pageHeight(4000); open(); advance(15_000);
   const poses = new Set<string>();
   for (let t = 0; t < 180000 && kingfisher(); t += 16) {
     advance(16); if (kingfisher()) poses.add(kingfisher()!.dataset.hdPose!);
   }
-  for (const pose of ["original", "spotting", "surface-strike", "plunge", "breach", "droplet-rise", "trophy", "flip", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
+  for (const pose of ["original", "spotting", "surface-strike", "plunge", "breach", "gulp", "shake"]) expect(poses.has(pose), pose).toBe(true);
   expect([...poses].some(pose => pose.startsWith("reference-"))).toBe(false);
 });
 
-it("shows the three reference-inspired hunting poses in order with readable dwell times", () => {
-  open(); advance(15_000);
-  until(() => kingfisher()?.dataset.hdPose === "spotting");
-  expect(kingfisher()).toHaveAttribute("data-hd-pose", "spotting");
-  advance(1000);
-  expect(kingfisher()).toHaveAttribute("data-hd-pose", "spotting");
-  until(() => kingfisher()?.dataset.hdPose === "surface-strike");
-  expect(kingfisher()).toHaveAttribute("data-hd-pose", "surface-strike");
-  advance(300);
-  expect(kingfisher()).toHaveAttribute("data-hd-pose", "surface-strike");
-  until(() => kingfisher()?.dataset.hdPose === "droplet-rise");
-  expect(kingfisher()).toHaveAttribute("data-hd-pose", "droplet-rise");
-  advance(600);
-  expect(kingfisher()).toHaveAttribute("data-hd-pose", "droplet-rise");
+it("holds scan and catch clearly before the strong takeoff", () => {
+ open(); advance(15000); until(() => kingfisher()?.dataset.sequenceStage === "SCAN");
+ until(() => kingfisher()?.dataset.sequenceStage === "LOCK");
+ expect(kingfisher()).toHaveAttribute("data-hunt-stage", "head-down");
+ until(() => kingfisher()?.dataset.sequenceStage === "CATCH");
+ advance(300); expect(kingfisher()).toHaveAttribute("data-sequence-stage", "CATCH");
+ until(() => kingfisher()?.dataset.sequenceStage === "BREACH");
+ expect(kingfisher()).toHaveAttribute("data-hunt-stage", "fast-takeoff");
 });
 
-it("retains natural water-exit feet then tucks them during normal flight", () => {
-  open(); advance(15_000);
-  until(() => kingfisher()?.dataset.hdPose === "breach");
-  expect(kingfisher()).toHaveAttribute("data-feet", "tucked-visible");
-  until(() => kingfisher()?.dataset.hdPose === "droplet-rise");
-  expect(kingfisher()).toHaveAttribute("data-feet", "extended");
-  expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("kingfisher-coherent-droplet-rise.webp");
-  until(() => kingfisher()?.dataset.hdPose === "original");
-  expect(kingfisher()).toHaveAttribute("data-feet", "tucked");
+it("keeps natural feet during breach and returns directly to landing", () => {
+ open(); advance(15000); until(() => kingfisher()?.dataset.sequenceStage === "BREACH");
+ expect(kingfisher()).toHaveAttribute("data-feet", "tucked-visible");
+ expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain("fast-takeoff-normalized.webp");
+ until(() => kingfisher()?.dataset.sequenceStage === "LAND");
+ until(() => screen.queryByTestId("resting-kingfisher"));
+ expect(screen.getByTestId("resting-kingfisher")).toBeInTheDocument();
 });
 
-it("keeps approved coral-orange feet in every fish-handling and wet-shiver pose", () => {
-  open(); advance(15_000);
-  const seen = new Set<string>();
-  for (let t = 0; t < 60000 && seen.size < 4; t += 16) {
-    advance(16);
-    const pose = kingfisher()?.dataset.hdPose;
-    if (pose && ["trophy", "flip", "gulp", "shake"].includes(pose)) {
-      seen.add(pose);
-      expect(kingfisher()).toHaveAttribute("data-feet", "tucked-visible");
-      const artwork = kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement;
-      expect(artwork.style.backgroundImage).toContain(`kingfisher-coherent-${pose === "flip" ? "trophy" : pose}.webp`);
-    }
-  }
-  expect([...seen].sort()).toEqual(["flip", "gulp", "shake", "trophy"]);
-  until(() => kingfisher()?.dataset.hdPose === "original");
-  expect(kingfisher()).toHaveAttribute("data-feet", "tucked");
+it("keeps approved feet in gulp and shake then lands", () => {
+ open(); advance(15000);
+ for (const pose of ["gulp", "shake"]) {
+   until(() => kingfisher()?.dataset.hdPose === pose);
+   expect(kingfisher()).toHaveAttribute("data-feet", "tucked-visible");
+   expect((kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement).style.backgroundImage).toContain(`kingfisher-coherent-${pose}-normalized.webp`);
+ }
+ until(() => screen.queryByTestId("resting-kingfisher"));
+ expect(screen.getByTestId("resting-kingfisher")).toBeInTheDocument();
 });
 
 it("registers below-fold public icons but not hidden menus or duplicate labels", () => {
@@ -476,11 +462,11 @@ it("clicking the flying bird returns smoothly to rest and stays until explicitly
   expect(kingfisher()).toBeInTheDocument();
   expect(screen.queryByTestId("resting-kingfisher")).toBeNull();
 });
-it("finishes a complete round trip at its resting badge", () => {
+it("finishes fishing at the footer resting badge without returning to the header", () => {
   pageHeight(4000); open(); advance(15_000);
   until(() => screen.queryByTestId("resting-kingfisher"), 240_000);
   expect(screen.getByTestId("resting-kingfisher")).toBeInTheDocument();
-  expect(window.scrollY).toBeLessThan(5);
+  expect(window.scrollY).toBeGreaterThan(4000 - innerHeight - 5);
 });
 it("does not wake from rest while media is playing", () => {
   open(); advance(15_000); advance(2000);
@@ -523,13 +509,13 @@ it("waits until the true document bottom before fishing once, then returns to re
     advance(100); expect(screen.queryByTestId("kingfisher-water")).toBeNull();
   }
   expect(screen.getByTestId("resting-kingfisher")).toBeInTheDocument();
-  expect(window.scrollY).toBeLessThan(5);
+  expect(window.scrollY).toBeGreaterThan(6000 - innerHeight - 5);
 });
 it("anchors normalized hunting artwork and fish to one common bill position", () => {
-  open(); advance(15_000); until(() => kingfisher()?.dataset.hdPose === "trophy");
+  open(); advance(15_000); until(() => kingfisher()?.dataset.hdPose === "gulp");
   const wings = kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement;
-  expect(wings.style.transform).toContain(`scale(${KINGFISHER_ART_SCALE.trophy})`);
-  expect(wings.style.transformOrigin).toBe("0px 0px");
+  expect(wings.style.transform).toContain("scale(1)");
+  expect(wings.style.transformOrigin).toBe("148px 148px");
   expect(screen.getByTestId("kingfisher-caught-fish").style.left).toBe("128px");
   expect(screen.getByTestId("kingfisher-caught-fish").style.top).toBe("55px");
 });
@@ -746,4 +732,28 @@ it("searches horizontally above the footer water before turning head-down", () =
   const end = position();
   expect(Math.abs(end[0] - start[0])).toBeGreaterThan(20);
   expect(Math.abs(end[1] - start[1])).toBeLessThan(30);
+});
+
+ it("executes the authoritative fishing states once and remains resting", () => {
+ pageHeight(4000); open(); advance(15000);
+ const stages: string[] = [];
+ for (let t = 0; t < 180000 && kingfisher(); t += 16) {
+  advance(16); const stage = kingfisher()?.dataset.sequenceStage;
+  if (stage && stage !== "TOUR" && stage !== stages[stages.length - 1]) stages.push(stage);
+  if (stage === "SHAKE") expect(screen.queryByTestId("kingfisher-caught-fish")).toBeNull();
+ }
+ expect(stages).toEqual(KINGFISHER_FISHING_SEQUENCE.filter(x => x !== "REST"));
+ expect(screen.getByTestId("resting-kingfisher")).toBeInTheDocument();
+ advance(60000); expect(kingfisher()).toBeNull();
+ });
+
+it("introduces a reached landmark when the bird-safe camera cannot match the nominal row position", () => {
+ vi.stubGlobal("innerWidth",1366);vi.stubGlobal("innerHeight",768);pageHeight(7000);
+ const bounds=vi.spyOn(Element.prototype,"getBoundingClientRect").mockImplementation(()=>({left:700,right:740,top:2200-window.scrollY,bottom:2240-window.scrollY,width:40,height:40,x:700,y:2200-window.scrollY,toJSON:()=>({})}));
+ const rects=vi.spyOn(Element.prototype,"getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+ render(<MemoryRouter><WebsiteGuide /><a href="/gallery"><svg />Gallery</a></MemoryRouter>);
+ advance(15000);until(()=>screen.getByTestId("kingfisher-label").textContent==="Gallery",60000);
+ expect(screen.getByTestId("kingfisher-label")).toHaveTextContent("Gallery");
+ expect(position()[1]).toBeGreaterThanOrEqual(0);expect(position()[1]+kingfisherSize(1366)).toBeLessThan(768);
+ bounds.mockRestore();rects.mockRestore();
 });

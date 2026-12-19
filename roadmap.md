@@ -477,3 +477,12 @@
 - [x] Align flight artwork to stable head/beak landmarks and smooth the wing-cycle recovery without recolouring.
 - [x] Restrict introductions to important school links, excluding video and carousel controls; update and deploy assistant knowledge.
 - [x] All 78 focused tests and compilation pass. Real PC/tablet/phone checks show all ten wing frames, selected labels, no incidental controls and click-to-rest. Hostinger pipeline retained; external rollout and full unmodified tour remain unverified.
+
+# Full resting-circle kingfisher
+- [x] Enlarge and normalize resting artwork inside the white circle, with slow idle holds, blended movements and unchanged controls; PC/tablet/phone browser checks passed.
+- [x] Update and deploy assistant knowledge; verify resting appearance, restart and click-to-rest on PC, tablet and phone.
+
+# Complete premium kingfisher refinement
+- [x] Replace reversed recovery with twelve forward reference frames; remove cruise rocking and preload same-origin artwork.
+- [x] Normalize hunting artwork by chest/head proportions and enforce one catch-to-rest sequence without returning to the header; 81 focused tests pass. Full-suite run: 937 passed, three unrelated failures in blog narration coverage and translator test setup; those areas were not changed.
+- [ ] Finish full-tour browser verification after fixing unreachable laptop camera alignment; assistant knowledge is deployed and landmark-only stops/controls are retained.
