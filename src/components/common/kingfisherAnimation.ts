@@ -7,8 +7,8 @@ export const KINGFISHER_STATE_POSES: Record<KingfisherState, string[]> = {
   RESTING: ["idle-standing", ...frames("idle", 8), "head-tilt", "look-around", "look-up", "look-down", "curious", "alert", "sleep-eyes-closed", "relax", "preen", "feather-shake", "idle-return"],
   TAKEOFF: ["call", "hop", "wing-flap-open", "wing-flap-upward", "wing-flap-forward", "fly-upward", "fly-forward"],
   FLYING: frames("flying", 10),
-  TURNING_LEFT: frames("turn-left", 8),
-  TURNING_RIGHT: frames("turn-right", 8),
+  TURNING_LEFT: frames("turn-left", 8).slice(2),
+  TURNING_RIGHT: frames("turn-right", 8).slice(2),
   HOVERING: ["hover", ...frames("flying", 10)],
   DIVING: ["search-flight", "head-down", "vertical-dive", "water-entry"],
   FISH_CATCH: ["fish-catch", "fast-takeoff", "fish-flight"],
@@ -39,7 +39,8 @@ export function animationPose(state: KingfisherState, elapsed: number, gliding =
   if (state === "FLYING" || state === "HOVERING") {
     return KINGFISHER_STATE_POSES.FLYING[gliding ? 0 : Math.floor(elapsed / 50) % 10];
   }
-  if (state.startsWith("TURNING")) return poses[Math.min(7, Math.floor(elapsed / 65))];
+  // Keep the existing 520ms turn, using only calm side-facing artwork.
+  if (state.startsWith("TURNING")) return poses[Math.min(poses.length - 1, Math.floor(elapsed / (520 / poses.length)))];
   if (state === "TAKEOFF") return poses[Math.min(poses.length - 1, Math.floor(elapsed / 160))];
   if (state === "LANDING") return poses[Math.min(poses.length - 1, Math.floor(elapsed / 180))];
   return poses[0];

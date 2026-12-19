@@ -3,18 +3,23 @@ import atlas from "@/components/common/kingfisherAtlas.json";
 import { animationPose, restingPose, KINGFISHER_STATES, KINGFISHER_STATE_POSES } from "@/components/common/kingfisherAnimation";
 
 describe("approved kingfisher behaviour", () => {
-  it("assigns every one of the 58 prepared frames to a suitable state", () => {
+  it("retains 58 prepared frames but excludes the four abrupt front-facing turns from playback", () => {
     expect(Object.keys(atlas)).toHaveLength(58);
     const assigned = new Set(Object.values(KINGFISHER_STATE_POSES).flat());
-    expect(Object.keys(atlas).filter(pose => !assigned.has(pose))).toEqual([]);
+    expect(Object.keys(atlas).filter(pose => !assigned.has(pose))).toEqual(["turn-left-01", "turn-left-02", "turn-right-01", "turn-right-02"]);
     expect(KINGFISHER_STATES).toHaveLength(9);
   });
   it("plays all ten flight frames and wraps to the first without skipping", () => {
     expect(Array.from({ length: 10 }, (_, i) => animationPose("FLYING", i * 50))).toEqual(KINGFISHER_STATE_POSES.FLYING);
     expect(animationPose("FLYING", 500)).toBe("flying-01");
   });
-  it.each(["TURNING_LEFT", "TURNING_RIGHT"] as const)("plays eight ordered frames for %s", state => {
-    expect(Array.from({ length: 8 }, (_, i) => animationPose(state, i * 65))).toEqual(KINGFISHER_STATE_POSES[state]);
+  it.each(["TURNING_LEFT", "TURNING_RIGHT"] as const)("plays only six side-facing frames across the existing turn duration for %s", state => {
+    const prefix = state === "TURNING_LEFT" ? "turn-left" : "turn-right";
+    expect(Array.from({ length: 6 }, (_, i) => animationPose(state, i * 520 / 6 + 1))).toEqual(Array.from({ length: 6 }, (_, i) => `${prefix}-0${i + 3}`));
+    expect(animationPose(state, 520)).toBe(`${prefix}-08`);
+  });
+  it("keeps the same wing cycle during hovering without an unmatched opening picture", () => {
+    expect(Array.from({ length: 10 }, (_, i) => animationPose("HOVERING", i * 50))).toEqual(KINGFISHER_STATE_POSES.FLYING);
   });
   it("blinks briefly then returns to a calm posture", () => {
     expect(restingPose(3000)).toBe("sleep-eyes-closed");

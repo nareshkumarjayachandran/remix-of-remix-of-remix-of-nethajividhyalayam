@@ -501,7 +501,7 @@ export default function WebsiteGuide() {
         const hd = huntStage ? `/website-guide/${huntStage}.webp` : HD_POSES[hdPose];
         const usesAtlas = !huntStage && swallow <= 0 && !["droplet-rise", "shake"].includes(hdPose);
         const landingProgress = perching ? (goal?.kind === "icon" ? (goal.perchedFor ?? 0) * 1000 : 0) : Math.max(0, 1 - distance / (BIRD * 2)) * 500 + restDwell * 1000;
-        const selectedPose = animationState === "LANDING" && !perching && distance > BIRD * 2 ? animationPose("FLYING", time) : animationState === "HOVERING" && stateTime < 100 ? "hover" : animationState.startsWith("TURNING") ? animationPose(animationState, (.52 - turnTime) * 1000) : animationPose(animationState, animationState === "LANDING" ? landingProgress : animationState === "TAKEOFF" ? launched * 1000 : time, gliding);
+        const selectedPose = animationState === "LANDING" && !perching && distance > BIRD * 2 ? animationPose("FLYING", time) : animationState.startsWith("TURNING") ? animationPose(animationState, (.52 - turnTime) * 1000) : animationPose(animationState, animationState === "LANDING" ? landingProgress : animationState === "TAKEOFF" ? launched * 1000 : time, gliding);
         const image = `url("${usesAtlas ? KINGFISHER_ATLAS_URL : hd ?? twoWingFlight.url}")`;
         element.dataset.animationPose = usesAtlas ? selectedPose : huntStage ?? hdPose;
         if (wings.style.backgroundImage !== image) wings.style.backgroundImage = image;
