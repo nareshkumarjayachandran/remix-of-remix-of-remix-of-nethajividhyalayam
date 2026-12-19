@@ -488,4 +488,5 @@
 
 # Kingfisher three-frame quality review
 - [x] Prepare non-generative 4× samples for flying, side-facing turning and resting; deliver original/processed transparent PNGs and a 3840px-wide comparison. Source atlas checksum unchanged; alpha and geometric scaling verified; comparison visually inspected.
+- [x] Deliver second three-frame review with bounded luminance-only detail sharpening and original/previous/new comparison; all three alpha channels verified, live atlas checksum unchanged, visual review confirms only modest sharpness improvement.
 - [ ] Process remaining 55 and integrate only after owner visual approval; no live artwork, sequence, timing or controls changed in this review.
