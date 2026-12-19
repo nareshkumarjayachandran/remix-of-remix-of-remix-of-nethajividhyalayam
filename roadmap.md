@@ -485,4 +485,4 @@
 # Complete premium kingfisher refinement
 - [x] Replace reversed recovery with twelve forward reference frames; remove cruise rocking and preload same-origin artwork.
 - [x] Normalize hunting artwork by chest/head proportions and enforce one catch-to-rest sequence without returning to the header; 81 focused tests pass. Full-suite run: 937 passed, three unrelated failures in blog narration coverage and translator test setup; those areas were not changed.
-- [ ] Finish full-tour browser verification after fixing unreachable laptop camera alignment; assistant knowledge is deployed and landmark-only stops/controls are retained.
+- [x] Full real homepage tour, all thirteen fishing/landing stages and final rest pass at 1366×768, 768×1024, 390×844 and 360×800 after the laptop camera fix. Earlier 1280×1800 and 1920×1080 full-tour checks also passed. Rest/restart checks pass on PC/tablet/phone; reduced motion and playing-media protection pass. Assistant knowledge is deployed. Hostinger rollout remains externally unverified.
