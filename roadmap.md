@@ -476,3 +476,6 @@
 # Steady kingfisher flight
 - [x] Remove artificial cruise/hover bobbing, velocity-driven pitch and wing skew while preserving controls, artwork and scrolling. Update assistant knowledge.
 - [x] Skip animation tests and browser checks at the owner’s request; visual result remains unverified.
+
+# Steady kingfisher head in flight
+- [x] Align all ten flying pictures and the twelve side-facing turning pictures to one head position and size; bill tip measured within 1px across all ten wing frames in the running site; 71 focused tests pass. The two head-on turn pictures per direction are unchanged; full tour and Hostinger rollout unverified.

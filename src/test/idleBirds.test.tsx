@@ -153,7 +153,7 @@ it("uses a settled dive pose rather than flapping through the water", () => {
   expect(kingfisher()).toHaveAttribute("data-hd-pose", "plunge");
   const wings = kingfisher()!.querySelector(".kingfisher-wingbeat") as HTMLElement;
   expect(wings.style.backgroundImage).toContain("water-entry.webp");
-  expect(wings.style.transform).toContain("rotate(0.00deg)");
+  expect(wings.style.transform).toContain("rotate(0deg)");
   expect(wings.style.transform).toContain("scaleY(1)");
   expect(kingfisher()).toHaveAttribute("data-wing-mode", "folded");
 });
