@@ -305,10 +305,9 @@ export default function WebsiteGuide() {
       }
       const resting = state === "REST";
       if (badge.current) {
-        const returning = ["RETURN_HOME","COURTESY_RETURN","BRAKE","TOUCHDOWN","SETTLE"].includes(state);
-        badge.current.style.visibility="visible";
-        badge.current.style.opacity=resting||returning?"1":"0.6";
-        badge.current.style.pointerEvents="auto";badge.current.disabled=false;
+        badge.current.style.visibility=resting?"visible":"hidden";
+        badge.current.style.opacity=resting?"1":"0";
+        badge.current.style.pointerEvents=resting?"auto":"none";badge.current.disabled=!resting;
       }
       if (bird.current) {
         bird.current.style.visibility=resting?"hidden":"visible";

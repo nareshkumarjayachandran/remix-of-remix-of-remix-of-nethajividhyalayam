@@ -69,8 +69,8 @@ it("shows the takeoff poses before beginning the tour",async()=>{
 });
 it("keeps the bird visible and holds the final settling frame when rest begins",async()=>{
  open();await wake();await advance(2200);fireEvent.click(screen.getByRole("button",{name:"Let kingfisher rest"}));await until(()=>state()==="SETTLE");
- const art=screen.getByTestId("kingfisher-art"),badge=screen.getByRole("button",{name:"Return kingfisher to resting circle"});
- expect(badge.style.visibility).toBe("visible");expect(badge.style.opacity).toBe("1");
+ const art=screen.getByTestId("kingfisher-art"),badge=screen.getByTestId("resting-kingfisher");
+ expect(badge.style.visibility).toBe("hidden");expect(badge.style.opacity).toBe("0");
  await until(()=>state()==="REST");await advance(16);
  expect(art).toHaveAttribute("data-sequence","settle-to-rest");expect(art).toHaveAttribute("data-frame","24");expect(art.style.visibility).not.toBe("hidden");
  const position=[art.style.left,art.style.top];await advance(500);expect([art.style.left,art.style.top]).toEqual(position);
@@ -87,12 +87,13 @@ it("detects changes of travel direction without target lookup overwriting them",
  expect(window.scrollTo).not.toHaveBeenCalled();
 });
 
-it("keeps the white circle clickable during flight and returns without restarting",async()=>{
+it("hides the white circle during flight and restores it only at rest",async()=>{
  open();await wake();await advance(900);
- const circle=screen.getByRole("button",{name:"Return kingfisher to resting circle"});
- expect(circle).not.toBeDisabled();expect(Number(circle.style.opacity)).toBeGreaterThan(0);
- fireEvent.click(circle);await advance(16);expect(state()).toBe("RETURN_HOME");
- await until(()=>state()==="REST");await advance(60000);expect(state()).toBe("REST");
+ const circle=screen.getByTestId("resting-kingfisher");
+ expect(circle).not.toBeVisible();expect(circle).toBeDisabled();
+ fireEvent.click(screen.getByRole("button",{name:"Let kingfisher rest"}));await advance(16);
+ expect(circle).not.toBeVisible();await until(()=>state()==="REST");
+ expect(circle).toBeVisible();expect(circle).not.toBeDisabled();
 });
 it("keeps the main artwork opaque across takeoff and landing switches",async()=>{
  open();await wake();for(let t=0;t<9000;t+=16){await advance(16);expect(screen.getByTestId("kingfisher-art").style.opacity).toBe("1");}
