@@ -485,3 +485,7 @@
 # Calm kingfisher tail and turns
 - [x] Align the existing tail/spine across flying and side-turn pictures, preserve original tail texture, and remove the unmatched hovering still.
 - [x] Desktop/tablet/phone browser checks confirm fixed tail-tip position across all ten flight frames and intact start/rest controls; all 78 focused tests pass, including six-frame calm turns. All 22 flight/turn pictures share identical visible tail feathers. Assistant description deployed; full tour and Hostinger rollout not verified.
+
+# Kingfisher three-frame quality review
+- [x] Prepare non-generative 4× samples for flying, side-facing turning and resting; deliver original/processed transparent PNGs and a 3840px-wide comparison. Source atlas checksum unchanged; alpha and geometric scaling verified; comparison visually inspected.
+- [ ] Process remaining 55 and integrate only after owner visual approval; no live artwork, sequence, timing or controls changed in this review.
