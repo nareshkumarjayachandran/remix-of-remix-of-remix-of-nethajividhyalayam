@@ -16,15 +16,14 @@ describe("automatic public assistant knowledge", () => {
     expect(bird.usage).toContain("15 seconds");
     expect(bird.usage).toContain("bottom-left");
     expect(bird.usage).toContain("Click the flying bird");
-    expect(bird.behaviour).toContain("actual page bottom");
-    expect(bird.behaviour).toContain("seven ordered stages");
-    expect(bird.behaviour).toContain("fast upward takeoff");
+    expect(bird.behaviour).toContain("does NOT fish");
+    expect(bird.behaviour).toContain("single tail and two coral-orange feet");
     expect(bird.behaviour).toContain("Apply for Admission");
     expect(bird.behaviour).toContain("fills its white circle");
-    expect(bird.behaviour).toContain("one photorealistic generated bird");
+    expect(bird.behaviour).toContain("one photographic-style generated bird");
     expect(bird.behaviour).toContain("position-locked hovering");
-    expect(bird.behaviour).toContain("not authentic wildlife footage");
-    expect(bird.behaviour).toContain("without climbing back to the header");
+    expect(bird.behaviour).toContain("not real wildlife footage");
+    expect(bird.behaviour).toContain("straight back to its resting ring");
     expect(bird.behaviour).toContain("carousel arrows and incidental buttons are excluded");
   });
 
