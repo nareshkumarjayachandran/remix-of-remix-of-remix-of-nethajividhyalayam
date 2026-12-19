@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
 import { KINGFISHER_ATLAS_URL, atlasPosition } from "./kingfisherAnimation";
-import { V3_ASSETS, V3_IDLE_MS, sequenceFrame, spritePosition, smoothFlight, visibleFeature, pondVisible, type V3Sequence, type V3State } from "./kingfisherV3";
+import { V3_ASSETS, V3_IDLE_MS, sequenceFrame, spritePosition, smoothFlight, visibleFeature, pondVisible, calmTurnPose, takeoffPose, type V3Sequence, type V3State } from "./kingfisherV3";
 
 export const GUIDE_IDLE_MS = V3_IDLE_MS;
 export const GUIDE_HOVER_MS = 2000;
@@ -54,6 +54,14 @@ export function orderKingfisherRows<T extends {x: number; y: number}>(items: T[]
 }
 const loaded = new Set<string>();
 const loading = new Map<string, Promise<void>>();
+let atlasReady: Promise<void> | undefined;
+function preloadAtlas() {
+  return atlasReady ??= new Promise<void>((resolve,reject) => {
+    const image = new Image(); image.onload=()=>resolve();
+    image.onerror=()=>{atlasReady=undefined;reject(new Error("Kingfisher takeoff artwork unavailable"));};
+    image.src=KINGFISHER_ATLAS_URL;
+  });
+}
 function preload(sequence: V3Sequence) {
   if (loaded.has(sequence)) return Promise.resolve();
   if (loading.has(sequence)) return loading.get(sequence)!;
@@ -72,6 +80,7 @@ export default function WebsiteGuide() {
   const [active, setActive] = useState(false);
   const [size, setSize] = useState(() => kingfisherSize(innerWidth));
   const art = useRef<HTMLSpanElement>(null), bird = useRef<HTMLDivElement>(null);
+  const previousArt = useRef<HTMLSpanElement>(null);
   const badge = useRef<HTMLButtonElement>(null), label = useRef<HTMLDivElement>(null);
   const pond = useRef<HTMLDivElement>(null), effect = useRef<HTMLSpanElement>(null), bubbles = useRef<HTMLSpanElement>(null);
   const wake = useRef(() => {}), rest = useRef(() => {});
@@ -83,7 +92,8 @@ export default function WebsiteGuide() {
     let disposed = false, raf = 0, timer: ReturnType<typeof setTimeout> | undefined;
     let state: V3State = "REST", began = performance.now(), duration = 0;
     let position: Point = {x: 0, y: 0}, from = {...position}, to = {...position};
-    let direction = 1, previousDirection = 1, flightEpoch = 0, turnAt = -1000;
+    let direction = 1, flightEpoch = 0, turnAt = -1000, restedAt = began;
+    let drawingKey = "", blendAt = -1000;
     let pendingFishing = true, manualPark = false, explicitPark = false, lastActivity = performance.now(), generation = 0;
     let completed = new Set<string>(), tour: ReturnType<typeof orderKingfisherRows<{label: string; element: HTMLElement; x: number; y: number}>> = [];
     let current: typeof tour[number] | undefined, introduced = 0, lastPerch = -20000;
@@ -104,13 +114,13 @@ export default function WebsiteGuide() {
       if (next !== "HOVER_LABEL" && next !== "PERCH_PAUSE") clearLabel();
       if (["RETURN_HOME", "COURTESY_RETURN"].includes(next)) { current = undefined; if (pond.current) pond.current.hidden = true; }
       if (next === "REST") {
-        setActive(false); courteous = false; position = home();
+        setActive(false); courteous = false; position = home(); restedAt = now;
         if (!manualPark) schedule();
       }
     };
     const journey = (next: V3State, now: number, target: Point, minimum = 700) => {
       const dx = target.x - position.x;
-      previousDirection = direction;
+      const previousDirection = direction;
       if (Math.abs(dx) > 24) direction = dx > 0 ? 1 : -1;
       if (direction !== previousDirection) turnAt = now;
       transition(next,now,Math.max(minimum,Math.min(4500,Math.hypot(dx,target.y-position.y)/220*1000)),target);
@@ -121,8 +131,8 @@ export default function WebsiteGuide() {
     const targetFor = (item: typeof tour[number]) => {
       const r = iconOf(item.element).getBoundingClientRect();
       const x = r.left + r.width / 2;
-      direction = x < size ? -1 : x > innerWidth - size ? 1 : item.row % 2 ? -1 : 1;
-      return {x: Math.max(size/2,Math.min(innerWidth-size/2,x-direction*size*.38)), y: Math.max(size/2+12,Math.min(innerHeight-size/2-12,r.top+r.height/2))};
+      const facing = x < size ? -1 : x > innerWidth - size ? 1 : item.row % 2 ? -1 : 1;
+      return {x: Math.max(size/2,Math.min(innerWidth-size/2,x-facing*size*.38)), y: Math.max(size/2+12,Math.min(innerHeight-size/2-12,r.top+r.height/2))};
     };
     const next = (now: number) => {
       while (tour.length) {
@@ -144,7 +154,7 @@ export default function WebsiteGuide() {
       if (timer) clearTimeout(timer);
       const token = ++generation;
       try {
-        await Promise.all([preload("flight"),preload("idle"),preload("settle-to-rest")]);
+        await Promise.all([preloadAtlas(),preload("flight"),preload("idle"),preload("settle-to-rest")]);
         if (disposed || token !== generation || busy() || (!explicit && performance.now()-lastActivity<GUIDE_IDLE_MS)) return;
         if (explicit) { completed = new Set(); pendingFishing = true; }
         manualPark = false; explicitPark = false; courteous = false; phaseAfterSwallow = false;
@@ -182,11 +192,25 @@ export default function WebsiteGuide() {
     events.forEach(e => addEventListener(e,activity,{passive:true,capture:true}));
     document.addEventListener("play",media,true); document.addEventListener("visibilitychange",visibility); reduced.addEventListener("change",visibility);
     void preload("idle").catch(() => {});
+    const blend = (key: string) => {
+      if (key === drawingKey) return;
+      const node = art.current, old = previousArt.current;
+      if (node && old && drawingKey) { old.style.cssText = node.style.cssText; blendAt = performance.now(); }
+      drawingKey = key;
+    };
+    function drawAtlas(pose: string) {
+      const node = art.current; if (!node) return;
+      blend(`atlas:${pose.startsWith("turn-") ? "turn" : pose === "idle-standing" ? "rest" : "takeoff"}`);
+      node.style.backgroundImage = `url("${KINGFISHER_ATLAS_URL}")`;
+      node.style.backgroundSize = "1480px 888px"; node.style.backgroundPosition = atlasPosition(pose);
+      node.dataset.sequence = "calibrated-atlas"; node.dataset.pose = pose;
+    }
     function draw(sequence: V3Sequence, elapsed: number, index?: number) {
       const node = art.current; if (!node) return;
       const actual = loaded.has(sequence) ? sequence : loaded.has("flight") ? "flight" : null;
       if (!actual) { node.style.backgroundImage=`url("${KINGFISHER_ATLAS_URL}")`;node.style.backgroundSize="1480px 888px";node.style.backgroundPosition=atlasPosition("idle-standing"); return; }
       const s = V3_ASSETS[actual], frame = index === undefined ? sequenceFrame(actual,elapsed) : Math.min(s.count-1,index);
+      blend(actual);
       node.style.backgroundImage = `url("${s.url}")`; node.style.backgroundSize=`${s.columns*148}px ${s.rows*148}px`;
       node.style.backgroundPosition=spritePosition(actual,frame); node.dataset.sequence=actual; node.dataset.frame=String(frame+1);
     }
@@ -196,8 +220,11 @@ export default function WebsiteGuide() {
       if (state === "REST") {
         position = home();
         const restTime=now-flightEpoch;
-        draw("idle",reduced.matches?0:restTime);
-        if (loaded.has("resting") && restTime%30000>24000) draw("resting",restTime%30000-24000);
+        if (now-restedAt < 1800 && loaded.has("settle-to-rest")) draw("settle-to-rest",0,23);
+        else {
+          if (loaded.has("resting") && restTime%30000>24000) draw("resting",restTime%30000-24000);
+          else draw("idle",reduced.matches?0:now-restedAt-1800);
+        }
       } else {
         if (!courteous && current && ["TOUR_FLY","HOVER_LABEL","PERCH_PAUSE"].includes(state) &&
           (!current.element.isConnected || !visibleFeature(iconOf(current.element).getBoundingClientRect(),innerWidth,innerHeight))) { next(now); }
@@ -207,24 +234,24 @@ export default function WebsiteGuide() {
           position=smoothFlight(from,to,progress);
         }
         const phaseElapsed=phaseAfterSwallow ? now-flightEpoch+256 : now-flightEpoch;
-        draw("flight",phaseElapsed);
-        if (state === "WAKE") draw("settle-to-rest",0,23-Math.min(15,Math.floor(progress*16)));
-        if (state === "TAKEOFF") draw("flight",phaseElapsed);
-        if (state === "TOUR_FLY" && now-turnAt<650) draw(direction<0?"turn-left":"turn-right",now-turnAt);
-        if (state === "PERCH_PAUSE") draw("idle",elapsed);
-        if (state === "POND_SCOUT") draw("fishing",0,0);
-        if (state === "TARGET_LOCK") draw("fishing",0,1+Math.min(1,Math.floor(progress*2)));
-        if (state === "DIVE") draw("fishing",0,3+Math.min(4,Math.floor(progress*5)));
-        if (state === "UNDERWATER") draw("fishing",0,8);
-        if (state === "EMERGE") draw("fishing",0,9+Math.min(1,Math.floor(progress*2)));
-        if (state === "FISH_CARRY") draw("fish-carry",phaseElapsed);
-        if (state === "MIDAIR_SWALLOW") draw("midair-swallow",elapsed);
-        if (state === "BRAKE") draw("settle-to-rest",0,Math.min(3,Math.floor(progress*4)));
-        if (state === "TOUCHDOWN") draw("settle-to-rest",0,4+Math.min(3,Math.floor(progress*4)));
-        if (state === "SETTLE") draw("settle-to-rest",0,8+Math.min(15,Math.floor(progress*16)));
+        if (state === "WAKE") drawAtlas("idle-standing");
+        else if (state === "TAKEOFF") drawAtlas(takeoffPose(elapsed));
+        else if (["TOUR_FLY","RETURN_HOME","COURTESY_RETURN"].includes(state) && now-turnAt<520) drawAtlas(calmTurnPose(direction,now-turnAt));
+        else if (state === "PERCH_PAUSE") draw("idle",elapsed);
+        else if (state === "POND_SCOUT") draw("fishing",0,0);
+        else if (state === "TARGET_LOCK") draw("fishing",0,1+Math.min(1,Math.floor(progress*2)));
+        else if (state === "DIVE") draw("fishing",0,3+Math.min(4,Math.floor(progress*5)));
+        else if (state === "UNDERWATER") draw("fishing",0,8);
+        else if (state === "EMERGE") draw("fishing",0,9+Math.min(1,Math.floor(progress*2)));
+        else if (state === "FISH_CARRY") draw("fish-carry",phaseElapsed);
+        else if (state === "MIDAIR_SWALLOW") draw("midair-swallow",elapsed);
+        else if (state === "BRAKE") draw("settle-to-rest",0,Math.min(3,Math.floor(progress*4)));
+        else if (state === "TOUCHDOWN") draw("settle-to-rest",0,4+Math.min(3,Math.floor(progress*4)));
+        else if (state === "SETTLE") draw("settle-to-rest",0,8+Math.min(15,Math.floor(progress*16)));
+        else draw("flight",phaseElapsed);
         if (elapsed >= duration) {
           switch(state) {
-            case "WAKE": journey("TAKEOFF",now,{x:position.x+size*.65,y:Math.max(size,position.y-size)},700); break;
+            case "WAKE": journey("TAKEOFF",now,{x:position.x+size*.65,y:Math.max(size,position.y-size)},1120); break;
             case "TAKEOFF": next(now); break;
             case "TOUR_FLY":
               if (current && label.current) { label.current.textContent=current.label;label.current.classList.add("kingfisher-label-shown");completed.add(current.label);introduced++; }
@@ -255,7 +282,12 @@ export default function WebsiteGuide() {
         }
       }
       const resting = state === "REST";
-      if (badge.current) { badge.current.style.visibility=resting?"visible":"hidden";badge.current.disabled=!resting; }
+      if (badge.current) {
+        const returning = ["RETURN_HOME","COURTESY_RETURN","BRAKE","TOUCHDOWN","SETTLE"].includes(state);
+        badge.current.style.visibility="visible";
+        badge.current.style.opacity=resting||returning?"1":"0";
+        badge.current.style.pointerEvents=resting?"auto":"none";badge.current.disabled=!resting;
+      }
       if (bird.current) {
         bird.current.style.visibility=resting?"hidden":"visible";
         bird.current.style.transform=`translate(${position.x-size/2}px, ${position.y-size/2}px)`;
@@ -269,16 +301,27 @@ export default function WebsiteGuide() {
         const nearHome=["BRAKE","TOUCHDOWN","SETTLE"].includes(state);
         const homeDistance = Math.hypot(position.x-home().x,position.y-home().y);
         const approach = ["RETURN_HOME","COURTESY_RETURN"].includes(state) ? Math.max(0,1-homeDistance/(size*2)) : 0;
-        const artSize=resting||nearHome?badgeSize-8:size+(badgeSize-8-size)*approach;
+        const launching = state==="WAKE"||state==="TAKEOFF";
+        const artSize=resting||nearHome?badgeSize-8:launching?(badgeSize-8)+(size-badgeSize+8)*(state==="WAKE"?0:progress):size+(badgeSize-8-size)*approach;
         const x=resting?home().x:position.x,y=resting?home().y:position.y;
         const feet = state==="TOUCHDOWN"||state==="SETTLE"||state==="PERCH_PAUSE";
         art.current.style.left=`${x}px`;art.current.style.top=`${y+(feet?artSize*.3148:0)}px`;
         // One shared source anchor; foot registration becomes fixed only on actual contact.
-        const turnSheet = state==="TOUR_FLY" && now-turnAt<650;
-        art.current.style.transform=`translate(-50%, ${feet?"-81.48%":"-50%"}) scale(${artSize/148}) scaleX(${resting||nearHome||turnSheet?1:direction})`;
+        const turnSheet = ["TOUR_FLY","RETURN_HOME","COURTESY_RETURN"].includes(state) && now-turnAt<520;
+        const calibrated = art.current.dataset.sequence==="calibrated-atlas";
+        const facing = turnSheet ? 1 : resting||nearHome ? 1 : direction;
+        art.current.style.transform=`translate(-50%, ${feet?"-81.48%":"-50%"}) scale(${artSize/148}) scaleX(${facing})${calibrated&&!launching?" translate(7px, -7px)":""}`;
         art.current.style.transformOrigin=feet?"50% 81.48%":"50% 50%";
         art.current.style.clipPath=["DIVE","UNDERWATER"].includes(state)?`inset(0 0 ${Math.min(148,Math.max(0,(position.y+artSize/2-waterline)*148/artSize))}px 0)`:"none";
         art.current.dataset.animationState=state;
+        if (previousArt.current) {
+          const old=previousArt.current;
+          old.style.left=art.current.style.left;old.style.top=art.current.style.top;
+          old.style.transform=art.current.style.transform;old.style.transformOrigin=art.current.style.transformOrigin;
+          old.style.clipPath=art.current.style.clipPath;
+          const opacity=Math.max(0,1-(now-blendAt)/140);
+          old.style.opacity=String(opacity);art.current.style.opacity=String(1-opacity);
+        }
       }
       if (label.current) {label.current.style.left=`${Math.max(100,Math.min(innerWidth-100,position.x))}px`;label.current.style.top=`${Math.min(innerHeight-35,position.y+size*.5)}px`;}
       if (effect.current) {
@@ -304,6 +347,7 @@ export default function WebsiteGuide() {
   return <>
     <button ref={badge} type="button" className="kingfisher-rest" data-kingfisher-control="rest" data-testid="resting-kingfisher" aria-label="Wake kingfisher and start website tour" title="Start website tour" onClick={()=>wake.current()} />
     <span ref={art} className="kingfisher-v3-art" aria-hidden="true" data-testid="kingfisher-art" />
+    <span ref={previousArt} className="kingfisher-v3-art" aria-hidden="true" style={{opacity:0}} />
     <div ref={bird} className="kingfisher-flight" style={{...style,visibility:active?"visible":"hidden"}} data-testid="flying-kingfisher" data-pose-count={20}>
       <button type="button" className="kingfisher-rest-action" data-kingfisher-control="flight" aria-label="Let kingfisher rest" title="Let kingfisher rest" tabIndex={active?0:-1} onClick={()=>rest.current()} />
     </div>

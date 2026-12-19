@@ -61,3 +61,28 @@ it.each(["POND_SCOUT","TARGET_LOCK","DIVE","UNDERWATER","EMERGE","FISH_CARRY","M
  fireEvent.keyDown(window,{key:"Escape"});await advance(16);expect(state()).toBe("COURTESY_RETURN");await until(()=>state()==="REST");expect(screen.getByTestId("flying-kingfisher")).toHaveAttribute("data-fishing-pending","true");expect(screen.getByTestId("kingfisher-water")).toHaveAttribute("hidden");
 });
 it("cleans up timers and animation on unmount during flight",async()=>{const view=open();await wake();await advance(1000);view.unmount();expect(vi.getTimerCount()).toBe(0);});
+it("shows the takeoff poses before beginning the tour",async()=>{
+ open();await wake();await until(()=>state()==="TAKEOFF");
+ const poses=new Set<string>();
+ for(let t=0;t<1120;t+=16){await advance(16);poses.add(screen.getByTestId("kingfisher-art").dataset.pose!);}
+ for(const p of ["hop","wing-flap-open","wing-flap-upward","wing-flap-forward","fly-upward","fly-forward"])expect(poses).toContain(p);
+});
+it("keeps the bird visible and holds the final settling frame when rest begins",async()=>{
+ open();await wake();await advance(2200);fireEvent.click(screen.getByRole("button",{name:"Let kingfisher rest"}));await until(()=>state()==="SETTLE");
+ const art=screen.getByTestId("kingfisher-art"),badge=screen.getByRole("button",{name:"Wake kingfisher and start website tour"});
+ expect(badge.style.visibility).toBe("visible");expect(badge.style.opacity).toBe("1");
+ await until(()=>state()==="REST");await advance(16);
+ expect(art).toHaveAttribute("data-sequence","settle-to-rest");expect(art).toHaveAttribute("data-frame","24");expect(art.style.visibility).not.toBe("hidden");
+ const position=[art.style.left,art.style.top];await advance(500);expect([art.style.left,art.style.top]).toEqual(position);
+});
+it("detects changes of travel direction without target lookup overwriting them",async()=>{
+ vi.spyOn(Element.prototype,"getBoundingClientRect").mockImplementation(function(this:Element){
+  const left=this.getAttribute("href")==="/gallery"?700:200;
+  return {left,right:left+40,top:250,bottom:290,width:40,height:40} as DOMRect;
+ });
+ render(<MemoryRouter><WebsiteGuide/><a href="/gallery">Gallery</a><a href="/admissions">Admissions</a></MemoryRouter>);await wake();
+ const poses=new Set<string>();for(let t=0;t<18000;t+=32){await advance(32);const p=screen.getByTestId("kingfisher-art").dataset.pose;if(p?.startsWith("turn-"))poses.add(p);}
+ expect([...poses].some(p=>p.startsWith("turn-left-"))).toBe(true);
+ expect([...poses].every(p=>!p.endsWith("-01")&&!p.endsWith("-02"))).toBe(true);
+ expect(window.scrollTo).not.toHaveBeenCalled();
+});

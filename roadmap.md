@@ -490,3 +490,8 @@
 - [ ] Publish only after owner approves the preview and QA.
 
 - [x] Verify no automatic scrolling, visible-only introductions, retained deferred fishing, and courtesy return after natural scrolling; 49 tests and actual 1280/820/390px browser runs pass.
+
+# Kingfisher transition repairs
+- [x] Restore takeoff and calm direction changes; preserve visible-only touring and deferred fishing.
+- [x] Keep the bird and resting ring continuous through landing; real desktop/tablet/phone takeoff and rest checks pass, calibrated left turns observed on desktop/tablet; 46 focused tests pass.
+- [x] Update public assistant preview knowledge; preserve preview-only release and suppress Hostinger deployment with the repair commit.

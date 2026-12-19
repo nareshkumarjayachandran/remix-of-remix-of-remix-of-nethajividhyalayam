@@ -8,6 +8,15 @@ export const V3_IDLE_MS = 15000;
 export const V3_FRAME_SIZE = 148;
 export const V3_FOOT_ANCHOR = [540, 880] as const;
 export const V3_BODY_ANCHOR = [540, 540] as const;
+/** Use the reviewed side-facing atlas poses, not the front-facing turn stills. */
+export function calmTurnPose(direction: number, elapsed: number) {
+  const frame = 3 + Math.min(5, Math.floor(Math.max(0, elapsed) / 520 * 6));
+  return `turn-${direction < 0 ? "left" : "right"}-${String(frame).padStart(2, "0")}`;
+}
+export function takeoffPose(elapsed: number) {
+  const poses = ["hop", "wing-flap-open", "wing-flap-upward", "wing-flap-forward", "fly-upward", "fly-forward"];
+  return poses[Math.min(poses.length - 1, Math.floor(Math.max(0, elapsed) / 1120 * poses.length))];
+}
 export function sequenceFrame(sequence: V3Sequence, elapsed: number, phase = 0) {
   const s = assets[sequence];
   const raw = Math.floor(Math.max(0, elapsed) / s.durationMs * s.count) + phase;
