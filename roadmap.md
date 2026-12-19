@@ -472,3 +472,8 @@
 - [x] Connect all 58 prepared frames in appropriate flight, turn, rest, launch and landing sequences; retain controls and bird-follow scrolling.
 - [x] Replace spiral with beak-first hunting; update and deploy the public assistant description.
 - [x] All 77 focused tests pass. Browser checks at 1280/820/390px verify living rest, takeoff, ten-frame flight, click-to-rest, isolated beak-first hunt and final rest. Full unmodified page tour and Hostinger rollout remain unverified.
+
+# Stable flight and important introductions
+- [x] Align flight artwork to stable head/beak landmarks and smooth the wing-cycle recovery without recolouring.
+- [x] Restrict introductions to important school links, excluding video and carousel controls; update and deploy assistant knowledge.
+- [x] All 78 focused tests and compilation pass. Real PC/tablet/phone checks show all ten wing frames, selected labels, no incidental controls and click-to-rest. Hostinger pipeline retained; external rollout and full unmodified tour remain unverified.

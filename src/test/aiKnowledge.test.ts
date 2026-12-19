@@ -19,6 +19,8 @@ describe("automatic public assistant knowledge", () => {
     expect(bird.behaviour).toContain("actual page bottom");
     expect(bird.behaviour).toContain("seven ordered stages");
     expect(bird.behaviour).toContain("fast upward takeoff");
+    expect(bird.behaviour).toContain("Apply for Admission");
+    expect(bird.behaviour).toContain("carousel arrows and incidental buttons are excluded");
   });
 
   it("keeps controls available when a website release is old or unavailable", async () => {

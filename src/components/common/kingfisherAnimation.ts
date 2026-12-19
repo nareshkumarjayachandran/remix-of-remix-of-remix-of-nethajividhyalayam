@@ -37,7 +37,10 @@ export function animationPose(state: KingfisherState, elapsed: number, gliding =
   const poses = KINGFISHER_STATE_POSES[state];
   if (state === "RESTING") return restingPose(elapsed);
   if (state === "FLYING" || state === "HOVERING") {
-    return KINGFISHER_STATE_POSES.FLYING[gliding ? 0 : Math.floor(elapsed / 50) % 10];
+    // The source sheet is a down-to-up stroke: reverse through recovery instead
+    // of snapping from raised wings straight to the first lowered-wing frame.
+    const step = Math.floor(elapsed / 50) % 18;
+    return KINGFISHER_STATE_POSES.FLYING[gliding ? 0 : step < 10 ? step : 18 - step];
   }
   if (state.startsWith("TURNING")) return poses[Math.min(7, Math.floor(elapsed / 65))];
   if (state === "TAKEOFF") return poses[Math.min(poses.length - 1, Math.floor(elapsed / 160))];

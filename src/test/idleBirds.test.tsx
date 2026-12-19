@@ -577,7 +577,7 @@ it("holds the camera across a row and introduces all row targets before scrollin
     return { left: x, right: x + 40, top: y - window.scrollY, bottom: y + 40 - window.scrollY, width: 40, height: 40, x, y: y - window.scrollY, toJSON: () => ({}) };
   });
   const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
-  render(<MemoryRouter><WebsiteGuide />{Object.keys(entries).map(key => <a key={key} href={"/" + key}><svg />{key}</a>)}</MemoryRouter>);
+  render(<MemoryRouter><WebsiteGuide />{Object.keys(entries).map(key => <a key={key} data-kingfisher-stop={key} href={"/" + key}><svg />{key}</a>)}</MemoryRouter>);
   advance(15000);
   const labels: string[] = []; const cameras: number[] = []; let last = "";
   for (let t = 0; t < 100000 && labels.length < 4; t += 50) {
@@ -622,7 +622,7 @@ it("uses occasional breathing perches, not a sitting pose at every introduction"
     return { left: x, right: x + 40, top: 200, bottom: 240, width: 40, height: 40, x, y: 200, toJSON: () => ({}) };
   });
   const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
-  render(<MemoryRouter><WebsiteGuide />{Array.from({ length: 8 }, (_, i) => <a key={i} data-index={i} href={"/item" + i}><svg />Item {i}</a>)}</MemoryRouter>);
+  render(<MemoryRouter><WebsiteGuide />{Array.from({ length: 8 }, (_, i) => <a key={i} data-index={i} data-kingfisher-stop={"Item " + i} href={"/item" + i}><svg />Item {i}</a>)}</MemoryRouter>);
   advance(15000);
   const perched = new Set<string>(); const introduced = new Set<string>();
   let perchRun = 0, longestPerch = 0;
@@ -666,11 +666,19 @@ it("introduces fixed bottom controls even when the bird-follow camera cannot equ
   bounds.mockRestore(); rects.mockRestore();
 });
 
-it("collects named text buttons without icons but excludes forms and bird controls", () => {
+it("collects explicitly approved text landmarks but excludes incidental controls", () => {
   const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 300, right: 400, top: 200, bottom: 240, width: 100, height: 40, x: 300, y: 200, toJSON: () => ({}) });
   const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
-  render(<div><button>Explore school</button><form><button>Send</button></form><button data-kingfisher-control="rest">Rest</button></div>);
+  render(<div><button data-kingfisher-stop="Explore school">Explore school</button><button>Full screen video</button><button>Play video</button><button>Next slide</button><form><button data-kingfisher-stop="Send">Send</button></form><button data-kingfisher-control="rest">Rest</button></div>);
   expect(collectKingfisherIcons().map(item => item.label)).toEqual(["Explore school"]);
+  bounds.mockRestore(); rects.mockRestore();
+});
+
+it("includes AI and the admission application but never player or carousel controls", () => {
+  const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ left: 300, right: 400, top: 200, bottom: 240, width: 100, height: 40, x: 300, y: 200, toJSON: () => ({}) });
+  const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  render(<div><button aria-label="Open chat">AI</button><a href="/admissions#apply">Apply Now</a><button aria-label="Full screen video" /><button aria-label="Next slide" /><a href="/unrelated">Unrelated</a></div>);
+  expect(collectKingfisherIcons().map(item => item.label)).toEqual(["Apply for Admission", "Nethaji AI Assistant"]);
   bounds.mockRestore(); rects.mockRestore();
 });
 
@@ -682,7 +690,7 @@ it("banks slightly beyond an edge between finished rows and returns for every la
     return { left: x, right: x + 40, top: y - scrollY, bottom: y + 40 - scrollY, width: 40, height: 40, x, y: y - scrollY, toJSON: () => ({}) };
   });
   const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
-  render(<MemoryRouter><WebsiteGuide />{Array.from({ length: 5 }, (_, i) => <a key={i} data-index={i} href={"/item" + i}><svg />Item {i}</a>)}</MemoryRouter>);
+  render(<MemoryRouter><WebsiteGuide />{Array.from({ length: 5 }, (_, i) => <a key={i} data-index={i} data-kingfisher-stop={"Item " + i} href={"/item" + i}><svg />Item {i}</a>)}</MemoryRouter>);
   advance(15000);
   advance(100);
   const labels = new Set<string>(); let beyond = false, previous = position();

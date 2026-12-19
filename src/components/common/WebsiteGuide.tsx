@@ -55,8 +55,14 @@ const stops = [
   { label: "Parents Photo Albums", selector: 'a[href="/parents-gallery"]' },
   { label: "School Calendar", selector: 'a[href="/calendar"]' },
   { label: "Gallery", selector: 'a[href="/gallery"]' },
-  { label: "Admissions", selector: 'a[href="/admissions"]' },
+  { label: "Apply for Admission", selector: 'a[href="/admissions#apply"], a[href="/admissions"]' },
   { label: "Nethaji AI Assistant", selector: 'button[aria-label="Open chat"]' },
+  { label: "Contact", selector: 'a[href="/contact"]' },
+  { label: "About Our School", selector: 'a[href="/about"], a[href="/about/history"]' },
+  { label: "School Events", selector: 'a[href="/events"]' },
+  { label: "School Blog", selector: 'a[href="/blog"]' },
+  { label: "Worksheet Maker", selector: 'a[href="/worksheet-maker"]' },
+  { label: "Kindle Library", selector: 'a[href="/kindle-reader"]' },
 ];
 
 /** Every goal is a place on the whole page (document coordinates), not only the visible window. */
@@ -102,9 +108,10 @@ export function collectKingfisherIcons() {
     const el = Array.from(document.querySelectorAll<HTMLElement>(stop.selector)).find(available);
     if (el) add(el, stop.label);
   }
-  for (const el of document.querySelectorAll<HTMLElement>('a[href], button')) {
+  // Extra landmarks must be explicitly declared, never inferred from every button.
+  for (const el of document.querySelectorAll<HTMLElement>('[data-kingfisher-stop]')) {
     if (el.closest('[role="dialog"], form, [data-kingfisher-control], [data-testid="flying-kingfisher"]')) continue;
-    const label = (el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || "").replace(/\s+/g, " ").trim();
+    const label = (el.getAttribute("data-kingfisher-stop") || "").replace(/\s+/g, " ").trim();
     add(el, label);
   }
   return entries;
@@ -529,7 +536,8 @@ export default function WebsiteGuide() {
         // Perching artwork uses the gripping toes as its anchor, not the flight bill.
         const anchor = usesAtlas ? "" : perching ? `translate(${74 - 61 * artScale}px, ${130 - 130 * artScale}px) scale(${artScale}) `
           : hd ? `translate(${140 - billX * artScale}px, ${58 - billY * artScale}px) scale(${artScale}) ` : "";
-        wings.style.transform = `${anchor}translateY(${lift.toFixed(2)}px) rotate(${(shake + featherPitch + (hd ? 0 : bank * .3)).toFixed(2)}deg) skewY(${(hd ? 0 : bank).toFixed(2)}deg) scaleY(1)`;
+        // Bank the whole bird gently; do not shear the torso while wings change frames.
+        wings.style.transform = `${anchor}translateY(${lift.toFixed(2)}px) rotate(${(shake + featherPitch + (hd ? 0 : bank * .3)).toFixed(2)}deg) scaleY(1)`;
       }
       if (water.current) water.current.style.transform = `translate(${(spot.x - 60).toFixed(1)}px, ${(spot.y - view - 22).toFixed(1)}px)`;
       if (name.current) {

@@ -9,9 +9,11 @@ describe("approved kingfisher behaviour", () => {
     expect(Object.keys(atlas).filter(pose => !assigned.has(pose))).toEqual([]);
     expect(KINGFISHER_STATES).toHaveLength(9);
   });
-  it("plays all ten flight frames and wraps to the first without skipping", () => {
+  it("plays ten flight frames with a continuous recovery instead of a last-to-first snap", () => {
     expect(Array.from({ length: 10 }, (_, i) => animationPose("FLYING", i * 50))).toEqual(KINGFISHER_STATE_POSES.FLYING);
-    expect(animationPose("FLYING", 500)).toBe("flying-01");
+    expect(animationPose("FLYING", 500)).toBe("flying-09");
+    expect(animationPose("FLYING", 850)).toBe("flying-02");
+    expect(animationPose("FLYING", 900)).toBe("flying-01");
   });
   it.each(["TURNING_LEFT", "TURNING_RIGHT"] as const)("plays eight ordered frames for %s", state => {
     expect(Array.from({ length: 8 }, (_, i) => animationPose(state, i * 65))).toEqual(KINGFISHER_STATE_POSES[state]);
