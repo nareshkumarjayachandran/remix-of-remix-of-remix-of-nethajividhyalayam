@@ -495,3 +495,8 @@
 - [x] Restore takeoff and calm direction changes; preserve visible-only touring and deferred fishing.
 - [x] Keep the bird and resting ring continuous through landing; real desktop/tablet/phone takeoff and rest checks pass, calibrated left turns observed on desktop/tablet; 46 focused tests pass.
 - [x] Update public assistant preview knowledge; preserve preview-only release and suppress Hostinger deployment with the repair commit.
+
+# Kingfisher circle and edge-flight repair
+- [x] Restore persistent circle start/return, safe visible feature discovery and gentle edge sweeps; desktop edge exit/re-entry browser check passes.
+- [x] Remove pose-transition transparency dips; 52 focused tests pass and browser checks at 1280/820/390/577px confirm clickable circle, opaque takeoff/landing, unchanged scroll and no page exceptions.
+- [x] Update assistant preview knowledge and keep Hostinger publication held for approval; live function deployment remains intentionally held.

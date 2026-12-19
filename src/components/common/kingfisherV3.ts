@@ -1,6 +1,6 @@
 import assets from "./kingfisherV3Assets.json";
 
-export const V3_STATES = ["REST", "WAKE", "TAKEOFF", "TOUR_FLY", "HOVER_LABEL", "PERCH_PAUSE", "POND_SCOUT", "TARGET_LOCK", "DIVE", "UNDERWATER", "EMERGE", "FISH_CARRY", "MIDAIR_SWALLOW", "RETURN_HOME", "BRAKE", "TOUCHDOWN", "SETTLE", "COURTESY_RETURN"] as const;
+export const V3_STATES = ["REST", "WAKE", "TAKEOFF", "TOUR_FLY", "EDGE_SWEEP", "SCOUT", "HOVER_LABEL", "PERCH_PAUSE", "POND_SCOUT", "TARGET_LOCK", "DIVE", "UNDERWATER", "EMERGE", "FISH_CARRY", "MIDAIR_SWALLOW", "RETURN_HOME", "BRAKE", "TOUCHDOWN", "SETTLE", "COURTESY_RETURN"] as const;
 export type V3State = typeof V3_STATES[number];
 export type V3Sequence = keyof typeof assets;
 export const V3_ASSETS = assets;
@@ -27,8 +27,8 @@ export function spritePosition(sequence: V3Sequence, index: number) {
   const frame = Math.max(0, Math.min(s.count - 1, index));
   return `${-(frame % s.columns) * V3_FRAME_SIZE}px ${-Math.floor(frame / s.columns) * V3_FRAME_SIZE}px`;
 }
-export function visibleFeature(rect: Pick<DOMRect, "left" | "right" | "top" | "bottom" | "width" | "height">, width: number, height: number) {
-  return rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= width && rect.top >= 0 && rect.bottom <= height;
+export function visibleFeature(rect: Pick<DOMRect, "left" | "right" | "top" | "bottom" | "width" | "height">, width: number, height: number, buffer = 0) {
+  return rect.width > 0 && rect.height > 0 && rect.left >= -buffer && rect.right <= width + buffer && rect.top >= -buffer && rect.bottom <= height + buffer && rect.right > 0 && rect.left < width && rect.bottom > 0 && rect.top < height;
 }
 export function pondVisible(waterline: number, width: number, height: number) {
   return width >= 200 && waterline >= 180 && waterline <= height - 12;

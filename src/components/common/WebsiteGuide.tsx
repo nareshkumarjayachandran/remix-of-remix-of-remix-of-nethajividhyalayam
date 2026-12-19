@@ -22,7 +22,8 @@ export function collectKingfisherIcons() {
   const entries: {label: string; element: HTMLElement}[] = [];
   const used = new Set<string>();
   const available = (el: HTMLElement) => {
-    if (el.closest('[hidden], [aria-hidden="true"], [role="dialog"], form, [data-kingfisher-control], video, audio')) return false;
+    if (el.closest('[hidden], [aria-hidden="true"], [role="dialog"], form, [data-kingfisher-control], video, audio, [data-testid="flying-kingfisher"]')) return false;
+    if (el.matches('button:disabled, [aria-disabled="true"]') || el.closest('[class*="video-player"]')) return false;
     for (let node: Element | null = el; node && node !== document.body; node = node.parentElement) {
       const style = getComputedStyle(node);
       if (style.display === "none" || style.visibility === "hidden") return false;
@@ -37,8 +38,8 @@ export function collectKingfisherIcons() {
     const el = Array.from(document.querySelectorAll<HTMLElement>(selector)).find(available);
     if (el) add(el, label);
   }
-  for (const el of document.querySelectorAll<HTMLElement>('a[href^="/"]')) {
-    const label = (el.getAttribute("aria-label") || el.textContent || "").replace(/\s+/g, " ").trim();
+  for (const el of document.querySelectorAll<HTMLElement>('a[href], button')) {
+    const label = (el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || "").replace(/\s+/g, " ").trim();
     if (label && label.length <= 48 && !entries.some(e => e.element === el)) add(el, label);
   }
   return entries;
@@ -97,6 +98,7 @@ export default function WebsiteGuide() {
     let pendingFishing = true, manualPark = false, explicitPark = false, lastActivity = performance.now(), generation = 0;
     let completed = new Set<string>(), tour: ReturnType<typeof orderKingfisherRows<{label: string; element: HTMLElement; x: number; y: number}>> = [];
     let current: typeof tour[number] | undefined, introduced = 0, lastPerch = -20000;
+    let lastRow = -1, edgeReturning = false, scoutStep = 0, scouted = false;
     let waterline = 0, pondX = 0, waterAt = -10000, waterKind: "impact" | "exit" = "impact";
     let courteous = false, phaseAfterSwallow = false, huntWaitingSince = 0;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -138,7 +140,13 @@ export default function WebsiteGuide() {
       while (tour.length) {
         const item = tour.shift()!;
         if (!item.element.isConnected || !visibleFeature(iconOf(item.element).getBoundingClientRect(),innerWidth,innerHeight)) continue;
-        current = item; journey("TOUR_FLY",now,targetFor(item)); return;
+        current = item;
+        if (lastRow >= 0 && item.row !== lastRow && introduced >= 4) {
+          lastRow = item.row; edgeReturning = false;
+          const right = position.x > innerWidth / 2;
+          journey("EDGE_SWEEP",now,{x:right ? innerWidth + size*.1 : -size*.1,y:Math.max(size,Math.min(innerHeight-size,position.y))},950);
+        } else { lastRow = item.row; journey("TOUR_FLY",now,targetFor(item)); }
+        return;
       }
       current = undefined;
       waterline = Math.max(innerHeight,document.documentElement.scrollHeight) - 54 - scrollY;
@@ -147,6 +155,9 @@ export default function WebsiteGuide() {
         pondX = innerWidth*.55;
         if (pond.current) { pond.current.hidden = false; pond.current.style.left = `${pondX-70}px`; pond.current.style.top = `${waterline-22}px`; }
         journey("POND_SCOUT",now,{x: pondX-size*.25, y: waterline-Math.min(180,innerHeight*.25)});
+      } else if (!introduced && !scouted) {
+        scouted = true; scoutStep = 0;
+        journey("SCOUT",now,{x:innerWidth*.75,y:Math.max(size,Math.min(innerHeight-size,innerHeight*.35))},1200);
       } else finish(now);
     };
     const start = async (explicit: boolean) => {
@@ -158,6 +169,7 @@ export default function WebsiteGuide() {
         if (disposed || token !== generation || busy() || (!explicit && performance.now()-lastActivity<GUIDE_IDLE_MS)) return;
         if (explicit) { completed = new Set(); pendingFishing = true; }
         manualPark = false; explicitPark = false; courteous = false; phaseAfterSwallow = false;
+        introduced = 0; lastRow = -1; scouted = false; scoutStep = 0;
         tour = orderKingfisherRows(collectKingfisherIcons().filter(e => !completed.has(e.label)).map(e => {
           const r = iconOf(e.element).getBoundingClientRect(); return {...e,x:r.left+r.width/2,y:r.top};
         }));
@@ -173,13 +185,13 @@ export default function WebsiteGuide() {
       const remaining = Math.max(0,GUIDE_IDLE_MS-(performance.now()-lastActivity));
       timer = setTimeout(() => { if (busy()) { lastActivity=performance.now(); schedule(); } else void start(false); }, remaining || GUIDE_IDLE_MS);
     }
-    wake.current = () => { void start(true); };
+    wake.current = () => { if (state === "REST") void start(true); else rest.current(); };
     rest.current = () => { manualPark = true; explicitPark = true; ++generation; if (state !== "REST") finish(performance.now()); };
     const activity = (event: Event) => {
       if (event.target instanceof Element && event.target.closest("[data-kingfisher-control]")) return;
       lastActivity = performance.now(); if (event.type !== "pointermove") ++generation;
       if (state === "REST") { if (!explicitPark) manualPark = false; schedule(); }
-      else if (event.type !== "pointermove" && !["COURTESY_RETURN","BRAKE","TOUCHDOWN","SETTLE"].includes(state)) finish(performance.now(),true);
+      else if (event.type !== "pointermove" && !["RETURN_HOME","COURTESY_RETURN","BRAKE","TOUCHDOWN","SETTLE"].includes(state)) finish(performance.now(),true);
     };
     const visibility = () => {
       if (document.hidden || reduced.matches) {
@@ -227,8 +239,8 @@ export default function WebsiteGuide() {
         }
       } else {
         if (!courteous && current && ["TOUR_FLY","HOVER_LABEL","PERCH_PAUSE"].includes(state) &&
-          (!current.element.isConnected || !visibleFeature(iconOf(current.element).getBoundingClientRect(),innerWidth,innerHeight))) { next(now); }
-        if (["TOUR_FLY","TAKEOFF","PERCH_PAUSE","POND_SCOUT","TARGET_LOCK","DIVE","UNDERWATER","EMERGE","FISH_CARRY","RETURN_HOME","COURTESY_RETURN"].includes(state)) {
+          (!current.element.isConnected || !visibleFeature(iconOf(current.element).getBoundingClientRect(),innerWidth,innerHeight,32))) { next(now); raf=requestAnimationFrame(tick); return; }
+        if (["TOUR_FLY","EDGE_SWEEP","SCOUT","TAKEOFF","PERCH_PAUSE","POND_SCOUT","TARGET_LOCK","DIVE","UNDERWATER","EMERGE","FISH_CARRY","RETURN_HOME","COURTESY_RETURN"].includes(state)) {
           if (state === "TOUR_FLY" && current) to=targetFor(current);
           if (state === "RETURN_HOME" || state === "COURTESY_RETURN") to=home();
           position=smoothFlight(from,to,progress);
@@ -236,7 +248,7 @@ export default function WebsiteGuide() {
         const phaseElapsed=phaseAfterSwallow ? now-flightEpoch+256 : now-flightEpoch;
         if (state === "WAKE") drawAtlas("idle-standing");
         else if (state === "TAKEOFF") drawAtlas(takeoffPose(elapsed));
-        else if (["TOUR_FLY","RETURN_HOME","COURTESY_RETURN"].includes(state) && now-turnAt<520) drawAtlas(calmTurnPose(direction,now-turnAt));
+        else if (["TOUR_FLY","EDGE_SWEEP","SCOUT","RETURN_HOME","COURTESY_RETURN"].includes(state) && now-turnAt<520) drawAtlas(calmTurnPose(direction,now-turnAt));
         else if (state === "PERCH_PAUSE") draw("idle",elapsed);
         else if (state === "POND_SCOUT") draw("fishing",0,0);
         else if (state === "TARGET_LOCK") draw("fishing",0,1+Math.min(1,Math.floor(progress*2)));
@@ -253,6 +265,16 @@ export default function WebsiteGuide() {
           switch(state) {
             case "WAKE": journey("TAKEOFF",now,{x:position.x+size*.65,y:Math.max(size,position.y-size)},1120); break;
             case "TAKEOFF": next(now); break;
+            case "EDGE_SWEEP":
+              if (!edgeReturning) {
+                edgeReturning = true;
+                journey("EDGE_SWEEP",now,{x:position.x<0?size:innerWidth-size,y:Math.max(size,Math.min(innerHeight-size,position.y+size*.3))},950);
+              } else if (current) journey("TOUR_FLY",now,targetFor(current)); else next(now);
+              break;
+            case "SCOUT":
+              if (scoutStep++ === 0) journey("SCOUT",now,{x:innerWidth*.25,y:Math.min(innerHeight-size,position.y+size)},1200);
+              else finish(now);
+              break;
             case "TOUR_FLY":
               if (current && label.current) { label.current.textContent=current.label;label.current.classList.add("kingfisher-label-shown");completed.add(current.label);introduced++; }
               transition("HOVER_LABEL",now,GUIDE_HOVER_MS); break;
@@ -285,8 +307,8 @@ export default function WebsiteGuide() {
       if (badge.current) {
         const returning = ["RETURN_HOME","COURTESY_RETURN","BRAKE","TOUCHDOWN","SETTLE"].includes(state);
         badge.current.style.visibility="visible";
-        badge.current.style.opacity=resting||returning?"1":"0";
-        badge.current.style.pointerEvents=resting?"auto":"none";badge.current.disabled=!resting;
+        badge.current.style.opacity=resting||returning?"1":"0.6";
+        badge.current.style.pointerEvents="auto";badge.current.disabled=false;
       }
       if (bird.current) {
         bird.current.style.visibility=resting?"hidden":"visible";
@@ -304,10 +326,10 @@ export default function WebsiteGuide() {
         const launching = state==="WAKE"||state==="TAKEOFF";
         const artSize=resting||nearHome?badgeSize-8:launching?(badgeSize-8)+(size-badgeSize+8)*(state==="WAKE"?0:progress):size+(badgeSize-8-size)*approach;
         const x=resting?home().x:position.x,y=resting?home().y:position.y;
-        const feet = state==="TOUCHDOWN"||state==="SETTLE"||state==="PERCH_PAUSE";
+        const feet = resting||state==="TOUCHDOWN"||state==="SETTLE"||state==="PERCH_PAUSE";
         art.current.style.left=`${x}px`;art.current.style.top=`${y+(feet?artSize*.3148:0)}px`;
         // One shared source anchor; foot registration becomes fixed only on actual contact.
-        const turnSheet = ["TOUR_FLY","RETURN_HOME","COURTESY_RETURN"].includes(state) && now-turnAt<520;
+        const turnSheet = ["TOUR_FLY","EDGE_SWEEP","SCOUT","RETURN_HOME","COURTESY_RETURN"].includes(state) && now-turnAt<520;
         const calibrated = art.current.dataset.sequence==="calibrated-atlas";
         const facing = turnSheet ? 1 : resting||nearHome ? 1 : direction;
         art.current.style.transform=`translate(-50%, ${feet?"-81.48%":"-50%"}) scale(${artSize/148}) scaleX(${facing})${calibrated&&!launching?" translate(7px, -7px)":""}`;
@@ -320,7 +342,7 @@ export default function WebsiteGuide() {
           old.style.transform=art.current.style.transform;old.style.transformOrigin=art.current.style.transformOrigin;
           old.style.clipPath=art.current.style.clipPath;
           const opacity=Math.max(0,1-(now-blendAt)/140);
-          old.style.opacity=String(opacity);art.current.style.opacity=String(1-opacity);
+          old.style.opacity=String(opacity);art.current.style.opacity="1";
         }
       }
       if (label.current) {label.current.style.left=`${Math.max(100,Math.min(innerWidth-100,position.x))}px`;label.current.style.top=`${Math.min(innerHeight-35,position.y+size*.5)}px`;}
@@ -345,7 +367,7 @@ export default function WebsiteGuide() {
   },[pathname,size]);
   const style={"--kingfisher-size":`${size}px`} as CSSProperties;
   return <>
-    <button ref={badge} type="button" className="kingfisher-rest" data-kingfisher-control="rest" data-testid="resting-kingfisher" aria-label="Wake kingfisher and start website tour" title="Start website tour" onClick={()=>wake.current()} />
+    <button ref={badge} type="button" className="kingfisher-rest" data-kingfisher-control="rest" data-testid="resting-kingfisher" aria-label={active?"Return kingfisher to resting circle":"Wake kingfisher and start website tour"} title={active?"Return kingfisher to rest":"Start website tour"} onClick={()=>wake.current()} />
     <span ref={art} className="kingfisher-v3-art" aria-hidden="true" data-testid="kingfisher-art" />
     <span ref={previousArt} className="kingfisher-v3-art" aria-hidden="true" style={{opacity:0}} />
     <div ref={bird} className="kingfisher-flight" style={{...style,visibility:active?"visible":"hidden"}} data-testid="flying-kingfisher" data-pose-count={20}>

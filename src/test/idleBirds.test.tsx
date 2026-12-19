@@ -69,7 +69,7 @@ it("shows the takeoff poses before beginning the tour",async()=>{
 });
 it("keeps the bird visible and holds the final settling frame when rest begins",async()=>{
  open();await wake();await advance(2200);fireEvent.click(screen.getByRole("button",{name:"Let kingfisher rest"}));await until(()=>state()==="SETTLE");
- const art=screen.getByTestId("kingfisher-art"),badge=screen.getByRole("button",{name:"Wake kingfisher and start website tour"});
+ const art=screen.getByTestId("kingfisher-art"),badge=screen.getByRole("button",{name:"Return kingfisher to resting circle"});
  expect(badge.style.visibility).toBe("visible");expect(badge.style.opacity).toBe("1");
  await until(()=>state()==="REST");await advance(16);
  expect(art).toHaveAttribute("data-sequence","settle-to-rest");expect(art).toHaveAttribute("data-frame","24");expect(art.style.visibility).not.toBe("hidden");
@@ -84,5 +84,35 @@ it("detects changes of travel direction without target lookup overwriting them",
  const poses=new Set<string>();for(let t=0;t<18000;t+=32){await advance(32);const p=screen.getByTestId("kingfisher-art").dataset.pose;if(p?.startsWith("turn-"))poses.add(p);}
  expect([...poses].some(p=>p.startsWith("turn-left-"))).toBe(true);
  expect([...poses].every(p=>!p.endsWith("-01")&&!p.endsWith("-02"))).toBe(true);
+ expect(window.scrollTo).not.toHaveBeenCalled();
+});
+
+it("keeps the white circle clickable during flight and returns without restarting",async()=>{
+ open();await wake();await advance(900);
+ const circle=screen.getByRole("button",{name:"Return kingfisher to resting circle"});
+ expect(circle).not.toBeDisabled();expect(Number(circle.style.opacity)).toBeGreaterThan(0);
+ fireEvent.click(circle);await advance(16);expect(state()).toBe("RETURN_HOME");
+ await until(()=>state()==="REST");await advance(60000);expect(state()).toBe("REST");
+});
+it("keeps the main artwork opaque across takeoff and landing switches",async()=>{
+ open();await wake();for(let t=0;t<9000;t+=16){await advance(16);expect(screen.getByTestId("kingfisher-art").style.opacity).toBe("1");}
+ expect(window.scrollTo).not.toHaveBeenCalled();
+});
+it("scouts smoothly when no visible features exist before returning",async()=>{
+ open();await wake();await until(()=>state()==="SCOUT");await until(()=>state()==="REST");
+ expect(screen.getByTestId("flying-kingfisher")).toHaveAttribute("data-fishing-pending","true");
+});
+it("collects safe visible external links and buttons without forms or disabled actions",()=>{
+ vi.spyOn(Element.prototype,"getBoundingClientRect").mockReturnValue({left:100,right:140,top:100,bottom:140,width:40,height:40} as DOMRect);
+ render(<><a href="https://example.org">School partner</a><button>Open calendar</button><button disabled>Disabled action</button><form><button>Submit form</button></form></>);
+ expect(collectKingfisherIcons().map(i=>i.label)).toEqual(["School partner","Open calendar"]);
+});
+it("adds a smooth edge excursion between completed visible rows",async()=>{
+ vi.spyOn(Element.prototype,"getBoundingClientRect").mockImplementation(function(this:Element){
+  const i=Number(this.getAttribute("data-index")||0),left=100+(i%4)*140,top=i<4?120:350;
+  return {left,right:left+40,top,bottom:top+40,width:40,height:40} as DOMRect;
+ });
+ render(<MemoryRouter><WebsiteGuide/>{Array.from({length:5},(_,i)=><button key={i} data-index={i}>Feature {i}</button>)}</MemoryRouter>);
+ await wake();await until(()=>state()==="EDGE_SWEEP");await until(()=>state()==="TOUR_FLY");
  expect(window.scrollTo).not.toHaveBeenCalled();
 });

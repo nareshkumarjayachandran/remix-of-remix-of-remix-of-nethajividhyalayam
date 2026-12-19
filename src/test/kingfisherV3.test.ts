@@ -21,5 +21,11 @@ describe("approved V3 rules",()=>{
  it("introduces only fully visible features",()=>{expect(visibleFeature({left:10,right:50,top:10,bottom:50,width:40,height:40},390,844)).toBe(true);expect(visibleFeature({left:10,right:50,top:900,bottom:940,width:40,height:40},390,844)).toBe(false);});
  it("hunts only when the actual footer waterline is visible",()=>{expect(pondVisible(790,390,844)).toBe(true);expect(pondVisible(3000,390,844)).toBe(false);});
  it("moves continuously with bounded curves and exact endpoints",()=>{const a={x:10,y:20},b={x:500,y:400};expect(smoothFlight(a,b,0)).toEqual(a);expect(smoothFlight(a,b,1)).toEqual(b);let prev=a;for(let i=1;i<=100;i++){const p=smoothFlight(a,b,i/100);expect(Math.hypot(p.x-prev.x,p.y-prev.y)).toBeLessThan(12);prev=p;}});
- it("has one complete deterministic state catalog including courtesy return",()=>{expect(V3_STATES).toHaveLength(18);expect(new Set(V3_STATES).size).toBe(18);expect(V3_STATES).toContain("COURTESY_RETURN");});
+ it("has one complete deterministic state catalog including courtesy return",()=>{expect(V3_STATES).toHaveLength(20);expect(new Set(V3_STATES).size).toBe(20);expect(V3_STATES).toContain("COURTESY_RETURN");});
+});
+
+it("retains a visible target within a 32px boundary buffer but never an off-screen one",()=>{
+ expect(visibleFeature({left:-2,right:38,top:20,bottom:60,width:40,height:40},390,844,32)).toBe(true);
+ expect(visibleFeature({left:-42,right:-2,top:20,bottom:60,width:40,height:40},390,844,32)).toBe(false);
+ expect(visibleFeature({left:-2,right:38,top:20,bottom:60,width:40,height:40},390,844)).toBe(false);
 });
