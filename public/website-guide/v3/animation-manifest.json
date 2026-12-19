@@ -1,0 +1,405 @@
+{
+  "version": "3.0",
+  "spriteSize": [
+    1080,
+    1080
+  ],
+  "defaultAnchor": [
+    540,
+    540
+  ],
+  "footAnchor": [
+    540,
+    880
+  ],
+  "pondEffectAnchor": [
+    540,
+    650
+  ],
+  "note": "All original-layout plus extended assets consolidated. Sequences include deliberate holds and key-pose changes; site integration needs separate world-space trajectory and state machine.",
+  "sequences": {
+    "flight": {
+      "count": 20,
+      "durationMs": 320,
+      "loop": true,
+      "description": "Continuous right-facing stable wingbeat. Mirror entire sprite for leftward flight.",
+      "files": [
+        "extended/flight/01.webp",
+        "extended/flight/02.webp",
+        "extended/flight/03.webp",
+        "extended/flight/04.webp",
+        "extended/flight/05.webp",
+        "extended/flight/06.webp",
+        "extended/flight/07.webp",
+        "extended/flight/08.webp",
+        "extended/flight/09.webp",
+        "extended/flight/10.webp",
+        "extended/flight/11.webp",
+        "extended/flight/12.webp",
+        "extended/flight/13.webp",
+        "extended/flight/14.webp",
+        "extended/flight/15.webp",
+        "extended/flight/16.webp",
+        "extended/flight/17.webp",
+        "extended/flight/18.webp",
+        "extended/flight/19.webp",
+        "extended/flight/20.webp"
+      ]
+    },
+    "idle": {
+      "count": 16,
+      "durationMs": 2800,
+      "loop": true,
+      "description": "The same body with blink-only changes.",
+      "files": [
+        "extended/idle/01.webp",
+        "extended/idle/02.webp",
+        "extended/idle/03.webp",
+        "extended/idle/04.webp",
+        "extended/idle/05.webp",
+        "extended/idle/06.webp",
+        "extended/idle/07.webp",
+        "extended/idle/08.webp",
+        "extended/idle/09.webp",
+        "extended/idle/10.webp",
+        "extended/idle/11.webp",
+        "extended/idle/12.webp",
+        "extended/idle/13.webp",
+        "extended/idle/14.webp",
+        "extended/idle/15.webp",
+        "extended/idle/16.webp"
+      ]
+    },
+    "turn-left": {
+      "count": 16,
+      "durationMs": 650,
+      "loop": false,
+      "description": "Right-facing to left-facing; torso-based turn.",
+      "files": [
+        "extended/turn-left/01.webp",
+        "extended/turn-left/02.webp",
+        "extended/turn-left/03.webp",
+        "extended/turn-left/04.webp",
+        "extended/turn-left/05.webp",
+        "extended/turn-left/06.webp",
+        "extended/turn-left/07.webp",
+        "extended/turn-left/08.webp",
+        "extended/turn-left/09.webp",
+        "extended/turn-left/10.webp",
+        "extended/turn-left/11.webp",
+        "extended/turn-left/12.webp",
+        "extended/turn-left/13.webp",
+        "extended/turn-left/14.webp",
+        "extended/turn-left/15.webp",
+        "extended/turn-left/16.webp"
+      ]
+    },
+    "turn-right": {
+      "count": 16,
+      "durationMs": 650,
+      "loop": false,
+      "description": "Left-facing to right-facing; mirrored turn.",
+      "files": [
+        "extended/turn-right/01.webp",
+        "extended/turn-right/02.webp",
+        "extended/turn-right/03.webp",
+        "extended/turn-right/04.webp",
+        "extended/turn-right/05.webp",
+        "extended/turn-right/06.webp",
+        "extended/turn-right/07.webp",
+        "extended/turn-right/08.webp",
+        "extended/turn-right/09.webp",
+        "extended/turn-right/10.webp",
+        "extended/turn-right/11.webp",
+        "extended/turn-right/12.webp",
+        "extended/turn-right/13.webp",
+        "extended/turn-right/14.webp",
+        "extended/turn-right/15.webp",
+        "extended/turn-right/16.webp"
+      ]
+    },
+    "hunting": {
+      "count": 12,
+      "durationMs": 1450,
+      "loop": false,
+      "description": "Alert, downward scan, crouch, launch and hover.",
+      "files": [
+        "extended/hunting/01.webp",
+        "extended/hunting/02.webp",
+        "extended/hunting/03.webp",
+        "extended/hunting/04.webp",
+        "extended/hunting/05.webp",
+        "extended/hunting/06.webp",
+        "extended/hunting/07.webp",
+        "extended/hunting/08.webp",
+        "extended/hunting/09.webp",
+        "extended/hunting/10.webp",
+        "extended/hunting/11.webp",
+        "extended/hunting/12.webp"
+      ]
+    },
+    "fishing": {
+      "count": 16,
+      "durationMs": 1800,
+      "loop": false,
+      "description": "Search, hover, tucked dive, vertical plunge, surface entry, underwater catch, emergence, flight with fish, landing.",
+      "frameDurationsMs": [
+        130,
+        150,
+        150,
+        70,
+        55,
+        55,
+        60,
+        100,
+        160,
+        130,
+        90,
+        100,
+        90,
+        100,
+        90,
+        180
+      ],
+      "events": {
+        "waterEntryFrame": 8,
+        "underwaterFrame": 9,
+        "emergenceFrame": 10,
+        "landingFrame": 16
+      },
+      "files": [
+        "extended/fishing/01.webp",
+        "extended/fishing/02.webp",
+        "extended/fishing/03.webp",
+        "extended/fishing/04.webp",
+        "extended/fishing/05.webp",
+        "extended/fishing/06.webp",
+        "extended/fishing/07.webp",
+        "extended/fishing/08.webp",
+        "extended/fishing/09.webp",
+        "extended/fishing/10.webp",
+        "extended/fishing/11.webp",
+        "extended/fishing/12.webp",
+        "extended/fishing/13.webp",
+        "extended/fishing/14.webp",
+        "extended/fishing/15.webp",
+        "extended/fishing/16.webp"
+      ]
+    },
+    "fish-handling": {
+      "count": 12,
+      "durationMs": 2200,
+      "loop": false,
+      "description": "Landing, perch, fish hold, reposition, headfirst, after feeding and settle.",
+      "files": [
+        "extended/fish-handling/01.webp",
+        "extended/fish-handling/02.webp",
+        "extended/fish-handling/03.webp",
+        "extended/fish-handling/04.webp",
+        "extended/fish-handling/05.webp",
+        "extended/fish-handling/06.webp",
+        "extended/fish-handling/07.webp",
+        "extended/fish-handling/08.webp",
+        "extended/fish-handling/09.webp",
+        "extended/fish-handling/10.webp",
+        "extended/fish-handling/11.webp",
+        "extended/fish-handling/12.webp"
+      ]
+    },
+    "settle-to-rest": {
+      "count": 24,
+      "durationMs": 1800,
+      "loop": false,
+      "description": "Approach, touchdown, wings folding, standing, gradual knee bend, seated, sleepy head tilt.",
+      "footAnchor": [
+        540,
+        880
+      ],
+      "files": [
+        "extended/settle-to-rest/01.webp",
+        "extended/settle-to-rest/02.webp",
+        "extended/settle-to-rest/03.webp",
+        "extended/settle-to-rest/04.webp",
+        "extended/settle-to-rest/05.webp",
+        "extended/settle-to-rest/06.webp",
+        "extended/settle-to-rest/07.webp",
+        "extended/settle-to-rest/08.webp",
+        "extended/settle-to-rest/09.webp",
+        "extended/settle-to-rest/10.webp",
+        "extended/settle-to-rest/11.webp",
+        "extended/settle-to-rest/12.webp",
+        "extended/settle-to-rest/13.webp",
+        "extended/settle-to-rest/14.webp",
+        "extended/settle-to-rest/15.webp",
+        "extended/settle-to-rest/16.webp",
+        "extended/settle-to-rest/17.webp",
+        "extended/settle-to-rest/18.webp",
+        "extended/settle-to-rest/19.webp",
+        "extended/settle-to-rest/20.webp",
+        "extended/settle-to-rest/21.webp",
+        "extended/settle-to-rest/22.webp",
+        "extended/settle-to-rest/23.webp",
+        "extended/settle-to-rest/24.webp"
+      ]
+    },
+    "resting": {
+      "count": 16,
+      "durationMs": 4300,
+      "loop": false,
+      "description": "Rest, sleepy, tuck, awaken, look-back, preen, fluff and wing stretch.",
+      "files": [
+        "extended/resting/01.webp",
+        "extended/resting/02.webp",
+        "extended/resting/03.webp",
+        "extended/resting/04.webp",
+        "extended/resting/05.webp",
+        "extended/resting/06.webp",
+        "extended/resting/07.webp",
+        "extended/resting/08.webp",
+        "extended/resting/09.webp",
+        "extended/resting/10.webp",
+        "extended/resting/11.webp",
+        "extended/resting/12.webp",
+        "extended/resting/13.webp",
+        "extended/resting/14.webp",
+        "extended/resting/15.webp",
+        "extended/resting/16.webp"
+      ]
+    },
+    "fish-carry": {
+      "count": 20,
+      "durationMs": 320,
+      "loop": true,
+      "description": "Stable twenty-frame wingbeat with one carried fish. Same wing phase as flight.",
+      "files": [
+        "extended/fish-carry/01.webp",
+        "extended/fish-carry/02.webp",
+        "extended/fish-carry/03.webp",
+        "extended/fish-carry/04.webp",
+        "extended/fish-carry/05.webp",
+        "extended/fish-carry/06.webp",
+        "extended/fish-carry/07.webp",
+        "extended/fish-carry/08.webp",
+        "extended/fish-carry/09.webp",
+        "extended/fish-carry/10.webp",
+        "extended/fish-carry/11.webp",
+        "extended/fish-carry/12.webp",
+        "extended/fish-carry/13.webp",
+        "extended/fish-carry/14.webp",
+        "extended/fish-carry/15.webp",
+        "extended/fish-carry/16.webp",
+        "extended/fish-carry/17.webp",
+        "extended/fish-carry/18.webp",
+        "extended/fish-carry/19.webp",
+        "extended/fish-carry/20.webp"
+      ],
+      "phaseSync": "Start at current flight phase; mirror entire sprite for left-facing travel."
+    },
+    "midair-swallow": {
+      "count": 16,
+      "durationMs": 640,
+      "loop": false,
+      "description": "One-shot mascot behavior: carry, reorient, headfirst, partially hidden, tail only, closed beak, return to normal flight. The underlying flight phase is retained.",
+      "files": [
+        "extended/midair-swallow/01.webp",
+        "extended/midair-swallow/02.webp",
+        "extended/midair-swallow/03.webp",
+        "extended/midair-swallow/04.webp",
+        "extended/midair-swallow/05.webp",
+        "extended/midair-swallow/06.webp",
+        "extended/midair-swallow/07.webp",
+        "extended/midair-swallow/08.webp",
+        "extended/midair-swallow/09.webp",
+        "extended/midair-swallow/10.webp",
+        "extended/midair-swallow/11.webp",
+        "extended/midair-swallow/12.webp",
+        "extended/midair-swallow/13.webp",
+        "extended/midair-swallow/14.webp",
+        "extended/midair-swallow/15.webp",
+        "extended/midair-swallow/16.webp"
+      ],
+      "stages": [
+        "held",
+        "held",
+        "held",
+        "angled",
+        "angled",
+        "headfirst",
+        "headfirst",
+        "headfirst",
+        "partial",
+        "partial",
+        "tail",
+        "tail",
+        "closed",
+        "closed",
+        "closed",
+        "closed"
+      ],
+      "startPhase": 1,
+      "resumeFlightFrame": 17
+    }
+  },
+  "waterEffects": {
+    "impact": {
+      "count": 9,
+      "durationMs": 650,
+      "loop": false,
+      "files": [
+        "water-effects/impact/01.png",
+        "water-effects/impact/02.png",
+        "water-effects/impact/03.png",
+        "water-effects/impact/04.png",
+        "water-effects/impact/05.png",
+        "water-effects/impact/06.png",
+        "water-effects/impact/07.png",
+        "water-effects/impact/08.png",
+        "water-effects/impact/09.png"
+      ]
+    },
+    "exit": {
+      "count": 8,
+      "durationMs": 700,
+      "loop": false,
+      "files": [
+        "water-effects/exit/01.png",
+        "water-effects/exit/02.png",
+        "water-effects/exit/03.png",
+        "water-effects/exit/04.png",
+        "water-effects/exit/05.png",
+        "water-effects/exit/06.png",
+        "water-effects/exit/07.png",
+        "water-effects/exit/08.png"
+      ]
+    }
+  },
+  "pondMaskGuidance": "Clip below waterline during plunge; choose separate or baked splash prominence to avoid doubling.",
+  "mouthPatchRig": {
+    "offset": [
+      785,
+      350
+    ],
+    "size": [
+      295,
+      205
+    ],
+    "states": {
+      "held": "rig/mouth-states/held.png",
+      "angled": "rig/mouth-states/angled.png",
+      "headfirst": "rig/mouth-states/headfirst.png",
+      "partial": "rig/mouth-states/partial.png",
+      "tail": "rig/mouth-states/tail.png",
+      "closed": "rig/mouth-states/closed.png"
+    },
+    "description": "Optional advanced rig source; replace only mouth ROI including alpha; keep wings and rest of the underlying flight frame unchanged."
+  },
+  "footerFlow": [
+    "hunting/search",
+    "fishing frames 01–11",
+    "fish-carry",
+    "midair-swallow",
+    "flight",
+    "settle-to-rest",
+    "resting"
+  ]
+}
