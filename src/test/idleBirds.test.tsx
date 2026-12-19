@@ -135,3 +135,19 @@ it("animates the whole catch: flying approach, hover, dive, splash exit and clim
  expect([...seen.DIVE]).toEqual(expect.arrayContaining(["fishing:4","fishing:6","fishing:8"]));
  expect([...seen.EMERGE]).toEqual(expect.arrayContaining(["fishing:10","fishing:11","fishing:12","fishing:13","fishing:14","fishing:15"]));
 });
+it("keeps one bird size forever: resting, waking, flying, landing and resting again",async()=>{
+ open();await advance(16);const art=screen.getByTestId("kingfisher-art"),expected=kingfisherSize(innerWidth)/148;
+ const scale=()=>Number(/scale\(([\d.]+)\)/.exec(art.style.transform)![1]);
+ expect(scale()).toBeCloseTo(expected,4);await wake();expect(scale()).toBeCloseTo(expected,4);
+ await until(()=>art.dataset.sequence==="flight");expect(scale()).toBeCloseTo(expected,4);
+ fireEvent.click(screen.getByRole("button",{name:"Let kingfisher rest"}));
+ for(const s of ["RETURN_HOME","TOUCHDOWN","SETTLE","REST"]){await until(()=>state()===s);await advance(16);if(art.dataset.sequence!=="calibrated-atlas")expect(scale()).toBeCloseTo(expected,4);}
+});
+it("ignores repeated clicks during takeoff and starts again after a click made while landing",async()=>{
+ open();await wake();await advance(300);const tap=()=>fireEvent(window,Object.assign(new Event("pointerdown"),{clientX:5,clientY:5}));
+ tap();await advance(16);expect(state()).toBe("WAKE");
+ fireEvent.click(screen.getByRole("button",{name:"Let kingfisher rest"}));await until(()=>state()==="TAKEOFF");
+ tap();fireEvent.click(screen.getByRole("button",{name:"Let kingfisher rest"}));await advance(16);expect(state()).toBe("TAKEOFF");
+ await advance(1500);fireEvent.click(screen.getByRole("button",{name:"Let kingfisher rest"}));await until(()=>state()==="SETTLE");
+ tap();await advance(16);expect(state()).toBe("SETTLE");await until(()=>state()==="REST"||state()==="WAKE");await advance(50);expect(state()).toBe("WAKE");
+});

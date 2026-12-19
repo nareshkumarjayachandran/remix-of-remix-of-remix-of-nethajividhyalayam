@@ -504,3 +504,6 @@
 # Kingfisher takeoff, landing and fishing continuity
 - [x] Keep bird size constant from seated to lift-off, show the circle only while seated, animate every fishing stage; 61 focused tests pass and step-by-step browser captures at 601x476 confirm takeoff, landing and the full catch.
 - [ ] Hostinger publication and live assistant update wait for the owner's approval.
+
+# Kingfisher constant size and reliable circle clicks
+- [x] One bird size in every state, circle sized to fit; repeated clicks no longer cancel takeoff; 50 focused tests pass and a browser check at 866x585 confirms it.

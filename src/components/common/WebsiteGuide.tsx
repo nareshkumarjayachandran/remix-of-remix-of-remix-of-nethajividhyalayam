@@ -107,7 +107,7 @@ export default function WebsiteGuide() {
     let current: typeof tour[number] | undefined, introduced = 0, lastPerch = -20000;
     let lastRow = -1, edgeReturning = false, scoutStep = 0, scouted = false;
     let waterline = 0, pondX = 0, waterAt = -10000, waterKind: "impact" | "exit" = "impact";
-    let courteous = false, phaseAfterSwallow = false, huntWaitingSince = 0;
+    let courteous = false, phaseAfterSwallow = false, huntWaitingSince = 0, restartQueued = false;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const home = (): Point => {
       const r = badge.current?.getBoundingClientRect();
@@ -170,7 +170,7 @@ export default function WebsiteGuide() {
     const start = async (explicit: boolean) => {
       if (state !== "REST" || busy() || reduced.matches) return;
       if (timer) clearTimeout(timer);
-      const token = ++generation;
+      const token = ++generation; restartQueued = false;
       try {
         await Promise.all([preloadAtlas(),preload("flight"),preload("idle"),preload("settle-to-rest")]);
         if (disposed || token !== generation || busy() || (!explicit && performance.now()-lastActivity<GUIDE_IDLE_MS)) return;
@@ -192,10 +192,26 @@ export default function WebsiteGuide() {
       const remaining = Math.max(0,GUIDE_IDLE_MS-(performance.now()-lastActivity));
       timer = setTimeout(() => { if (busy()) { lastActivity=performance.now(); schedule(); } else void start(false); }, remaining || GUIDE_IDLE_MS);
     }
-    wake.current = () => { if (state === "REST") void start(true); else rest.current(); };
-    rest.current = () => { manualPark = true; explicitPark = true; ++generation; if (state !== "REST") finish(performance.now()); };
+    // Repeated clicks never cancel a takeoff or restart a landing; a click on the landing bird queues the next flight.
+    const launchingNow = () => state === "WAKE" || state === "TAKEOFF";
+    const returningNow = () => ["RETURN_HOME","COURTESY_RETURN","BRAKE","TOUCHDOWN","SETTLE"].includes(state);
+    wake.current = () => { if (state === "REST") void start(true); else if (launchingNow()) return; else if (returningNow()) restartQueued = true; else rest.current(); };
+    rest.current = () => {
+      if (launchingNow()) return;
+      if (returningNow()) { if (["BRAKE","TOUCHDOWN","SETTLE"].includes(state)) restartQueued = true; return; }
+      manualPark = true; explicitPark = true; ++generation; if (state !== "REST") finish(performance.now());
+    };
+    const atHome = (event: Event) => {
+      const touch = (event as TouchEvent).touches?.[0], p = touch ?? (event as MouseEvent);
+      if (typeof p?.clientX !== "number" || typeof p?.clientY !== "number") return false;
+      const h = home(); return Math.hypot(p.clientX-h.x,p.clientY-h.y) < size;
+    };
     const activity = (event: Event) => {
       if (event.target instanceof Element && event.target.closest("[data-kingfisher-control]")) return;
+      if ((event.type === "pointerdown" || event.type === "touchstart") && atHome(event)) {
+        if (launchingNow()) return;
+        if (returningNow()) { restartQueued = true; return; }
+      }
       lastActivity = performance.now(); if (event.type !== "pointermove") ++generation;
       if (state === "REST") { if (!explicitPark) manualPark = false; schedule(); }
       else if (event.type !== "pointermove" && !["RETURN_HOME","COURTESY_RETURN","BRAKE","TOUCHDOWN","SETTLE"].includes(state)) finish(performance.now(),true);
@@ -305,7 +321,7 @@ export default function WebsiteGuide() {
             case "RETURN_HOME": case "COURTESY_RETURN": transition("BRAKE",now,300);break;
             case "BRAKE": transition("TOUCHDOWN",now,300);break;
             case "TOUCHDOWN": transition("SETTLE",now,1200);break;
-            case "SETTLE": manualPark=explicitPark||!courteous;transition("REST",now,0);break;
+            case "SETTLE": manualPark=explicitPark||!courteous;transition("REST",now,0);if(restartQueued){restartQueued=false;void start(true);}break;
           }
         }
       }
@@ -327,12 +343,10 @@ export default function WebsiteGuide() {
         bird.current.style.clipPath=["DIVE","UNDERWATER"].includes(state)?`inset(0 0 ${Math.max(0,position.y+size/2-waterline)}px 0)`:"none";
       }
       if (art.current) {
-        const badgeSize=innerWidth<640?44:innerWidth<1024?52:60;
         const nearHome=["BRAKE","TOUCHDOWN","SETTLE"].includes(state);
-        const homeDistance = Math.hypot(position.x-home().x,position.y-home().y);
-        const approach = ["RETURN_HOME","COURTESY_RETURN"].includes(state) ? Math.max(0,1-homeDistance/(size*2)) : 0;
         const launching = state==="WAKE"||state==="TAKEOFF";
-        const artSize=resting||nearHome?badgeSize-8:launching?(badgeSize-8)+(size-badgeSize+8)*(state==="WAKE"?0:progress):size+(badgeSize-8-size)*approach;
+        // Owner rule: one bird size forever; sitting, takeoff, flight and landing never grow or shrink.
+        const artSize=size;
         const x=resting?home().x:position.x,y=resting?home().y:position.y;
         const feet = resting||state==="WAKE"||state==="TOUCHDOWN"||state==="SETTLE"||state==="PERCH_PAUSE";
         art.current.style.left=`${x}px`;art.current.style.top=`${y+(feet?artSize*.3148:0)}px`;
@@ -376,7 +390,7 @@ export default function WebsiteGuide() {
   },[pathname,size]);
   const style={"--kingfisher-size":`${size}px`} as CSSProperties;
   return <>
-    <button ref={badge} type="button" className="kingfisher-rest" data-kingfisher-control="rest" data-testid="resting-kingfisher" aria-label={active?"Return kingfisher to resting circle":"Wake kingfisher and start website tour"} title={active?"Return kingfisher to rest":"Start website tour"} onClick={()=>wake.current()} />
+    <button ref={badge} type="button" className="kingfisher-rest" data-kingfisher-control="rest" data-testid="resting-kingfisher" style={{width:Math.round(size*.86),height:Math.round(size*.86)}} aria-label={active?"Return kingfisher to resting circle":"Wake kingfisher and start website tour"} title={active?"Return kingfisher to rest":"Start website tour"} onClick={()=>wake.current()} />
     <span ref={art} className="kingfisher-v3-art" aria-hidden="true" data-testid="kingfisher-art" />
     <span ref={previousArt} className="kingfisher-v3-art" aria-hidden="true" style={{opacity:0}} />
     <div ref={bird} className="kingfisher-flight" style={{...style,visibility:active?"visible":"hidden"}} data-testid="flying-kingfisher" data-pose-count={20}>
