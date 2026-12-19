@@ -514,7 +514,8 @@ export default function WebsiteGuide() {
         const [billX, billY] = huntArt?.bill ?? HD_BILL[hdPose] ?? [140, 58];
         wings.style.transformOrigin = hd ? "0px 0px" : "74px 74px";
         // Perching artwork uses the gripping toes as its anchor, not the flight bill.
-        const anchor = usesAtlas ? "" : perching ? `translate(${74 - 61 * artScale}px, ${130 - 130 * artScale}px) scale(${artScale}) `
+        // Flight-family atlas frames share one head position; move it onto the beak point the route steers by.
+        const anchor = usesAtlas ? (/^(flying-|turn-|hover$|fly-forward$)/.test(selectedPose) ? "translate(7px, -7px) " : "") : perching ? `translate(${74 - 61 * artScale}px, ${130 - 130 * artScale}px) scale(${artScale}) `
           : hd ? `translate(${140 - billX * artScale}px, ${58 - billY * artScale}px) scale(${artScale}) ` : "";
         wings.style.transform = `${anchor}translateY(0px) rotate(0deg) skewY(0deg) scaleY(1)`;
       }
