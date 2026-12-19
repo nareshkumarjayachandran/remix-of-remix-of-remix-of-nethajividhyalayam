@@ -10,7 +10,7 @@ const frames = (prefix: string, count: number) => Array.from({ length: count }, 
 export const KINGFISHER_FLIGHT_CYCLE = frames("flying", 8);
 export const KINGFISHER_FLIGHT_FRAME_MS = 55;
 export const KINGFISHER_STATE_POSES: Record<KingfisherState, string[]> = {
-  RESTING: ["idle-standing", ...frames("idle", 8), "head-tilt", "look-around", "look-up", "look-down", "curious", "alert", "sleep-eyes-closed", "relax", "preen", "feather-shake", "idle-return"],
+  RESTING: ["idle-standing", ...frames("idle", 8), "head-tilt", "look-around", "look-up", "look-down", "curious", "alert", "sleep-eyes-closed", "relax", "preen", "idle-return"],
   TAKEOFF: ["flying-05", "flying-05", "flying-04", "flying-04", "flying-03", "flying-02", "flying-01"],
   FLYING: KINGFISHER_FLIGHT_CYCLE,
   TURNING_LEFT: KINGFISHER_FLIGHT_CYCLE,
