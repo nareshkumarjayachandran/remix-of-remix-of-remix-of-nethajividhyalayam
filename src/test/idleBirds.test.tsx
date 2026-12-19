@@ -119,31 +119,6 @@ it("flies away smoothly instead of vanishing when the visitor returns", () => {
   const after = position(); expect(Math.hypot(after[0] - before[0], after[1] - before[1])).toBeLessThan(150);
   advance(4_000); expect(kingfisher()).toBeNull();
 });
-it("restores the restart badge after a manually started tour is interrupted", () => {
-  open();
-  fireEvent.click(screen.getByRole("button", { name: "Wake kingfisher and start website tour" }));
-  advance(2_000);
-  fireEvent.keyDown(window, { key: "Escape" });
-  advance(4_000);
-  expect(kingfisher()).toBeNull();
-  const restartButton = screen.getByRole("button", { name: "Wake kingfisher and start website tour" });
-  expect(restartButton).toBeVisible();
-  fireEvent.click(restartButton);
-  expect(kingfisher()).toBeInTheDocument();
-});
-it("restores the restart badge when a manually started tour moves to the background", () => {
-  open();
-  fireEvent.click(screen.getByRole("button", { name: "Wake kingfisher and start website tour" }));
-  Object.defineProperty(document, "hidden", { configurable: true, value: true });
-  fireEvent(document, new Event("visibilitychange"));
-  expect(kingfisher()).toBeNull();
-  Object.defineProperty(document, "hidden", { configurable: true, value: false });
-  fireEvent(document, new Event("visibilitychange"));
-  const restartButton = screen.getByRole("button", { name: "Wake kingfisher and start website tour" });
-  expect(restartButton).toBeVisible();
-  fireEvent.click(restartButton);
-  expect(kingfisher()).toBeInTheDocument();
-});
 it("comes back after another fifteen idle seconds", () => {
   open(); advance(15_000); advance(2_000); fireEvent.keyDown(window, { key: "Escape" }); advance(4_000); expect(kingfisher()).toBeNull();
   advance(15_000); expect(kingfisher()).toBeInTheDocument();

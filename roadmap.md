@@ -480,19 +480,4 @@
 # Steady kingfisher head in flight
 - [x] Align all ten flying pictures and the twelve side-facing turning pictures to one head position and size; bill tip measured within 1px across all ten wing frames in the running site; 71 focused tests pass. The two head-on turn pictures per direction are unchanged; full tour and Hostinger rollout unverified.
 - [x] Also align the hovering and last take-off pictures, and place the flying beak on the same point the fishing pictures use, so there is no jump at icons, take-off or the start of fishing.
-- [x] Owner approved excluding the two front-facing pictures per direction; six side-facing pictures retain the existing turn duration.
-
-# Calm kingfisher tail and turns
-- [x] Align the existing tail/spine across flying and side-turn pictures, preserve original tail texture, and remove the unmatched hovering still.
-- [x] Desktop/tablet/phone browser checks confirm fixed tail-tip position across all ten flight frames and intact start/rest controls; all 78 focused tests pass, including six-frame calm turns. All 22 flight/turn pictures share identical visible tail feathers. Assistant description deployed; full tour and Hostinger rollout not verified.
-
-# Kingfisher three-frame quality review
-- [x] Prepare non-generative 4× samples for flying, side-facing turning and resting; deliver original/processed transparent PNGs and a 3840px-wide comparison. Source atlas checksum unchanged; alpha and geometric scaling verified; comparison visually inspected.
-- [x] Deliver second three-frame review with bounded luminance-only detail sharpening and original/previous/new comparison; all three alpha channels verified, live atlas checksum unchanged, visual review confirms only modest sharpness improvement.
-- [x] Deliver third three-frame review using bounded non-generative luminance deblurring; visually inspect original/V2/V3 comparison, verify alpha preservation and unchanged source checksum. Improvement remains modest; no new feather detail claimed.
-- [ ] Process remaining 55 and integrate only after owner visual approval; no live artwork, sequence, timing or controls changed in this review.
-
-# Open Project monitoring and QA findings
-- [x] Restore kingfisher restart badge after interrupted manual tours and background/reduced-motion transitions; 74 focused tests pass and desktop/tablet/phone browser checks pass; build OK.
-- [x] Verify historical Google Translation failure is stale: configured key and a real browser-origin non-phrasebook sentence return HTTP 200 with Tamil translation; no provider settings changed.
-- [x] Resolve automatic bird-follow scrolling and Stop cancellation findings as false positives against explicit owner-approved behavior; preserve both contracts. No open QA comment threads found.
+- [ ] Owner decision: each turn still shows two head-on wing-spread pictures for about 0.13 s; removing them needs approval because the eight-picture turn was approved.
