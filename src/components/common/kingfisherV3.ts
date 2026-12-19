@@ -8,6 +8,18 @@ export const V3_IDLE_MS = 15000;
 export const V3_FRAME_SIZE = 148;
 export const V3_FOOT_ANCHOR = [540, 880] as const;
 export const V3_BODY_ANCHOR = [540, 540] as const;
+/** Registered flight bill tip, measured in the 540px sheet cell. */
+export const FLIGHT_BEAK = {x:215/540,y:-31/540};
+export function introductionTarget(rect: Pick<DOMRect,"left"|"top"|"width"|"height">, size:number, width:number, height:number) {
+  const x=rect.left+rect.width/2, y=rect.top+rect.height/2;
+  const offset=size*FLIGHT_BEAK.x;
+  const facing: 1|-1 = x-offset >= size/2 ? 1 : -1;
+  const centre={x:x-facing*offset,y:y-size*FLIGHT_BEAK.y};
+  return {...centre,facing,fits:centre.x>=size/2&&centre.x<=width-size/2&&centre.y>=size/2&&centre.y<=height-size/2};
+}
+export function safePerch(rect: Pick<DOMRect,"left"|"right"|"top"|"bottom"|"width"|"height">, size:number,width:number,height:number,moving=false) {
+  return !moving&&visibleFeature(rect,width,height)&&rect.width>=size*.6&&rect.top>=size&&rect.left+rect.width/2>=size/2&&rect.left+rect.width/2<=width-size/2;
+}
 export const SWALLOW_STAGES = ["held","held","held","angled","angled","headfirst","headfirst","headfirst","partial","partial","tail","tail","closed","closed","closed","closed"] as const;
 /** Finish carrying on the next complete wingbeat before the phase-one swallow. */
 export function carryDuration(phaseElapsed: number) {

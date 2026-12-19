@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
 import { KINGFISHER_ATLAS_URL, atlasPosition } from "./kingfisherAnimation";
-import { V3_ASSETS, V3_IDLE_MS, sequenceFrame, spritePosition, smoothFlight, visibleFeature, pondVisible, takeoffPose, actionPose, KINGFISHER_ACTION_RANGES, SWALLOW_STAGES, carryDuration, type V3Sequence, type V3State } from "./kingfisherV3";
+import { V3_ASSETS, V3_IDLE_MS, sequenceFrame, spritePosition, smoothFlight, visibleFeature, pondVisible, takeoffPose, actionPose, KINGFISHER_ACTION_RANGES, SWALLOW_STAGES, carryDuration, introductionTarget, safePerch, FLIGHT_BEAK, type V3Sequence, type V3State } from "./kingfisherV3";
 
 export const GUIDE_IDLE_MS = V3_IDLE_MS;
 export const GUIDE_HOVER_MS = 2000;
@@ -149,14 +149,12 @@ export default function WebsiteGuide() {
     };
     const targetFor = (item: typeof tour[number]) => {
       const r = iconOf(item.element).getBoundingClientRect();
-      const x = r.left + r.width / 2;
-      const facing = x < size ? -1 : x > innerWidth - size ? 1 : item.row % 2 ? -1 : 1;
-      return {x: Math.max(size/2,Math.min(innerWidth-size/2,x-facing*size*.38)), y: Math.max(size/2+12,Math.min(innerHeight-size/2-12,r.top+r.height/2))};
+      return introductionTarget(r,size,innerWidth,innerHeight);
     };
     const next = (now: number) => {
       while (tour.length) {
         const item = tour.shift()!;
-        if (!item.element.isConnected || !visibleFeature(iconOf(item.element).getBoundingClientRect(),innerWidth,innerHeight)) continue;
+        if (!item.element.isConnected || !visibleFeature(iconOf(item.element).getBoundingClientRect(),innerWidth,innerHeight) || !targetFor(item).fits) continue;
         current = item;
         if (lastRow >= 0 && item.row !== lastRow && introduced >= 4) {
           lastRow = item.row; edgeReturning = false;
@@ -278,16 +276,24 @@ export default function WebsiteGuide() {
       } else {
         if (!courteous && current && ["TOUR_FLY","HOVER_LABEL","PERCH_PAUSE"].includes(state) &&
           (!current.element.isConnected || !visibleFeature(iconOf(current.element).getBoundingClientRect(),innerWidth,innerHeight,32))) { next(now); raf=requestAnimationFrame(tick); return; }
+        if(state==="HOVER_LABEL"&&current) {
+          const target=targetFor(current);
+          if(!target.fits) {next(now);raf=requestAnimationFrame(tick);return;}
+          position={x:target.x,y:target.y};direction=target.facing;
+        }
         if (["TOUR_FLY","EDGE_SWEEP","SCOUT","TAKEOFF","PERCH_PAUSE","POND_SCOUT","TARGET_LOCK","DIVE","UNDERWATER","EMERGE","FISH_CARRY","RETURN_HOME","COURTESY_RETURN"].includes(state)) {
           if (state === "TOUR_FLY" && current) to=targetFor(current);
           if (state === "RETURN_HOME" || state === "COURTESY_RETURN") to=home();
-          position=smoothFlight(from,to,progress);
+          position=smoothFlight(from,to,state==="PERCH_PAUSE"?Math.min(1,elapsed/600):progress);
         }
         const phaseElapsed=phaseAfterSwallow ? now-flightEpoch+256 : now-flightEpoch;
         if (state === "WAKE") draw("idle",Math.max(0,now-restedAt-1800));
         else if (state === "TAKEOFF") drawAtlas(takeoffPose(elapsed));
         else if (["TOUR_FLY","EDGE_SWEEP","SCOUT","RETURN_HOME","COURTESY_RETURN"].includes(state) && now-turnAt<V3_ASSETS["turn-left"].durationMs) draw(direction<0?"turn-left":"turn-right",now-turnAt);
-        else if (state === "PERCH_PAUSE") draw("idle",elapsed);
+        else if (state === "PERCH_PAUSE") {
+          if(elapsed<600) draw("flight",phaseElapsed);
+          else draw("settle-to-rest",(elapsed-600)*2);
+        }
         else if (state in KINGFISHER_ACTION_RANGES) {
           const pose=actionPose(state as keyof typeof KINGFISHER_ACTION_RANGES,progress);
           draw(pose.sequence,0,pose.frame);
@@ -310,11 +316,12 @@ export default function WebsiteGuide() {
               else next(now);
               break;
             case "TOUR_FLY":
+              if(current) { const target=targetFor(current); position={x:target.x,y:target.y};direction=target.facing; }
               if (current && label.current) { label.current.textContent=current.label;label.current.classList.add("kingfisher-label-shown");completed.add(current.label);introduced++; }
               transition("HOVER_LABEL",now,GUIDE_HOVER_MS); break;
             case "HOVER_LABEL": {
               const rect=current?.element.getBoundingClientRect();
-              if (rect && introduced%4===0 && now-lastPerch>20000 && rect.top>size && rect.width>=size*.6) {
+              if (rect && introduced%4===0 && now-lastPerch>20000 && safePerch(rect,size,innerWidth,innerHeight,Boolean(current?.element.closest('[aria-roledescription="carousel"], [class*="carousel"], [class*="Carousel"]')))) {
                 lastPerch=now; transition("PERCH_PAUSE",now,1500,{x:rect.left+rect.width/2,y:rect.top-size*.315});
               } else next(now); break;
             }
@@ -361,7 +368,7 @@ export default function WebsiteGuide() {
         // Owner rule: one bird size forever; sitting, takeoff, flight and landing never grow or shrink.
         const artSize=size;
         const x=resting?home().x:position.x,y=resting?home().y:position.y;
-        const feet = resting||state==="WAKE"||state==="TOUCHDOWN"||state==="SETTLE"||state==="PERCH_PAUSE";
+        const feet = resting||state==="WAKE"||state==="TOUCHDOWN"||state==="SETTLE"||(state==="PERCH_PAUSE"&&elapsed>=600);
         art.current.style.left=`${x}px`;art.current.style.top=`${y+(feet?artSize*.3148:0)}px`;
         // One shared source anchor; foot registration becomes fixed only on actual contact.
         const turnSheet = art.current.dataset.sequence === "turn-left" || art.current.dataset.sequence === "turn-right";
@@ -372,6 +379,11 @@ export default function WebsiteGuide() {
         art.current.style.transformOrigin=feet?"50% 81.48%":"50% 50%";
         art.current.style.clipPath=["DIVE","UNDERWATER"].includes(state)?`inset(0 0 ${Math.min(148,Math.max(0,(position.y+artSize/2-waterline)*148/artSize))}px 0)`:"none";
         art.current.dataset.animationState=state;
+        if(state==="HOVER_LABEL"&&current) {
+          art.current.dataset.beakX=String(position.x+direction*size*FLIGHT_BEAK.x);
+          art.current.dataset.beakY=String(position.y+size*FLIGHT_BEAK.y);
+          art.current.dataset.targetLabel=current.label;
+        } else { delete art.current.dataset.beakX;delete art.current.dataset.beakY;delete art.current.dataset.targetLabel; }
         art.current.dataset.actionName=state in KINGFISHER_ACTION_RANGES
           ? KINGFISHER_ACTION_RANGES[state as keyof typeof KINGFISHER_ACTION_RANGES].name
           : state === "TAKEOFF" ? "Push off, open wings and climb" : state === "FISH_CARRY" ? "Airborne fish carry"

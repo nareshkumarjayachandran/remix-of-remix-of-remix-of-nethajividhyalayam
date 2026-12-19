@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { KINGFISHER_ATLAS_URL } from "@/components/common/kingfisherAnimation";
-import { V3_ASSETS, V3_STATES, sequenceFrame, spritePosition, smoothFlight, visibleFeature, pondVisible, tourDecision, calmTurnPose, takeoffPose, actionPose, carryDuration, SWALLOW_STAGES } from "@/components/common/kingfisherV3";
+import { V3_ASSETS, V3_STATES, sequenceFrame, spritePosition, smoothFlight, visibleFeature, pondVisible, tourDecision, calmTurnPose, takeoffPose, actionPose, carryDuration, SWALLOW_STAGES, introductionTarget, FLIGHT_BEAK, safePerch } from "@/components/common/kingfisherV3";
 describe("approved V3 rules",()=>{
+ it("points with the bill tip, not the tail, on either side of the viewport",()=>{
+  for(const x of [20,180,350]) { const r={left:x-10,top:180,width:20,height:20};const p=introductionTarget(r,72,390,844);
+   expect(p.fits).toBe(true);expect(p.x+p.facing*72*FLIGHT_BEAK.x).toBeCloseTo(x);expect(p.y+72*FLIGHT_BEAK.y).toBeCloseTo(190);
+   expect((x-p.x)*p.facing).toBeGreaterThan(0);
+  }
+ });
+ it("rejects clipped introductions rather than pointing with a different body part",()=>{
+  expect(introductionTarget({left:0,top:0,width:10,height:10},112,390,844).fits).toBe(false);
+ });
+ it("perches only on roomy stable visible surfaces",()=>{
+  const r={left:100,right:200,top:180,bottom:220,width:100,height:40};
+  expect(safePerch(r,72,390,844)).toBe(true);expect(safePerch(r,72,390,844,true)).toBe(false);
+  expect(safePerch({...r,width:20},72,390,844)).toBe(false);expect(safePerch({...r,top:20},72,390,844)).toBe(false);
+ });
  it("uses the supplement mouth stages and aligns the swallow to the next wingbeat",()=>{
   expect(SWALLOW_STAGES).toEqual(["held","held","held","angled","angled","headfirst","headfirst","headfirst","partial","partial","tail","tail","closed","closed","closed","closed"]);
   for(const phase of [0,17,159,319,555]){

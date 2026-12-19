@@ -521,3 +521,7 @@
 - [x] Include final fish-exit frame and separate braking, touchdown, balance and rest; preserve controls, fixed size and visitor-only scrolling.
 - [x] All 70 focused checks pass; 757x585 browser observes all fish-exit/swallow/settling frames with controlled clock, normal-speed landing checked, phone landing/controls pass. Publication remains held.
 - [x] Inspect all 36 supplement frames: identical to existing package; use precise mouth-stage names and finish carry at a wingbeat boundary before phase-one swallow.
+
+# Intelligent kingfisher behaviour
+- [x] Verify beak-only introductions, safe periodic perches and normalized quiet-rest artwork; 61 focused tests pass and browser checks at 757/390/1280px confirm introductions, return, idle and unchanged scroll.
+- [x] Keep production deployment held for approval; preview assistant knowledge updated, live deployment still awaits approval.

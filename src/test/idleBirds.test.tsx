@@ -42,6 +42,14 @@ it("introduces visible important features without activating them",async()=>{
  const clicked=vi.fn();vi.spyOn(Element.prototype,"getBoundingClientRect").mockReturnValue({left:500,right:540,top:200,bottom:240,width:40,height:40} as DOMRect);
  render(<MemoryRouter><WebsiteGuide/><button aria-label="Open chat" onClick={clicked}><svg/></button></MemoryRouter>);await wake();await until(()=>Boolean(screen.getByTestId("kingfisher-label").textContent));expect(screen.getByTestId("kingfisher-label")).toHaveTextContent("Nethaji AI Assistant");expect(clicked).not.toHaveBeenCalled();
 });
+it("keeps the visible introduction at the bill tip as an icon moves",async()=>{
+ let x=500;
+ vi.spyOn(Element.prototype,"getBoundingClientRect").mockImplementation(()=>({left:x,right:x+40,top:200,bottom:240,width:40,height:40} as DOMRect));
+ render(<MemoryRouter><WebsiteGuide/><button aria-label="Open chat"><svg/></button></MemoryRouter>);
+ await wake();await until(()=>state()==="HOVER_LABEL");await advance(16);
+ const art=screen.getByTestId("kingfisher-art");expect(Number(art.dataset.beakX)).toBeCloseTo(520);expect(Number(art.dataset.beakY)).toBeCloseTo(220);
+ x=510;await advance(16);expect(Number(art.dataset.beakX)).toBeCloseTo(530);expect(art.dataset.sequence).toBe("flight");
+});
 it("does not collect below-viewport links",()=>{
  vi.spyOn(Element.prototype,"getBoundingClientRect").mockReturnValue({left:200,right:240,top:innerHeight+100,bottom:innerHeight+140,width:40,height:40} as DOMRect);
  render(<a href="/gallery">Gallery</a>);expect(collectKingfisherIcons()).toEqual([]);
