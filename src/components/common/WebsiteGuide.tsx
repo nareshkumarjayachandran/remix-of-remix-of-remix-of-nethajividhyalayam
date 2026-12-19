@@ -240,7 +240,7 @@ export default function WebsiteGuide() {
     const spot = { x: 0, y: 0 };
     const visited = new Set<string>();
     const queue: Goal[] = [];
-    let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, bank = 0, wet = 0;
+    let frame = 0, last = 0, flip = 1, tilt = 0, hover = 0, swallow = 0, splash = 0, direction = 1, side = -1, beat = "", wingPhase = 0, wet = 0;
     let wingRate = 4.5, glideRemaining = 0, poweredStrokes = 0, glideReady = false;
     let camera = start, route = start + innerHeight * (heading > 0 ? .3 : .5), ending = false, settled = true;
     let carrying = false;
@@ -374,19 +374,13 @@ export default function WebsiteGuide() {
         const wall = goal.element.getBoundingClientRect();
         const perchTop = Math.max(r.top, wall.top);
         goalX = landing ? tipX - BIRD / 2 : tipX - beakX(direction);
-        goalY = landing ? perchTop + top - 130 * scale : tipY + top - BEAK_Y + (hover > 0 ? Math.sin(time / 260) * 2 : 0);
+        goalY = landing ? perchTop + top - 130 * scale : tipY + top - BEAK_Y;
         gain = landing ? 9 : 2.6; agility = landing ? 12 : 4;
         perching = landing && Math.hypot(goalX - p.x, goalY - p.y) < 8;
         hovering = hover > 0 && !perching;
       } else {
         if (goal.begin) { goal.begin(); goal.begin = undefined; }
         goalX = goal.x; goalY = goal.y;
-        // A small sighting bob over the water, not a new position or artwork frame.
-        if (goal.hold && !goal.action && hover > 0) {
-          const sighting = goal.hold - hover;
-          goalX += Math.sin(sighting * Math.PI * 4) * 2;
-          goalY += Math.sin(sighting * Math.PI * 4) * 3;
-        }
         pace = goal.pace ?? pace; gain = goal.gain ?? gain; agility = goal.agility ?? agility;
         direction = goal.face ?? (goalX - p.x > 24 ? 1 : goalX - p.x < -24 ? -1 : direction);
         cruising = !goal.still; hovering = hover > 0; plunging = Boolean(goal.plunge);
@@ -396,7 +390,7 @@ export default function WebsiteGuide() {
       const dx = goalX - p.x, dy = goalY - p.y, distance = Math.hypot(dx, dy);
       const speed = Math.min(pace, distance * gain);
       const wantX = distance ? dx / distance * speed : 0;
-      const wantY = (distance ? dy / distance * speed : 0) + (cruising && distance > 140 ? Math.sin(time / 340) * 46 : 0);
+      const wantY = distance ? dy / distance * speed : 0;
       v.x += (wantX - v.x) * Math.min(1, dt * agility);
       v.y += (wantY - v.y) * Math.min(1, dt * agility);
       p.x += v.x * dt; p.y += v.y * dt;
@@ -427,9 +421,8 @@ export default function WebsiteGuide() {
       turnTime = Math.max(0, turnTime - dt);
       flip = turnTime > .26 ? -turnDirection : direction;
       const spotting = huntStage === "search-flight" || huntStage === "head-down";
-      const sighting = spotting && hovering && goal?.kind === "point" ? (goal.hold! - hover) : 0;
-      const targetTilt = restRequested.current || perching ? 0 : huntArt ? huntArt.tilt : spotting && hovering ? 38 + Math.sin(sighting * Math.PI * 4) * 7
-        : Math.max(-18, Math.min(plunging ? 78 : 22, v.y * (plunging ? .11 : .045)));
+      // Cruise and hovering stay level; only deliberate hunting stages change pitch.
+      const targetTilt = restRequested.current || perching ? 0 : huntArt?.tilt ?? 0;
       tilt += (targetTilt - tilt) * Math.min(1, dt * (huntArt ? 14 : 6));
       element.style.transform = `translate(${p.x.toFixed(1)}px, ${screenY.toFixed(1)}px)`;
       // Preserve the same silhouette width through changes of direction.
@@ -497,14 +490,12 @@ export default function WebsiteGuide() {
       }
       element.dataset.wingMode = perching || plunging ? "folded" : gliding ? "glide" : hovering ? "hover-beat" : climbing ? "climb-beat" : turning ? "turn-beat" : "cruise-beat";
       element.dataset.wingRate = wingRate.toFixed(2);
-      bank += ((turning ? Math.max(-12, Math.min(12, (wantX - v.x) * .035)) : 0) - bank) * Math.min(1, dt * 4);
       const nextState: KingfisherState = restRequested.current || perching ? "LANDING" : takingOff ? "TAKEOFF" : huntStage ? ["fish-catch", "fast-takeoff", "fish-flight"].includes(huntStage) ? "FISH_CATCH" : "DIVING" : hovering ? "HOVERING" : turnTime > 0 ? turnDirection < 0 ? "TURNING_LEFT" : "TURNING_RIGHT" : "FLYING";
       if (nextState !== animationState) { animationState = nextState; stateTime = 0; }
       else stateTime += dt * 1000;
       element.dataset.animationState = animationState;
       if (wings) {
         // Unequal frame dwell gives the downstroke more snap than the recovery stroke.
-        const stroke = wingPhase % 1;
         const pose = plunging ? 2 : gliding ? 0 : Math.floor(time / 50) % 10;
         const framePosition = `${-pose * ART_SIZE}px 0px`;
         const hd = huntStage ? `/website-guide/${huntStage}.webp` : HD_POSES[hdPose];
@@ -518,18 +509,14 @@ export default function WebsiteGuide() {
         const position = usesAtlas ? atlasPosition(selectedPose) : hd ? "0px 0px" : framePosition;
         if (position !== beat) { beat = position; wings.style.backgroundPosition = position; }
         element.dataset.pose = String(pose);
-        // Tiny breaths and feather-shakes; the document position never jumps between poses.
-        const shake = hdPose === "shake" ? Math.sin(time / 28) * 3 : 0;
-        // New hunting artwork is bill-right at rest; the body's tilt supplies the dive angle.
-        const lift = hd || gliding || usesAtlas ? 0 : Math.sin(stroke * Math.PI * 2) * (hovering ? 1.1 : .65);
-        const featherPitch = hd || gliding || usesAtlas ? 0 : Math.sin(stroke * Math.PI * 2) * 1.2;
+        // Wing frames animate without moving, rocking or skewing the whole bird.
         const artScale = KINGFISHER_ART_SCALE[hdPose] ?? 1;
         const [billX, billY] = huntArt?.bill ?? HD_BILL[hdPose] ?? [140, 58];
         wings.style.transformOrigin = hd ? "0px 0px" : "74px 74px";
         // Perching artwork uses the gripping toes as its anchor, not the flight bill.
         const anchor = usesAtlas ? "" : perching ? `translate(${74 - 61 * artScale}px, ${130 - 130 * artScale}px) scale(${artScale}) `
           : hd ? `translate(${140 - billX * artScale}px, ${58 - billY * artScale}px) scale(${artScale}) ` : "";
-        wings.style.transform = `${anchor}translateY(${lift.toFixed(2)}px) rotate(${(shake + featherPitch + (hd ? 0 : bank * .3)).toFixed(2)}deg) skewY(${(hd ? 0 : bank).toFixed(2)}deg) scaleY(1)`;
+        wings.style.transform = `${anchor}translateY(0px) rotate(0deg) skewY(0deg) scaleY(1)`;
       }
       if (water.current) water.current.style.transform = `translate(${(spot.x - 60).toFixed(1)}px, ${(spot.y - view - 22).toFixed(1)}px)`;
       if (name.current) {

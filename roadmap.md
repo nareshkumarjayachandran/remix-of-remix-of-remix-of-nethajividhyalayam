@@ -472,3 +472,7 @@
 - [x] Connect all 58 prepared frames in appropriate flight, turn, rest, launch and landing sequences; retain controls and bird-follow scrolling.
 - [x] Replace spiral with beak-first hunting; update and deploy the public assistant description.
 - [x] All 77 focused tests pass. Browser checks at 1280/820/390px verify living rest, takeoff, ten-frame flight, click-to-rest, isolated beak-first hunt and final rest. Full unmodified page tour and Hostinger rollout remain unverified.
+
+# Steady kingfisher flight
+- [x] Remove artificial cruise/hover bobbing, velocity-driven pitch and wing skew while preserving controls, artwork and scrolling. Update assistant knowledge.
+- [x] Skip animation tests and browser checks at the owner’s request; visual result remains unverified.
