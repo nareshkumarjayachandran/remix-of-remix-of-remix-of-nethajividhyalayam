@@ -16,7 +16,9 @@ describe("automatic public assistant knowledge", () => {
     expect(bird.usage).toContain("15 seconds");
     expect(bird.usage).toContain("bottom-left");
     expect(bird.usage).toContain("Click the flying bird");
-    expect(bird.behaviour).toBe(websiteFeatures.find(feature => feature.id === "kingfisher-guide")!.behaviour);
+    expect(bird.behaviour).toContain("actual page bottom");
+    expect(bird.behaviour).toContain("seven ordered stages");
+    expect(bird.behaviour).toContain("fast upward takeoff");
   });
 
   it("keeps controls available when a website release is old or unavailable", async () => {
