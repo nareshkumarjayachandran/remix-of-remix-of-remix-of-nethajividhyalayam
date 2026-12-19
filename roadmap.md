@@ -491,3 +491,8 @@
 - [x] Deliver second three-frame review with bounded luminance-only detail sharpening and original/previous/new comparison; all three alpha channels verified, live atlas checksum unchanged, visual review confirms only modest sharpness improvement.
 - [x] Deliver third three-frame review using bounded non-generative luminance deblurring; visually inspect original/V2/V3 comparison, verify alpha preservation and unchanged source checksum. Improvement remains modest; no new feather detail claimed.
 - [ ] Process remaining 55 and integrate only after owner visual approval; no live artwork, sequence, timing or controls changed in this review.
+
+# Open Project monitoring and QA findings
+- [x] Restore kingfisher restart badge after interrupted manual tours and background/reduced-motion transitions; 74 focused tests pass and desktop/tablet/phone browser checks pass; build OK.
+- [x] Verify historical Google Translation failure is stale: configured key and a real browser-origin non-phrasebook sentence return HTTP 200 with Tamil translation; no provider settings changed.
+- [x] Resolve automatic bird-follow scrolling and Stop cancellation findings as false positives against explicit owner-approved behavior; preserve both contracts. No open QA comment threads found.

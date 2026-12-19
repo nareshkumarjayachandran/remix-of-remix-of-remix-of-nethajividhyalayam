@@ -204,7 +204,7 @@ export default function WebsiteGuide() {
       if (!flying.current) reset();
       else if (event.type !== "pointermove" && event.type !== "scroll") leaving.current = true;
     };
-    const visibility = () => { flying.current = false; setActive(false); reset(); };
+    const visibility = () => { flying.current = false; setActive(false); setResting(true); reset(); };
     const events = ["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchstart", "focusin"];
     events.forEach(e => window.addEventListener(e, activity, { passive: true, capture: true }));
     document.addEventListener("visibilitychange", visibility);
@@ -253,7 +253,7 @@ export default function WebsiteGuide() {
     const total = tour.length;
 
     const rest = () => { parked.current = true; flying.current = false; setActive(false); setResting(true); };
-    const stop = (again: boolean) => { flying.current = false; setActive(false); if (again) restart.current(); };
+    const stop = (again: boolean) => { flying.current = false; setActive(false); setResting(true); if (again) restart.current(); };
     const nextIcon = (): Extract<Goal, { kind: "icon" }> | undefined => {
       while (tour.length) {
         const item = tour.shift()!;
