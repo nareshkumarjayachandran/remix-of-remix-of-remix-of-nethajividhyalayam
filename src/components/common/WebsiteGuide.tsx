@@ -54,11 +54,18 @@ export function orderKingfisherRows<T extends {x: number; y: number}>(items: T[]
   return rows.flatMap((row, index) => row.items.sort((a,b) => index % 2 ? b.x - a.x : a.x - b.x).map(item => ({...item, row: index})));
 }
 const loaded = new Set<string>();
+// Keep decoded sheets referenced so a picture switch never paints an empty frame while the browser re-decodes.
+const retained: HTMLImageElement[] = [];
+const retain = (image: HTMLImageElement) => { retained.push(image); void image.decode?.().catch(() => {}); };
+/** Atlas tiles hold a smaller sitting bird and a larger flying bird than the HD sheets; equalise apparent body size. */
+export function atlasPoseScale(pose?: string) {
+  return ({hop:1.15,"wing-flap-open":1.15,"wing-flap-upward":1.1,"wing-flap-forward":1.02,"fly-upward":.95,"idle-standing":1.3} as Record<string,number>)[pose ?? ""] ?? .88;
+}
 const loading = new Map<string, Promise<void>>();
 let atlasReady: Promise<void> | undefined;
 function preloadAtlas() {
   return atlasReady ??= new Promise<void>((resolve,reject) => {
-    const image = new Image(); image.onload=()=>resolve();
+    const image = new Image(); image.onload=()=>{retain(image);resolve();};
     image.onerror=()=>{atlasReady=undefined;reject(new Error("Kingfisher takeoff artwork unavailable"));};
     image.src=KINGFISHER_ATLAS_URL;
   });
@@ -67,7 +74,7 @@ function preload(sequence: V3Sequence) {
   if (loaded.has(sequence)) return Promise.resolve();
   if (loading.has(sequence)) return loading.get(sequence)!;
   const promise = new Promise<void>((resolve, reject) => {
-    const image = new Image(); image.onload = () => { loaded.add(sequence); resolve(); };
+    const image = new Image(); image.onload = () => { retain(image); loaded.add(sequence); resolve(); };
     image.onerror = () => { loading.delete(sequence); reject(new Error(`Kingfisher artwork unavailable: ${sequence}`)); };
     image.src = V3_ASSETS[sequence].url;
   });
@@ -228,7 +235,7 @@ export default function WebsiteGuide() {
     }
     function tick(now: number) {
       if (disposed || document.hidden) return;
-      const elapsed = now-began, progress = duration ? Math.min(1,elapsed/duration) : 1;
+      const elapsed = now-began; let progress = duration ? Math.min(1,elapsed/duration) : 1;
       if (state === "REST") {
         position = home();
         const restTime=now-flightEpoch;
@@ -246,15 +253,14 @@ export default function WebsiteGuide() {
           position=smoothFlight(from,to,progress);
         }
         const phaseElapsed=phaseAfterSwallow ? now-flightEpoch+256 : now-flightEpoch;
-        if (state === "WAKE") drawAtlas("idle-standing");
+        if (state === "WAKE") draw("idle",Math.max(0,now-restedAt-1800));
         else if (state === "TAKEOFF") drawAtlas(takeoffPose(elapsed));
         else if (["TOUR_FLY","EDGE_SWEEP","SCOUT","RETURN_HOME","COURTESY_RETURN"].includes(state) && now-turnAt<520) drawAtlas(calmTurnPose(direction,now-turnAt));
         else if (state === "PERCH_PAUSE") draw("idle",elapsed);
-        else if (state === "POND_SCOUT") draw("fishing",0,0);
-        else if (state === "TARGET_LOCK") draw("fishing",0,1+Math.min(1,Math.floor(progress*2)));
+                else if (state === "TARGET_LOCK") draw("fishing",0,Math.min(2,Math.floor(progress*3)));
         else if (state === "DIVE") draw("fishing",0,3+Math.min(4,Math.floor(progress*5)));
         else if (state === "UNDERWATER") draw("fishing",0,8);
-        else if (state === "EMERGE") draw("fishing",0,9+Math.min(1,Math.floor(progress*2)));
+        else if (state === "EMERGE") draw("fishing",0,9+Math.min(5,Math.floor(progress*6)));
         else if (state === "FISH_CARRY") draw("fish-carry",phaseElapsed);
         else if (state === "MIDAIR_SWALLOW") draw("midair-swallow",elapsed);
         else if (state === "BRAKE") draw("settle-to-rest",0,Math.min(3,Math.floor(progress*4)));
@@ -292,7 +298,7 @@ export default function WebsiteGuide() {
               } else if (now-huntWaitingSince>15000) finish(now);
               else transition("TARGET_LOCK",now,700); break;
             case "DIVE": waterAt=now;waterKind="impact";transition("UNDERWATER",now,480,{x:pondX,y:waterline+size*.10});break;
-            case "UNDERWATER": waterAt=now;waterKind="exit";journey("EMERGE",now,{x:pondX+size*.5,y:waterline-size*1.2},650);break;
+            case "UNDERWATER": waterAt=now;waterKind="exit";journey("EMERGE",now,{x:pondX+size*.5,y:waterline-size*1.2},950);break;
             case "EMERGE": transition("FISH_CARRY",now,1280,{x:Math.min(innerWidth-size/2,position.x+size*.65),y:position.y-size*.25});break;
             case "FISH_CARRY": transition("MIDAIR_SWALLOW",now,GUIDE_FISH_MS);break;
             case "MIDAIR_SWALLOW": pendingFishing=false;phaseAfterSwallow=true;flightEpoch=now;finish(now);break;
@@ -303,10 +309,13 @@ export default function WebsiteGuide() {
           }
         }
       }
+      // A state entered in this frame starts from its own beginning, never the previous state's end.
+      if (began === now) progress = 0;
       const resting = state === "REST";
       if (badge.current) {
-        badge.current.style.visibility=resting?"visible":"hidden";
-        badge.current.style.opacity=resting?"1":"0";
+        const seated = resting || ["WAKE","TOUCHDOWN","SETTLE"].includes(state);
+        badge.current.style.visibility=seated?"visible":"hidden";
+        badge.current.style.opacity=seated?"1":"0";
         badge.current.style.pointerEvents=resting?"auto":"none";badge.current.disabled=!resting;
       }
       if (bird.current) {
@@ -325,13 +334,14 @@ export default function WebsiteGuide() {
         const launching = state==="WAKE"||state==="TAKEOFF";
         const artSize=resting||nearHome?badgeSize-8:launching?(badgeSize-8)+(size-badgeSize+8)*(state==="WAKE"?0:progress):size+(badgeSize-8-size)*approach;
         const x=resting?home().x:position.x,y=resting?home().y:position.y;
-        const feet = resting||state==="TOUCHDOWN"||state==="SETTLE"||state==="PERCH_PAUSE";
+        const feet = resting||state==="WAKE"||state==="TOUCHDOWN"||state==="SETTLE"||state==="PERCH_PAUSE";
         art.current.style.left=`${x}px`;art.current.style.top=`${y+(feet?artSize*.3148:0)}px`;
         // One shared source anchor; foot registration becomes fixed only on actual contact.
         const turnSheet = ["TOUR_FLY","EDGE_SWEEP","SCOUT","RETURN_HOME","COURTESY_RETURN"].includes(state) && now-turnAt<520;
         const calibrated = art.current.dataset.sequence==="calibrated-atlas";
+        const poseScale = calibrated ? atlasPoseScale(art.current.dataset.pose) : 1;
         const facing = turnSheet ? 1 : resting||nearHome ? 1 : direction;
-        art.current.style.transform=`translate(-50%, ${feet?"-81.48%":"-50%"}) scale(${artSize/148}) scaleX(${facing})${calibrated&&!launching?" translate(7px, -7px)":""}`;
+        art.current.style.transform=`translate(-50%, ${feet?"-81.48%":"-50%"}) scale(${artSize/148*poseScale}) scaleX(${facing})${calibrated&&!launching?" translate(7px, -7px)":""}`;
         art.current.style.transformOrigin=feet?"50% 81.48%":"50% 50%";
         art.current.style.clipPath=["DIVE","UNDERWATER"].includes(state)?`inset(0 0 ${Math.min(148,Math.max(0,(position.y+artSize/2-waterline)*148/artSize))}px 0)`:"none";
         art.current.dataset.animationState=state;

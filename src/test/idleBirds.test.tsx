@@ -70,7 +70,7 @@ it("shows the takeoff poses before beginning the tour",async()=>{
 it("keeps the bird visible and holds the final settling frame when rest begins",async()=>{
  open();await wake();await advance(2200);fireEvent.click(screen.getByRole("button",{name:"Let kingfisher rest"}));await until(()=>state()==="SETTLE");
  const art=screen.getByTestId("kingfisher-art"),badge=screen.getByTestId("resting-kingfisher");
- expect(badge.style.visibility).toBe("hidden");expect(badge.style.opacity).toBe("0");
+ expect(badge.style.visibility).toBe("visible");expect(badge.style.opacity).toBe("1");
  await until(()=>state()==="REST");await advance(16);
  expect(art).toHaveAttribute("data-sequence","settle-to-rest");expect(art).toHaveAttribute("data-frame","24");expect(art.style.visibility).not.toBe("hidden");
  const position=[art.style.left,art.style.top];await advance(500);expect([art.style.left,art.style.top]).toEqual(position);
@@ -116,4 +116,22 @@ it("adds a smooth edge excursion between completed visible rows",async()=>{
  render(<MemoryRouter><WebsiteGuide/>{Array.from({length:5},(_,i)=><button key={i} data-index={i}>Feature {i}</button>)}</MemoryRouter>);
  await wake();await until(()=>state()==="EDGE_SWEEP");await until(()=>state()==="TOUR_FLY");
  expect(window.scrollTo).not.toHaveBeenCalled();
+});
+
+it("keeps the bird the same size from sitting through the first takeoff frame",async()=>{
+ open();await wake();const art=screen.getByTestId("kingfisher-art");
+ const scale=()=>Number(/scale\(([\d.]+)\)/.exec(art.style.transform)![1]);
+ expect(art).toHaveAttribute("data-sequence","idle");const seated=scale();
+ expect(screen.getByTestId("resting-kingfisher")).toBeVisible();
+ await until(()=>state()==="TAKEOFF");await advance(16);expect(art).toHaveAttribute("data-pose","hop");
+ expect(scale()/seated).toBeGreaterThan(1.05);expect(scale()/seated).toBeLessThan(1.3);
+});
+it("animates the whole catch: flying approach, hover, dive, splash exit and climbing with the fish",async()=>{
+ Object.defineProperty(window,"scrollY",{configurable:true,value:4000-innerHeight});open();await wake();await until(()=>state()==="POND_SCOUT");
+ const art=screen.getByTestId("kingfisher-art"),seen:Record<string,Set<string>>={};
+ for(let t=0;t<20000&&state()!=="FISH_CARRY";t+=16){await advance(16);(seen[state()!]??=new Set()).add(`${art.dataset.sequence}:${art.dataset.frame}`);}
+ expect([...seen.POND_SCOUT].filter(f=>f.startsWith("flight:")).length).toBeGreaterThan(5);
+ expect([...seen.TARGET_LOCK]).toEqual(expect.arrayContaining(["fishing:1","fishing:2"]));
+ expect([...seen.DIVE]).toEqual(expect.arrayContaining(["fishing:4","fishing:6","fishing:8"]));
+ expect([...seen.EMERGE]).toEqual(expect.arrayContaining(["fishing:10","fishing:11","fishing:12","fishing:13","fishing:14","fishing:15"]));
 });

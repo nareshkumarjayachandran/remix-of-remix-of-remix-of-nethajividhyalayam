@@ -500,3 +500,7 @@
 - [x] Restore persistent circle start/return, safe visible feature discovery and gentle edge sweeps; desktop edge exit/re-entry browser check passes.
 - [x] Remove pose-transition transparency dips; 52 focused tests pass and browser checks at 1280/820/390/577px confirm clickable circle, opaque takeoff/landing, unchanged scroll and no page exceptions.
 - [x] Update assistant preview knowledge and keep Hostinger publication held for approval; live function deployment remains intentionally held.
+
+# Kingfisher takeoff, landing and fishing continuity
+- [x] Keep bird size constant from seated to lift-off, show the circle only while seated, animate every fishing stage; 61 focused tests pass and step-by-step browser captures at 601x476 confirm takeoff, landing and the full catch.
+- [ ] Hostinger publication and live assistant update wait for the owner's approval.
