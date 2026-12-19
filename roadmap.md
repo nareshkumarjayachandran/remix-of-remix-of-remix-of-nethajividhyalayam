@@ -515,3 +515,9 @@
 - [x] Confirm all 184 extended frames decode, verify uploaded master identity, and replace older turns with complete 16-frame sequences.
 - [x] Remove legacy Kingfisher images and inactive legacy guide; retain latest-package sheets, controls, size, perching and fishing.
 - [x] Verify latest-artwork turns, fixed scale, landing and unchanged scroll in desktop/phone browsers; all 66 focused tests pass. Preview assistant knowledge updated; production publication remains awaiting owner approval.
+
+# Kingfisher pose naming and sequence review
+- [x] Visually review all 184 extended and 90 supplementary pose files; save meaningful action names, original paths and duplicate references.
+- [x] Include final fish-exit frame and separate braking, touchdown, balance and rest; preserve controls, fixed size and visitor-only scrolling.
+- [x] All 70 focused checks pass; 757x585 browser observes all fish-exit/swallow/settling frames with controlled clock, normal-speed landing checked, phone landing/controls pass. Publication remains held.
+- [x] Inspect all 36 supplement frames: identical to existing package; use precise mouth-stage names and finish carry at a wingbeat boundary before phase-one swallow.

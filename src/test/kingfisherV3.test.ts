@@ -1,8 +1,34 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { KINGFISHER_ATLAS_URL } from "@/components/common/kingfisherAnimation";
-import { V3_ASSETS, V3_STATES, sequenceFrame, spritePosition, smoothFlight, visibleFeature, pondVisible, tourDecision, calmTurnPose, takeoffPose } from "@/components/common/kingfisherV3";
+import { V3_ASSETS, V3_STATES, sequenceFrame, spritePosition, smoothFlight, visibleFeature, pondVisible, tourDecision, calmTurnPose, takeoffPose, actionPose, carryDuration, SWALLOW_STAGES } from "@/components/common/kingfisherV3";
 describe("approved V3 rules",()=>{
+ it("uses the supplement mouth stages and aligns the swallow to the next wingbeat",()=>{
+  expect(SWALLOW_STAGES).toEqual(["held","held","held","angled","angled","headfirst","headfirst","headfirst","partial","partial","tail","tail","closed","closed","closed","closed"]);
+  for(const phase of [0,17,159,319,555]){
+   const duration=carryDuration(phase);
+   expect(duration).toBeGreaterThanOrEqual(1280);expect(duration).toBeLessThan(1600);
+   expect((phase+duration)%320).toBe(0);
+  }
+ });
+ it("keeps all sixteen fishing pictures in action-appropriate, forward-only order",()=>{
+  const frames=["TARGET_LOCK","DIVE","UNDERWATER","EMERGE"].flatMap(state=>Array.from(new Set(Array.from({length:101},(_,i)=>actionPose(state as Parameters<typeof actionPose>[0],i/100).frame))));
+  expect(frames).toEqual(Array.from({length:16},(_,i)=>i));
+ });
+ it("brakes before touchdown then balances and settles through all 24 pictures",()=>{
+  expect(actionPose("BRAKE",1).frame).toBe(2);
+  expect(actionPose("TOUCHDOWN",0).frame).toBe(3);
+  expect(actionPose("TOUCHDOWN",1).frame).toBe(4);
+  expect(actionPose("SETTLE",0).frame).toBe(5);
+  expect(actionPose("SETTLE",1).frame).toBe(23);
+ });
+ it("gives every supplied extended and supplementary pose a traceable action name",()=>{
+  const catalog=JSON.parse(readFileSync("public/website-guide/v3/pose-catalog.json","utf8"));
+  expect(catalog.poses).toHaveLength(274);
+  expect(new Set(catalog.poses.map((p:{source:string})=>p.source)).size).toBe(274);
+  expect(catalog.poses.every((p:{name:string;use:string})=>p.name.length>3&&p.use.length>3)).toBe(true);
+  expect(catalog.poses.filter((p:{group:string})=>p.group==="fish-handling").every((p:{use:string})=>p.use.includes("reserve"))).toBe(true);
+ });
  it("restores hop, wing opening, thrust and upward takeoff in order",()=>{
   expect([0,187,374,560,747,934].map(takeoffPose)).toEqual(["hop","wing-flap-open","wing-flap-upward","wing-flap-forward","fly-upward","fly-forward"]);
  });

@@ -134,7 +134,7 @@ it("animates the whole catch: flying approach, hover, dive, splash exit and clim
  expect([...seen.POND_SCOUT].filter(f=>f.startsWith("flight:")).length).toBeGreaterThan(5);
  expect([...seen.TARGET_LOCK]).toEqual(expect.arrayContaining(["fishing:1","fishing:2"]));
  expect([...seen.DIVE]).toEqual(expect.arrayContaining(["fishing:4","fishing:6","fishing:8"]));
- expect([...seen.EMERGE]).toEqual(expect.arrayContaining(["fishing:10","fishing:11","fishing:12","fishing:13","fishing:14","fishing:15"]));
+ expect([...seen.EMERGE]).toEqual(expect.arrayContaining(["fishing:10","fishing:11","fishing:12","fishing:13","fishing:14","fishing:15","fishing:16"]));
 });
 it("keeps one bird size forever: resting, waking, flying, landing and resting again",async()=>{
  open();await advance(16);const art=screen.getByTestId("kingfisher-art"),expected=kingfisherSize(innerWidth)/148;

@@ -8,6 +8,27 @@ export const V3_IDLE_MS = 15000;
 export const V3_FRAME_SIZE = 148;
 export const V3_FOOT_ANCHOR = [540, 880] as const;
 export const V3_BODY_ANCHOR = [540, 540] as const;
+export const SWALLOW_STAGES = ["held","held","held","angled","angled","headfirst","headfirst","headfirst","partial","partial","tail","tail","closed","closed","closed","closed"] as const;
+/** Finish carrying on the next complete wingbeat before the phase-one swallow. */
+export function carryDuration(phaseElapsed: number) {
+  const cycle=assets["fish-carry"].durationMs;
+  const minimum=1280;
+  return minimum+(cycle-((phaseElapsed+minimum)%cycle))%cycle;
+}
+/** Reviewed zero-based source ranges. Never use perched feeding artwork in midair. */
+export const KINGFISHER_ACTION_RANGES = {
+  TARGET_LOCK: {sequence:"fishing", first:0, last:2, name:"Spot fish and hover"},
+  DIVE: {sequence:"fishing", first:3, last:7, name:"Beak-first dive and water entry"},
+  UNDERWATER: {sequence:"fishing", first:8, last:8, name:"Underwater fish catch"},
+  EMERGE: {sequence:"fishing", first:9, last:15, name:"Splash exit and upward fish escape"},
+  BRAKE: {sequence:"settle-to-rest", first:0, last:2, name:"Raised-wing braking"},
+  TOUCHDOWN: {sequence:"settle-to-rest", first:3, last:4, name:"Feet-first touchdown and wing folding"},
+  SETTLE: {sequence:"settle-to-rest", first:5, last:23, name:"Balance, lower body and tuck head"},
+} as const;
+export function actionPose(state: keyof typeof KINGFISHER_ACTION_RANGES, progress: number) {
+  const range=KINGFISHER_ACTION_RANGES[state];
+  return {sequence:range.sequence, frame:range.first+Math.min(range.last-range.first,Math.floor(Math.max(0,Math.min(1,progress))*(range.last-range.first+1))), name:range.name};
+}
 /** Use every frame of the latest uploaded turn, including the middle banking views. */
 export function calmTurnPose(direction: number, elapsed: number) {
   const frame = sequenceFrame(direction < 0 ? "turn-left" : "turn-right", elapsed) + 1;

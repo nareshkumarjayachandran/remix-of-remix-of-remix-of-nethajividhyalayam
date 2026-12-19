@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
 import { KINGFISHER_ATLAS_URL, atlasPosition } from "./kingfisherAnimation";
-import { V3_ASSETS, V3_IDLE_MS, sequenceFrame, spritePosition, smoothFlight, visibleFeature, pondVisible, takeoffPose, type V3Sequence, type V3State } from "./kingfisherV3";
+import { V3_ASSETS, V3_IDLE_MS, sequenceFrame, spritePosition, smoothFlight, visibleFeature, pondVisible, takeoffPose, actionPose, KINGFISHER_ACTION_RANGES, SWALLOW_STAGES, carryDuration, type V3Sequence, type V3State } from "./kingfisherV3";
 
 export const GUIDE_IDLE_MS = V3_IDLE_MS;
 export const GUIDE_HOVER_MS = 2000;
@@ -288,15 +288,12 @@ export default function WebsiteGuide() {
         else if (state === "TAKEOFF") drawAtlas(takeoffPose(elapsed));
         else if (["TOUR_FLY","EDGE_SWEEP","SCOUT","RETURN_HOME","COURTESY_RETURN"].includes(state) && now-turnAt<V3_ASSETS["turn-left"].durationMs) draw(direction<0?"turn-left":"turn-right",now-turnAt);
         else if (state === "PERCH_PAUSE") draw("idle",elapsed);
-                else if (state === "TARGET_LOCK") draw("fishing",0,Math.min(2,Math.floor(progress*3)));
-        else if (state === "DIVE") draw("fishing",0,3+Math.min(4,Math.floor(progress*5)));
-        else if (state === "UNDERWATER") draw("fishing",0,8);
-        else if (state === "EMERGE") draw("fishing",0,9+Math.min(5,Math.floor(progress*6)));
+        else if (state in KINGFISHER_ACTION_RANGES) {
+          const pose=actionPose(state as keyof typeof KINGFISHER_ACTION_RANGES,progress);
+          draw(pose.sequence,0,pose.frame);
+        }
         else if (state === "FISH_CARRY") draw("fish-carry",phaseElapsed);
         else if (state === "MIDAIR_SWALLOW") draw("midair-swallow",elapsed);
-        else if (state === "BRAKE") draw("settle-to-rest",0,Math.min(3,Math.floor(progress*4)));
-        else if (state === "TOUCHDOWN") draw("settle-to-rest",0,4+Math.min(3,Math.floor(progress*4)));
-        else if (state === "SETTLE") draw("settle-to-rest",0,8+Math.min(15,Math.floor(progress*16)));
         else draw("flight",phaseElapsed);
         if (elapsed >= duration) {
           switch(state) {
@@ -330,7 +327,7 @@ export default function WebsiteGuide() {
               else transition("TARGET_LOCK",now,700); break;
             case "DIVE": waterAt=now;waterKind="impact";transition("UNDERWATER",now,480,{x:pondX,y:waterline+size*.10});break;
             case "UNDERWATER": waterAt=now;waterKind="exit";journey("EMERGE",now,{x:pondX+size*.5,y:waterline-size*1.2},950);break;
-            case "EMERGE": transition("FISH_CARRY",now,1280,{x:Math.min(innerWidth-size/2,position.x+size*.65),y:position.y-size*.25});break;
+            case "EMERGE": transition("FISH_CARRY",now,carryDuration(now-flightEpoch),{x:Math.min(innerWidth-size/2,position.x+size*.65),y:position.y-size*.25});break;
             case "FISH_CARRY": transition("MIDAIR_SWALLOW",now,GUIDE_FISH_MS);break;
             case "MIDAIR_SWALLOW": pendingFishing=false;phaseAfterSwallow=true;flightEpoch=now;finish(now);break;
             case "RETURN_HOME": case "COURTESY_RETURN": transition("BRAKE",now,300);break;
@@ -375,6 +372,10 @@ export default function WebsiteGuide() {
         art.current.style.transformOrigin=feet?"50% 81.48%":"50% 50%";
         art.current.style.clipPath=["DIVE","UNDERWATER"].includes(state)?`inset(0 0 ${Math.min(148,Math.max(0,(position.y+artSize/2-waterline)*148/artSize))}px 0)`:"none";
         art.current.dataset.animationState=state;
+        art.current.dataset.actionName=state in KINGFISHER_ACTION_RANGES
+          ? KINGFISHER_ACTION_RANGES[state as keyof typeof KINGFISHER_ACTION_RANGES].name
+          : state === "TAKEOFF" ? "Push off, open wings and climb" : state === "FISH_CARRY" ? "Airborne fish carry"
+          : state === "MIDAIR_SWALLOW" ? `Single airborne swallow — ${SWALLOW_STAGES[sequenceFrame("midair-swallow",elapsed)]}` : state === "REST" ? "Quiet natural perch" : state.replace(/_/g," ").toLowerCase();
         if (previousArt.current) {
           const old=previousArt.current;
           old.style.left=art.current.style.left;old.style.top=art.current.style.top;
