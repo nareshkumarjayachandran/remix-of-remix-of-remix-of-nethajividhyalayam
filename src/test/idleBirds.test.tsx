@@ -70,7 +70,7 @@ it("shows the takeoff poses before beginning the tour",async()=>{
 it("keeps the bird visible and holds the final settling frame when rest begins",async()=>{
  open();await wake();await advance(2200);fireEvent.click(screen.getByRole("button",{name:"Let kingfisher rest"}));await until(()=>state()==="SETTLE");
  const art=screen.getByTestId("kingfisher-art"),badge=screen.getByTestId("resting-kingfisher");
- expect(badge.style.visibility).toBe("visible");expect(badge.style.opacity).toBe("1");
+ expect(badge.style.visibility).toBe("hidden");expect(badge.className).toBe("kingfisher-perch-action");
  await until(()=>state()==="REST");await advance(16);
  expect(art).toHaveAttribute("data-sequence","settle-to-rest");expect(art).toHaveAttribute("data-frame","24");expect(art.style.visibility).not.toBe("hidden");
  const position=[art.style.left,art.style.top];await advance(500);expect([art.style.left,art.style.top]).toEqual(position);
@@ -87,7 +87,7 @@ it("detects changes of travel direction without target lookup overwriting them",
  expect(window.scrollTo).not.toHaveBeenCalled();
 });
 
-it("hides the white circle during flight and restores it only at rest",async()=>{
+it("uses a transparent bird control instead of a white circle",async()=>{
  open();await wake();await advance(900);
  const circle=screen.getByTestId("resting-kingfisher");
  expect(circle).not.toBeVisible();expect(circle).toBeDisabled();
@@ -122,9 +122,9 @@ it("keeps the bird the same size from sitting through the first takeoff frame",a
  open();await wake();const art=screen.getByTestId("kingfisher-art");
  const scale=()=>Number(/scale\(([\d.]+)\)/.exec(art.style.transform)![1]);
  expect(art).toHaveAttribute("data-sequence","idle");const seated=scale();
- expect(screen.getByTestId("resting-kingfisher")).toBeVisible();
+ expect(screen.getByTestId("resting-kingfisher")).not.toBeVisible();
  await until(()=>state()==="TAKEOFF");await advance(16);expect(art).toHaveAttribute("data-pose","hop");
- expect(scale()/seated).toBeGreaterThan(1.05);expect(scale()/seated).toBeLessThan(1.3);
+ expect(scale()).toBeCloseTo(seated,4);
 });
 it("animates the whole catch: flying approach, hover, dive, splash exit and climbing with the fish",async()=>{
  Object.defineProperty(window,"scrollY",{configurable:true,value:4000-innerHeight});open();await wake();await until(()=>state()==="POND_SCOUT");
@@ -144,10 +144,24 @@ it("keeps one bird size forever: resting, waking, flying, landing and resting ag
  for(const s of ["RETURN_HOME","TOUCHDOWN","SETTLE","REST"]){await until(()=>state()===s);await advance(16);if(art.dataset.sequence!=="calibrated-atlas")expect(scale()).toBeCloseTo(expected,4);}
 });
 it("ignores repeated clicks during takeoff and starts again after a click made while landing",async()=>{
- open();await wake();await advance(300);const tap=()=>fireEvent(window,Object.assign(new Event("pointerdown"),{clientX:5,clientY:5}));
+ open();await wake();await advance(300);const tap=()=>fireEvent(window,Object.assign(new Event("pointerdown"),{clientX:innerWidth*.0+kingfisherSize(innerWidth)*.65,clientY:innerHeight-kingfisherSize(innerWidth)*.65}));
  tap();await advance(16);expect(state()).toBe("WAKE");
  fireEvent.click(screen.getByRole("button",{name:"Let kingfisher rest"}));await until(()=>state()==="TAKEOFF");
  tap();fireEvent.click(screen.getByRole("button",{name:"Let kingfisher rest"}));await advance(16);expect(state()).toBe("TAKEOFF");
  await advance(1500);fireEvent.click(screen.getByRole("button",{name:"Let kingfisher rest"}));await until(()=>state()==="SETTLE");
  tap();await advance(16);expect(state()).toBe("SETTLE");await until(()=>state()==="REST"||state()==="WAKE");await advance(50);expect(state()).toBe("WAKE");
+});
+
+it("rests on the upper edge of a visible button without activating it",async()=>{
+ const clicked=vi.fn();
+ vi.spyOn(Element.prototype,"getBoundingClientRect").mockReturnValue({left:300,right:400,top:300,bottom:340,width:100,height:40} as DOMRect);
+ render(<MemoryRouter><WebsiteGuide/><button onClick={clicked}>School destination</button></MemoryRouter>);
+ await advance(16);const art=screen.getByTestId("kingfisher-art");
+ expect(parseFloat(art.style.left)).toBe(350);expect(parseFloat(art.style.top)).toBeCloseTo(300,1);
+ expect(screen.getByTestId("resting-kingfisher")).toHaveClass("kingfisher-perch-action");expect(clicked).not.toHaveBeenCalled();
+});
+it("keeps fixed scale even in calibrated takeoff and turn poses and fully exits before re-entry",async()=>{
+ open();await wake();const expected=kingfisherSize(innerWidth)/148;let outside=false;
+ for(let t=0;t<18000;t+=16){await advance(16);const art=screen.getByTestId("kingfisher-art");expect(Number(/scale\(([^)]+)\)/.exec(art.style.transform)![1])).toBeCloseTo(expected,4);if(parseFloat(art.style.left)<-kingfisherSize(innerWidth)/2||parseFloat(art.style.left)>innerWidth+kingfisherSize(innerWidth)/2)outside=true;}
+ expect(outside).toBe(true);expect(state()).toBe("REST");expect(window.scrollTo).not.toHaveBeenCalled();
 });

@@ -14,7 +14,8 @@ describe("automatic public assistant knowledge", () => {
     expect(knowledge.features).toEqual(websiteFeatures);
     const bird = knowledge.features.find((f) => f.id === "kingfisher-guide")!;
     expect(bird.usage).toContain("15 seconds");
-    expect(bird.usage).toContain("bottom-left");
+    expect(bird.usage).toContain("no white resting circle");
+    expect(bird.usage).toContain("visible website button");
     expect(bird.usage).toContain("Click the flying bird");
     expect(bird.behaviour).toBe(websiteFeatures.find(feature => feature.id === "kingfisher-guide")!.behaviour);
   });

@@ -999,6 +999,8 @@
   .kingfisher-label { position: fixed; z-index: 90; max-width: calc(100vw - 16px); padding: 4px 10px; border-radius: 999px; background: linear-gradient(125deg, hsl(var(--primary)), hsl(var(--primary) / .88)); color: hsl(var(--primary-foreground)); border: 1px solid hsl(var(--primary-foreground) / .25); font-size: 12px; font-weight: 700; line-height: 1.4; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, 4px); transition: opacity .35s ease, transform .35s ease; box-shadow: 0 3px 10px hsl(var(--foreground) / .18), inset 0 1px 0 hsl(var(--primary-foreground) / .2); }
   .kingfisher-label::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 6px; border-radius: 50%; background: hsl(var(--primary-foreground)); vertical-align: 2px; box-shadow: 0 0 5px hsl(var(--primary-foreground) / .5); }
   .kingfisher-label-shown { opacity: 1; transform: translate(-50%, 0); }
+  .kingfisher-perch-action { position: fixed; z-index: 89; border: 0; padding: 0; background: transparent; box-shadow: none; cursor: pointer; }
+  .kingfisher-perch-action:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
   .kingfisher-v3-art { position: fixed; z-index: 89; display: block; width: 148px; height: 148px; pointer-events: none; background-repeat: no-repeat; will-change: transform; }
   .kingfisher-v3-pond { position: fixed; width: 140px; height: 44px; z-index: 88; pointer-events: none; border-radius: 50%; background: radial-gradient(ellipse, hsl(200 75% 50% / .35), transparent 72%); }
   .kingfisher-v3-pond[hidden] { display: none; }

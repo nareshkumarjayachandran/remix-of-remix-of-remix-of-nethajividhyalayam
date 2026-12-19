@@ -105,13 +105,27 @@ export default function WebsiteGuide() {
     let pendingFishing = true, manualPark = false, explicitPark = false, lastActivity = performance.now(), generation = 0;
     let completed = new Set<string>(), tour: ReturnType<typeof orderKingfisherRows<{label: string; element: HTMLElement; x: number; y: number}>> = [];
     let current: typeof tour[number] | undefined, introduced = 0, lastPerch = -20000;
-    let lastRow = -1, edgeReturning = false, scoutStep = 0, scouted = false;
+    let lastRow = -1, edgeReturning = false, scoutStep = 0, scouted = false, freeExitDone = false;
     let waterline = 0, pondX = 0, waterAt = -10000, waterKind: "impact" | "exit" = "impact";
     let courteous = false, phaseAfterSwallow = false, huntWaitingSince = 0, restartQueued = false;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let perch: HTMLElement | undefined;
     const home = (): Point => {
-      const r = badge.current?.getBoundingClientRect();
-      return {x: r ? r.left + r.width / 2 : 42, y: r ? r.top + r.height / 2 : innerHeight - 122};
+      const suitable = (el: HTMLElement) => {
+        const r = el.getBoundingClientRect();
+        return el.isConnected && !el.closest('[aria-roledescription="carousel"], [class*="carousel"], [class*="Carousel"]') && visibleFeature(r,innerWidth,innerHeight) && r.width >= 28 &&
+          r.top >= size * .9 && r.left+r.width/2 >= size/2 && r.left+r.width/2 <= innerWidth-size/2;
+      };
+      if (!perch || !suitable(perch)) {
+        perch = collectKingfisherIcons().map(item=>item.element).filter(suitable)
+          .sort((a,b)=>b.getBoundingClientRect().top-a.getBoundingClientRect().top)[0];
+      }
+      if (perch) {
+        const r=perch.getBoundingClientRect();
+        // The registered feet sit on the button's upper edge, never on its clickable centre.
+        return {x:r.left+r.width/2,y:r.top-size*.315};
+      }
+      return {x:size*.65,y:innerHeight-size*.65};
     };
     position = home();
     const busy = () => document.hidden || Boolean(document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) ||
@@ -151,7 +165,7 @@ export default function WebsiteGuide() {
         if (lastRow >= 0 && item.row !== lastRow && introduced >= 4) {
           lastRow = item.row; edgeReturning = false;
           const right = position.x > innerWidth / 2;
-          journey("EDGE_SWEEP",now,{x:right ? innerWidth + size*.1 : -size*.1,y:Math.max(size,Math.min(innerHeight-size,position.y))},950);
+          journey("EDGE_SWEEP",now,{x:right ? innerWidth + size*.75 : -size*.75,y:Math.max(size,Math.min(innerHeight-size,position.y))},950);
         } else { lastRow = item.row; journey("TOUR_FLY",now,targetFor(item)); }
         return;
       }
@@ -165,6 +179,9 @@ export default function WebsiteGuide() {
       } else if (!introduced && !scouted) {
         scouted = true; scoutStep = 0;
         journey("SCOUT",now,{x:innerWidth*.75,y:Math.max(size,Math.min(innerHeight-size,innerHeight*.35))},1200);
+      } else if (!freeExitDone) {
+        freeExitDone = true; edgeReturning = false;
+        journey("EDGE_SWEEP",now,{x:position.x>innerWidth/2?innerWidth+size*.75:-size*.75,y:Math.max(size,Math.min(innerHeight-size,position.y))},950);
       } else finish(now);
     };
     const start = async (explicit: boolean) => {
@@ -176,7 +193,7 @@ export default function WebsiteGuide() {
         if (disposed || token !== generation || busy() || (!explicit && performance.now()-lastActivity<GUIDE_IDLE_MS)) return;
         if (explicit) { completed = new Set(); pendingFishing = true; }
         manualPark = false; explicitPark = false; courteous = false; phaseAfterSwallow = false;
-        introduced = 0; lastRow = -1; scouted = false; scoutStep = 0;
+        introduced = 0; lastRow = -1; scouted = false; scoutStep = 0; freeExitDone = false;
         tour = orderKingfisherRows(collectKingfisherIcons().filter(e => !completed.has(e.label)).map(e => {
           const r = iconOf(e.element).getBoundingClientRect(); return {...e,x:r.left+r.width/2,y:r.top};
         }));
@@ -295,7 +312,7 @@ export default function WebsiteGuide() {
               break;
             case "SCOUT":
               if (scoutStep++ === 0) journey("SCOUT",now,{x:innerWidth*.25,y:Math.min(innerHeight-size,position.y+size)},1200);
-              else finish(now);
+              else next(now);
               break;
             case "TOUR_FLY":
               if (current && label.current) { label.current.textContent=current.label;label.current.classList.add("kingfisher-label-shown");completed.add(current.label);introduced++; }
@@ -329,9 +346,10 @@ export default function WebsiteGuide() {
       if (began === now) progress = 0;
       const resting = state === "REST";
       if (badge.current) {
-        const seated = resting || ["WAKE","TOUCHDOWN","SETTLE"].includes(state);
-        badge.current.style.visibility=seated?"visible":"hidden";
-        badge.current.style.opacity=seated?"1":"0";
+        const h=home();
+        badge.current.style.left=`${h.x-size*.34}px`;
+        badge.current.style.top=`${h.y-size*.45}px`;
+        badge.current.style.visibility=resting?"visible":"hidden";
         badge.current.style.pointerEvents=resting?"auto":"none";badge.current.disabled=!resting;
       }
       if (bird.current) {
@@ -353,7 +371,7 @@ export default function WebsiteGuide() {
         // One shared source anchor; foot registration becomes fixed only on actual contact.
         const turnSheet = ["TOUR_FLY","EDGE_SWEEP","SCOUT","RETURN_HOME","COURTESY_RETURN"].includes(state) && now-turnAt<520;
         const calibrated = art.current.dataset.sequence==="calibrated-atlas";
-        const poseScale = calibrated ? atlasPoseScale(art.current.dataset.pose) : 1;
+        const poseScale = 1;
         const facing = turnSheet ? 1 : resting||nearHome ? 1 : direction;
         art.current.style.transform=`translate(-50%, ${feet?"-81.48%":"-50%"}) scale(${artSize/148*poseScale}) scaleX(${facing})${calibrated&&!launching&&art.current.dataset.pose!=="idle-standing"?" translate(7px, -7px)":""}`;
         art.current.style.transformOrigin=feet?"50% 81.48%":"50% 50%";
@@ -390,7 +408,7 @@ export default function WebsiteGuide() {
   },[pathname,size]);
   const style={"--kingfisher-size":`${size}px`} as CSSProperties;
   return <>
-    <button ref={badge} type="button" className="kingfisher-rest" data-kingfisher-control="rest" data-testid="resting-kingfisher" style={{width:Math.round(size*.86),height:Math.round(size*.86)}} aria-label={active?"Return kingfisher to resting circle":"Wake kingfisher and start website tour"} title={active?"Return kingfisher to rest":"Start website tour"} onClick={()=>wake.current()} />
+    <button ref={badge} type="button" className="kingfisher-perch-action" data-kingfisher-control="rest" data-testid="resting-kingfisher" style={{width:Math.round(size*.68),height:Math.round(size*.65)}} aria-label={active?"Return kingfisher to its perch":"Wake kingfisher and start website tour"} title={active?"Return kingfisher to rest":"Start website tour"} onClick={()=>wake.current()} />
     <span ref={art} className="kingfisher-v3-art" aria-hidden="true" data-testid="kingfisher-art" />
     <span ref={previousArt} className="kingfisher-v3-art" aria-hidden="true" style={{opacity:0}} />
     <div ref={bird} className="kingfisher-flight" style={{...style,visibility:active?"visible":"hidden"}} data-testid="flying-kingfisher" data-pose-count={20}>

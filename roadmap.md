@@ -507,3 +507,6 @@
 
 # Kingfisher constant size and reliable circle clicks
 - [x] One bird size in every state, circle sized to fit; repeated clicks no longer cancel takeoff; 50 focused tests pass and a browser check at 866x585 confirms it.
+
+# Natural kingfisher perch
+- [x] Remove circle, maintain fixed scale, restore full edge exits and natural button resting; 52 animation tests and desktop/866px/phone preview checks pass.
