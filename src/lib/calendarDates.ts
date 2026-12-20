@@ -253,3 +253,9 @@ export function tamilMonthOccasions(year: number, month: number) {
   const extras = tamilAdditionalFestivalsForYear(year).filter(o => o.monthDay.startsWith(prefix));
   return [...listed, ...extras].sort((a, b) => a.monthDay.localeCompare(b.monthDay));
 }
+
+/** The same dated Tamil entries for Studio, including multiple occurrences per year. */
+export function tamilYearOccasions(year: number) {
+  if (!Number.isInteger(year) || year < 1900 || year > 2200) return [];
+  return Array.from({ length: 12 }, (_, i) => tamilMonthOccasions(year, i + 1)).flat();
+}

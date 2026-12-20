@@ -21,6 +21,7 @@ import { useStaffPublishingAccess } from "@/hooks/useStaffPublishingAccess";
 import DailyOccasionPicker from "@/components/celebration/DailyOccasionPicker";
 import { BannerStyleControls } from "@/components/celebration/BannerAdjustControls";
 import { dailyPosterContent, festivalDateForYear, festivalDefinitionById, occasionsForDate, schoolDate } from "@/lib/dailyCelebrations";
+import { tamilYearOccasions } from "@/lib/calendarDates";
 import {
   clampLineThickness,
   clampLineWidth,
@@ -42,6 +43,7 @@ import {
   DEFAULT_CUSTOM_3D_THEME,
   draftFromPreset,
   graphicOccasionDraft,
+  tamilFestivalDraft,
   draftForFestivalYear,
   filterAndSortPresets,
   presetDateForYear,
@@ -99,6 +101,7 @@ const CelebrationStudio = () => {
   const lastCoalesceRef = useRef<{ key: string; time: number } | null>(null);
   const [category, setCategory] = useState<CelebrationFilterCategory>("all");
   const [presetYear, setPresetYear] = useState(Number(schoolDate().slice(0, 4)));
+  const [selectedTamil, setSelectedTamil] = useState<{ id: string; monthDay: string } | null>(null);
   const [showPresets, setShowPresets] = useState(false);
   const [formatId, setFormatId] = useState<BannerFormatId>("square");
   const [captionLang, setCaptionLang] = useState<"en" | "ta">("en");
@@ -212,6 +215,7 @@ const CelebrationStudio = () => {
   }, [handleUndo, handleRedo]);
 
   const { presets: visiblePresets, nextUpcomingId } = filterAndSortPresets(category, presetYear, schoolDate());
+  const tamilFestivals = category === "lunar" ? tamilYearOccasions(presetYear) : [];
   const activeFestivalDef = festivalDefinitionById(draft.presetId);
   const activeFestivalDate = festivalDateForYear(draft.presetId, presetYear);
 
@@ -221,11 +225,25 @@ const CelebrationStudio = () => {
 
   const changePresetYear = (year: number) => {
     setPresetYear(year);
+    if (selectedTamil) {
+      const matches = tamilYearOccasions(year).filter(o => o.id === selectedTamil.id);
+      const next = matches.find(o => o.monthDay.slice(0, 2) === selectedTamil.monthDay.slice(0, 2)) ?? matches[0];
+      if (next) {
+        pickDailyDraft(tamilFestivalDraft(year, next));
+        setSelectedTamil({ id: next.id, monthDay: next.monthDay });
+      } else {
+        applyDraft(prev => ({ ...prev, eventDate: "", captionEn: prev.eventDate ? prev.captionEn.split(prev.eventDate).join("Date unconfirmed") : prev.captionEn, captionTa: prev.eventDate ? prev.captionTa.split(prev.eventDate).join("தேதி உறுதிப்படுத்தப்படவில்லை") : prev.captionTa }));
+        defaultBaselineRef.current = { ...defaultBaselineRef.current, eventDate: "" };
+        toast({ title: "No matching Tamil festival date in this year", description: "The previous year's date has been cleared. Choose another listed celebration." });
+      }
+      return;
+    }
     defaultBaselineRef.current = draftForFestivalYear(defaultBaselineRef.current, year);
     applyDraft(prev => draftForFestivalYear(prev, year));
   };
 
   const pickDailyDraft = (nextDraft: CelebrationDraft) => {
+    setSelectedTamil(null);
     const nextBase = graphicOccasionDraft(nextDraft, draft.showEventDetails);
     modeTouchedRef.current = true;
     defaultBaselineRef.current = nextBase;
@@ -516,6 +534,25 @@ const CelebrationStudio = () => {
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">Fixed Gregorian dates repeat each year. Lunar and Tamil solar festivals update automatically for 50 years (2026–2075) using Chennai Panchangam rules. Eid dates are subject to moon sighting.</p>
+                {category === "lunar" && (
+                  <section aria-label="தமிழ் விழாக்கள் & முக்கிய திருநாட்கள்" className="rounded-xl border bg-muted/25 p-4 space-y-3">
+                    <h3 className="font-semibold">தமிழ் விழாக்கள் & முக்கிய திருநாட்கள் · {presetYear} <span className="text-sm text-muted-foreground">({tamilFestivals.length})</span></h3>
+                    <p className="text-xs text-muted-foreground">The same Tamil Panchangam list as the calendar. Select a dated festival to create a Classic Graphic Banner. Calculated dates are estimates, not confirmed school holidays.</p>
+                    <div className="grid max-h-[32rem] overflow-y-auto gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      {tamilFestivals.map(o => {
+                        const date = `${presetYear}-${o.monthDay}`;
+                        const selected = selectedTamil?.id === o.id && selectedTamil.monthDay === o.monthDay;
+                        return <div key={`${o.id}-${o.monthDay}`} className="rounded-lg border bg-card p-3 space-y-1">
+                          <button type="button" aria-pressed={selected} aria-label={`Select ${o.title} ${date}`} onClick={() => { pickDailyDraft(tamilFestivalDraft(presetYear, o)); setSelectedTamil({ id: o.id, monthDay: o.monthDay }); }} className={`w-full text-left text-sm font-medium rounded focus-visible:outline focus-visible:outline-2 ${selected ? "text-primary" : "text-foreground"}`}>
+                            <span className="block">{o.title}</span><span className="block text-xs text-muted-foreground mt-1">{date}</span>
+                          </button>
+                          <p className="text-xs text-muted-foreground">{o.dateStatus === "verified" ? "ஆதாரத்துடன் உறுதிப்படுத்தப்பட்ட தேதி" : "கணிக்கப்பட்ட தேதி · உறுதிப்படுத்தல் நிலுவையில்"}</p>
+                          {o.source && <a href={o.source} target="_blank" rel="noopener noreferrer" className="inline-block text-xs text-primary underline" aria-label={`Date reference for ${o.title} ${date}`}>Date reference</a>}
+                        </div>;
+                      })}
+                    </div>
+                  </section>
+                )}
                 {presetDateForYear(draft.presetId, presetYear) && (
                   <div role="status" className="space-y-1">
                     <p className="text-sm font-medium text-primary">

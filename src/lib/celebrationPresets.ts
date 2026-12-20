@@ -911,6 +911,22 @@ export function graphicOccasionDraft(next: CelebrationDraft, showEventDetails?: 
   };
 }
 
+export function tamilFestivalDraft(year: number, occasion: { id: string; monthDay: string; title: string }): CelebrationDraft {
+  const preset: CelebrationPreset = {
+    ...CELEBRATION_PRESETS.find(p => p.id === "pongal")!,
+    id: occasion.id, label: occasion.title, title: occasion.title,
+    subtitle: "தமிழ் விழாக்கள் & முக்கிய திருநாட்கள்",
+    greeting: `Wishing our students, parents and families peace, happiness and joyful learning on ${occasion.title}.`,
+    tamilGreeting: `இனிய ${occasion.title} நல்வாழ்த்துகள்! அனைவரின் வாழ்விலும் மகிழ்ச்சியும் நலமும் பெருகட்டும்.`,
+    eventDate: `${year}-${occasion.monthDay}`, eventTime: "", location: "Nethaji Vidhyalayam Family",
+    hashtags: `#${occasion.id.replace(/-/g, "")} ${DEFAULT_CELEBRATION_HASHTAGS}`,
+    aiPrompt: `Respectful traditional Tamil festival artwork for ${occasion.title}, brass lamps, flowers and warm festive colours; no text, logos or school branding.`,
+  };
+  return graphicOccasionDraft({ ...draftFromPreset("pongal", year), ...buildCelebrationCaptions(preset),
+    presetId: preset.id, title: preset.title, subtitle: preset.subtitle, greeting: preset.tamilGreeting,
+    eventDate: preset.eventDate, eventTime: "", location: preset.location, aiPrompt: preset.aiPrompt });
+}
+
 export function draftForFestivalYear(draft: CelebrationDraft, year: number): CelebrationDraft {
   const date = presetDateForYear(draft.presetId, year);
   if (!date) return draft;

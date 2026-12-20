@@ -1,3 +1,7 @@
+# Studio Tamil Panchangam festivals
+- [x] Reuse the calendar's complete dated Tamil list under Lunar & Tamil Festivals, with references, verification labels and graphic banner selection.
+- [x] All 61 release tests pass; signed-in desktop/phone checks confirm exact banner dates, references, two 2028 occurrences and no stale 2027 date. Deploy assistant guidance and save automatic release.
+
 # Video gallery playback and previews
 - [x] Prevent video/player controls and floating website tools from overlapping; browser verified at 1093×585, 648×585, 390×844 and 1280×1800.
 - [x] Generate and save MP4 thumbnails automatically; real staff upload, saved thumbnail, manager card and public playback verified; temporary video removed.

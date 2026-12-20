@@ -1,8 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { calendarDetails, matchesDayRange, monthOccasions, validCalendarDate, tamilPanchangamOccasions, tamilAdditionalFestivalsForYear, tamilMonthOccasions, dateKey } from "./calendarDates";
+import { calendarDetails, matchesDayRange, monthOccasions, validCalendarDate, tamilPanchangamOccasions, tamilAdditionalFestivalsForYear, tamilMonthOccasions, tamilYearOccasions, dateKey } from "./calendarDates";
+import { tamilFestivalDraft } from "./celebrationPresets";
 import { calculateDatePanchangam } from "./panchangam";
 
 describe("selected-date school calendar", () => {
+  it("shares every Tamil calendar entry with Studio without losing repeated occurrences", () => {
+    for (const year of [2026, 2027, 2028, 2029]) {
+      expect(tamilYearOccasions(year)).toEqual(Array.from({length: 12}, (_, i) => tamilMonthOccasions(year, i + 1)).flat());
+    }
+    expect(tamilYearOccasions(2027).filter(o => o.id === "vaikuntha-ekadashi")).toHaveLength(0);
+    expect(tamilYearOccasions(2028).filter(o => o.id === "vaikuntha-ekadashi").map(o => o.monthDay)).toEqual(["01-08", "12-27"]);
+  });
+  it("creates a graphic Tamil festival banner with the exact selected occurrence and captions", () => {
+    const occasion = tamilYearOccasions(2028).find(o => o.id === "vaikuntha-ekadashi" && o.monthDay === "12-27")!;
+    const draft = tamilFestivalDraft(2028, occasion);
+    expect(draft.title).toBe("வைகுண்ட ஏகாதசி");
+    expect(draft.eventDate).toBe("2028-12-27");
+    expect(draft.captionEn).toContain("2028-12-27");
+    expect(draft.captionTa).toContain("2028-12-27");
+    expect(draft.greeting).not.toBe("");
+    expect(draft.artworkMode).toBe("graphic");
+    expect(draft.backgroundImageUrl).toBeUndefined();
+  });
   it("keeps Tamil monthly lists aligned with each selected day's festivals", () => {
     const monthly = tamilMonthOccasions(2026, 12);
     for (let day = 1; day <= 31; day++) {
