@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Phone, Mail, MapPin, Facebook, Instagram, Twitter, Youtube, Send, Clock, ExternalLink } from "lucide-react";
+import { Phone, Mail, MapPin, Facebook, Instagram, Twitter, Youtube, Send, Clock, ExternalLink, Presentation } from "lucide-react";
 import logo from "@/assets/nethaji_logo2_circle.webp";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -74,6 +74,9 @@ const Footer = () => {
                   <social.icon className="h-5 w-5" />
                 </span>
               ))}
+              <Link to="/animated-presentation" aria-label="Presentation Tour" title="Presentation Tour" className="w-10 h-10 shrink-0 bg-primary-foreground/10 rounded-full flex items-center justify-center hover:bg-accent transition-colors">
+                <Presentation className="h-5 w-5" aria-hidden="true" />
+              </Link>
             </div>
           </div>
 

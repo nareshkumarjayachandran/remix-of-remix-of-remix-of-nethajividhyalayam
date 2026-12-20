@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, Play, X, ChevronLeft, ChevronRight as ChevronRightIcon, Pause } from "lucide-react";
+import { ChevronRight, Play, Presentation, X, ChevronLeft, ChevronRight as ChevronRightIcon, Pause } from "lucide-react";
 import { Link } from "react-router-dom";
 import { heroVideos } from "@/data/schoolVideos";
 import { getAcademicYear } from "@/lib/schoolDates";
@@ -32,7 +32,7 @@ const HeroSection = () => {
 
   return (
     <>
-      <section className="relative h-[90vh] min-h-[600px] flex items-center justify-center overflow-hidden">
+      <section className="relative min-h-[600px] sm:min-h-[90vh] lg:min-h-[calc(100svh-140px)] py-16 lg:py-8 flex items-center justify-center overflow-hidden">
         {/* Video Background */}
         <div className="absolute inset-0 z-0">
           <video
@@ -50,7 +50,7 @@ const HeroSection = () => {
 
         {/* Content */}
         <div className="relative z-10 container-custom text-center text-white">
-          <div className="mx-auto w-full max-w-[calc(100vw-7rem)] space-y-4 animate-fade-up sm:space-y-6 lg:max-w-4xl">
+          <div className="mx-auto w-full max-w-[calc(100vw-7rem)] space-y-4 animate-fade-up sm:space-y-6 lg:space-y-4 lg:max-w-6xl">
             <div className="inline-flex items-center gap-2 bg-accent/20 backdrop-blur-sm border border-accent/30 rounded-full px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm">
               <span className="w-2 h-2 bg-accent rounded-full animate-pulse" />
               <span>Admissions Open for {getAcademicYear()}</span>
@@ -81,7 +81,7 @@ const HeroSection = () => {
             </div>
 
             {/* Watch Tour Button */}
-            <div className="pt-4 sm:pt-8">
+            <div className="pt-4 sm:pt-8 lg:pt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
               <button
                 onClick={() => { setShowGallery(true); setCurrentVideo(0); }}
                 className="group inline-flex items-center gap-3 text-white/80 hover:text-white transition-colors"
@@ -92,12 +92,18 @@ const HeroSection = () => {
                 </div>
                 <span className="text-sm font-medium">Watch Our School Tour ({heroVideos.length} Videos)</span>
               </button>
+              <Link to="/animated-presentation" className="group inline-flex items-center gap-3 text-white/80 hover:text-white transition-colors" aria-label="Presentation Tour">
+                <span className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-accent transition-colors">
+                  <Presentation className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <span className="text-sm font-medium">Presentation Tour</span>
+              </Link>
             </div>
           </div>
         </div>
 
         {/* Scroll Indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10">
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 lg:left-8 lg:translate-x-0 z-10">
           <div className="w-6 h-10 border-2 border-white/50 rounded-full flex justify-center">
             <div className="w-1.5 h-3 bg-white/80 rounded-full mt-2 animate-bounce" />
           </div>

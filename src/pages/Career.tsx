@@ -4,7 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Briefcase, Users, Award, Heart, Send, Printer, Upload, X, FileText } from "lucide-react";
+import { Briefcase, Users, Award, Heart, Send, Printer, Upload, X, FileText, Presentation } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useState, useRef } from "react";
 import { toast } from "@/hooks/use-toast";
 import { sendEmail, sendParentCopy, sendFormEmail } from "@/lib/emailjs";
@@ -164,7 +165,12 @@ const Career = () => {
     <>
       <section className="bg-primary text-primary-foreground py-20">
         <div className="container-custom text-center">
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold mb-4 [text-wrap:balance]">Join Our Team</h1>
+          <div className="flex flex-wrap items-center justify-center gap-3 mb-4">
+            <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold [text-wrap:balance]">Join Our Team</h1>
+            <Link to="/animated-presentation" aria-label="Presentation Tour" title="Presentation Tour" className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-foreground/10 hover:bg-accent transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+              <Presentation className="h-6 w-6" aria-hidden="true" />
+            </Link>
+          </div>
           <p className="text-base sm:text-lg text-primary-foreground/80 max-w-2xl mx-auto [text-wrap:balance]">Shape the future with us at Nethaji Vidhyalayam.</p>
         </div>
       </section>
