@@ -52,8 +52,14 @@ describe("animated school presentation", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Go to slide 7:/ }));
     expect(screen.getByTestId("animated-presentation")).toHaveAttribute("data-slide", "visit-us");
-    expect(screen.getByRole("button", { name: "Next slide" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next slide" })).toBeEnabled();
     expect(screen.getByRole("link", { name: /Explore admissions/ })).toHaveAttribute("href", "/admissions");
+
+    fireEvent.click(screen.getByRole("button", { name: /Go to slide 8:/ }));
+    expect(screen.getByTestId("animated-presentation")).toHaveAttribute("data-slide", "parent-qa");
+    expect(screen.getByRole("button", { name: "Next slide" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Previous slide" })).toBeEnabled();
+    expect(screen.getByRole("paragraph", { name: "Slide 8 of 8" })).toBeVisible();
   });
 
   it("navigates with a horizontal touch swipe and leaves vertical gestures alone", () => {

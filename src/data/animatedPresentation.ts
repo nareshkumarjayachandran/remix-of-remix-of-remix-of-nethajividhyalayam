@@ -158,6 +158,23 @@ Thank you for your time and trust.`,
       { label: "Plan your visit", path: "/contact" },
     ],
   },
+  {
+    id: "parent-qa",
+    layout: "values",
+    theme: "warm",
+    eyebrow: "Parent Q&A",
+    title: "What would you like",
+    highlight: "to know?",
+    summary: "Tell us a little about your child. Here are a few questions to get us started.",
+    notes: "Invite parents to ask questions and share what matters most to their family. Offer a private follow-up with a teacher or the school office for individual concerns, so every parent feels heard and supported.",
+    image: "/photos/parent-teacher/ptm.jpeg",
+    imageAlt: "Parents and teachers gathered for a school meeting",
+    points: [
+      { title: "How will my child settle in during the first week?", description: "Tell us about your child’s routines, interests and worries so we can discuss a warm, reassuring start together." },
+      { title: "How will teachers share my child’s progress?", description: "Ask about learning updates, classroom observations and opportunities to speak with your child’s teachers." },
+      { title: "What should we bring for admission?", description: "Our office can explain the current document checklist and anything else your child needs for a smooth enrolment." },
+    ],
+  },
 ];
 
 export function normalizeSlideIndex(value: string | null, total = presentationSlides.length): number {
