@@ -4,8 +4,8 @@ import { offlineFeatureAnswer } from "@/lib/assistantFeatures";
 import { formatWebsiteKnowledge, loadFreshWebsiteKnowledge, websiteFeatures } from "../../supabase/functions/school-chat/websiteKnowledge";
 
 describe("automatic public assistant knowledge", () => {
-  it("retains bird controls and public tool guidance in offline fallback", () => {
-    expect(offlineFeatureAnswer("How do I start the kingfisher?" )).toContain("Click the flying bird");
+  it("retains hidden bird status and public tool guidance in offline fallback", () => {
+    expect(offlineFeatureAnswer("How do I start the kingfisher?" )).toContain("permanently hidden");
     expect(offlineFeatureAnswer("Nethaji translator" )).toContain("/live-translator");
     expect(offlineFeatureAnswer("school admission" )).toBeNull();
   });
@@ -13,13 +13,16 @@ describe("automatic public assistant knowledge", () => {
     const knowledge = buildAiKnowledge(["/", "/live-translator", "/worksheet-maker"]);
     expect(knowledge.features).toEqual(websiteFeatures);
     const bird = knowledge.features.find((f) => f.id === "kingfisher-guide")!;
-    expect(bird.usage).toContain("15 seconds");
-    expect(bird.usage).toContain("no white resting circle");
-    expect(bird.usage).toContain("visible website button");
-    expect(bird.usage).toContain("Click the flying bird");
-    expect(bird.behaviour).toContain("complete 16-frame left and right turns");
-    expect(bird.behaviour).toContain("no legacy Kingfisher pictures");
+    expect(bird.description).toContain("permanently hidden");
+    expect(bird.usage).toContain("No visitor action can activate it");
+    expect(bird.behaviour).toContain("animations are inactive");
     expect(bird.behaviour).toBe(websiteFeatures.find(feature => feature.id === "kingfisher-guide")!.behaviour);
+  });
+
+  it("does not restore bird instructions from an older published release", () => {
+    const text = formatWebsiteKnowledge({ features: [{ ...websiteFeatures[0], usage: "Click the flying bird to start" }] });
+    expect(text).toContain("permanently hidden");
+    expect(text).not.toContain("Click the flying bird to start");
   });
 
   it("keeps controls available when a website release is old or unavailable", async () => {
@@ -52,7 +55,7 @@ describe("automatic public assistant knowledge", () => {
   });
 
   it("reads updated feature instructions from the release and retains missing catalog entries", () => {
-    const feature = { ...websiteFeatures[0], usage: "Newly released start instructions" };
+    const feature = { ...websiteFeatures[1], usage: "Newly released start instructions" };
     const text = formatWebsiteKnowledge({ features: [feature] });
     expect(text).toContain("Newly released start instructions");
     expect(text).toContain("Nethaji Live Translator");

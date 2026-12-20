@@ -1,5 +1,7 @@
 name: Deploy to Hostinger
 
+# Owner authorizes checked releases on every main push; no manual release hold.
+
 on:
   push:
     branches: [main]
@@ -113,8 +115,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check assistant knowledge pipeline
-        run: npm run test -- src/test/aiKnowledge.test.ts src/test/staticPageHead.test.ts --maxWorkers=2
+      - name: Check calendar and assistant knowledge pipeline
+        run: npm run test -- src/test/aiKnowledge.test.ts src/test/staticPageHead.test.ts src/lib/calendarDates.test.ts src/test/festivalDates.test.ts --maxWorkers=2
 
       - name: Build project
         run: npm run build
@@ -144,6 +146,7 @@ jobs:
           username: ${{ steps.ftp.outputs.username }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
+          timeout: 120000
           local-dir: ./dist/
           server-dir: ${{ steps.ftp.outputs.server_dir }}
           dangerous-clean-slate: false

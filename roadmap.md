@@ -529,4 +529,6 @@
 # Year-aware Tamil Panchangam festivals
 - [x] Add reviewed supplementary 2027/2028 dates and independent Chennai calculations instead of repeating Gregorian dates.
 - [x] All 47 calendar/festival tests pass; desktop/phone browsers confirm reviewed 2027/2028 dates, calculated 2029 labels and unchanged School Calendar.
-- [ ] Publication and live assistant update remain held until approval.
+- [x] Owner approved the final result and future routine releases without repeated approval; automatic Hostinger main-push release checks include calendar and assistant knowledge tests.
+- [ ] Confirm the approved Hostinger release after platform Git sync pushes this turn's commit; last upload failed with a control-socket timeout, now increased to 120 seconds while retaining FTPS.
+- [x] Deploy current school-chat function, including year-specific Tamil festival guidance and permanently hidden Kingfisher status; deployment succeeded and 55 release checks passed.
