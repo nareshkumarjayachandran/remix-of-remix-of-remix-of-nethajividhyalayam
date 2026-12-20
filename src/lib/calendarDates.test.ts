@@ -1,8 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { calendarDetails, matchesDayRange, monthOccasions, validCalendarDate, tamilPanchangamOccasions, tamilAdditionalFestivalsForYear } from "./calendarDates";
+import { calendarDetails, matchesDayRange, monthOccasions, validCalendarDate, tamilPanchangamOccasions, tamilAdditionalFestivalsForYear, tamilMonthOccasions, dateKey } from "./calendarDates";
 import { calculateDatePanchangam } from "./panchangam";
 
 describe("selected-date school calendar", () => {
+  it("keeps Tamil monthly lists aligned with each selected day's festivals", () => {
+    const monthly = tamilMonthOccasions(2026, 12);
+    for (let day = 1; day <= 31; day++) {
+      expect(monthly.filter(o => Number(o.monthDay.slice(3)) === day).map(o => o.title).sort())
+        .toEqual(tamilPanchangamOccasions(dateKey(2026, 12, day)).map(o => o.title).sort());
+    }
+    expect(monthly).toContainEqual(expect.objectContaining({ title: "வைகுண்ட ஏகாதசி", monthDay: "12-20", dateStatus: "verified" }));
+    expect(monthly.some(o => /Christmas|Solidarity|Human/.test(o.title))).toBe(false);
+    expect(monthOccasions(2026, 12).length).toBeGreaterThan(monthly.length);
+  });
+  it("keeps year-specific festivals in the correct monthly and academic-year lists", () => {
+    expect(tamilMonthOccasions(2027, 12).some(o => o.id === "vaikuntha-ekadashi")).toBe(false);
+    expect(tamilMonthOccasions(2028, 1)).toContainEqual(expect.objectContaining({ id: "vaikuntha-ekadashi", monthDay: "01-08" }));
+    expect(tamilMonthOccasions(2028, 12)).toContainEqual(expect.objectContaining({ id: "vaikuntha-ekadashi", monthDay: "12-27" }));
+    expect(tamilMonthOccasions(2029, 1).filter(o => o.source === "").every(o => o.dateStatus === "computed")).toBe(true);
+  });
   it("shows only Tamil festivals in Panchangam without filtering the school calendar", () => {
     expect(tamilPanchangamOccasions("2026-12-24").map(o => o.id)).not.toContain("human-solidarity");
     expect(tamilPanchangamOccasions("2026-12-24").map(o => o.title)).toContain("திருவாதிரை / ஆருத்ரா தரிசனம்");

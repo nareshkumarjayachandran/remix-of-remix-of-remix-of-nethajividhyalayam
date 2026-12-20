@@ -540,3 +540,8 @@
 # Permanent Kingfisher cleanup
 - [x] Remove all Kingfisher media directories, unused components, animation helpers, configurations and obsolete tests; retain only retired-feature assistant guidance.
 - [x] All 56 release tests pass; desktop/phone homepage and menu checks pass with no bird media requests. Updated school-chat deployed successfully; save the automatic Hostinger release with the cleanup commit.
+
+# Tamil Panchangam monthly calendar
+- [x] Add monthly Tamil date grid with selected-date details and unchanged School Calendar.
+- [x] Include Tamil-only monthly festivals and twelve academic-year month cards below it.
+- [x] All 67 focused tests pass; browser checks at 1280, 871 and 390 px confirm dates, festivals, academic months, navigation, reload and unchanged School Calendar. Live school-chat knowledge deployed; Hostinger release follows Git sync, completion remains unconfirmed.

@@ -242,3 +242,14 @@ export function tamilPanchangamOccasions(date: string) {
     .filter(o => date.slice(5) === o.monthDay);
   return [...listed, ...extras];
 }
+
+/** Tamil-only month list, preserving independent year dates and verification labels. */
+export function tamilMonthOccasions(year: number, month: number) {
+  const prefix = `${String(month).padStart(2, "0")}-`;
+  const listed = monthOccasions(year, month)
+    .filter(o => Boolean(TAMIL_FESTIVAL_NAMES[o.id]))
+    .map(o => ({ ...o, title: TAMIL_FESTIVAL_NAMES[o.id],
+      dateStatus: o.category === "lunar" ? festivalDateForYear(o.id, year)?.status : undefined }));
+  const extras = tamilAdditionalFestivalsForYear(year).filter(o => o.monthDay.startsWith(prefix));
+  return [...listed, ...extras].sort((a, b) => a.monthDay.localeCompare(b.monthDay));
+}

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sun, Moon, Star, Calendar, Clock, ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { calculateDatePanchangam, getChennaiDateParts } from "@/lib/panchangam";
-import { calendarMonths, calendarMonthNames, calendarDetails, dateKey, validCalendarDate, monthOccasions, tamilPanchangamOccasions } from "@/lib/calendarDates";
+import { calendarMonths, calendarMonthNames, calendarDetails, dateKey, validCalendarDate, monthOccasions, tamilPanchangamOccasions, tamilMonthOccasions } from "@/lib/calendarDates";
 import { getAcademicYearFull, getAcademicYearStartYear } from "@/lib/schoolDates";
 
 
@@ -143,7 +143,8 @@ const SchoolCalendar = () => {
   const details = useMemo(() => calendarDetails(selectedDate), [selectedDate]);
   const tamilOnly = activeTab === "panchangam";
   const displayedOccasions = useMemo(() => tamilOnly ? tamilPanchangamOccasions(selectedDate) : details.occasions, [tamilOnly, selectedDate, details]);
-  const monthEntries = useMemo(() => monthOccasions(viewMonth.year, viewMonth.month), [viewMonth.year, viewMonth.month]);
+  const monthEntries = useMemo(() => tamilOnly ? tamilMonthOccasions(viewMonth.year, viewMonth.month) : monthOccasions(viewMonth.year, viewMonth.month), [tamilOnly, viewMonth.year, viewMonth.month]);
+  const monthPanchangam = useMemo(() => tamilOnly ? Array.from({ length: new Date(Date.UTC(viewMonth.year, viewMonth.month, 0)).getUTCDate() }, (_, i) => calculateDatePanchangam(dateKey(viewMonth.year, viewMonth.month, i + 1))) : [], [tamilOnly, viewMonth.year, viewMonth.month]);
   const selectDate = (value: string) => {
     if (!validCalendarDate(value)) return;
     setSearchParams(previous => {
@@ -170,6 +171,12 @@ const SchoolCalendar = () => {
   }, []);
   const schoolDate = new Date(viewMonth.year, viewMonth.month - 1, selectedDay);
   const academicYearStartYear = getAcademicYearStartYear(schoolDate);
+  const academicTamilMonths = useMemo(() => tamilOnly ? Array.from({ length: 12 }, (_, i) => {
+    const month = (i + 5) % 12 + 1;
+    const year = academicYearStartYear + (month < 6 ? 1 : 0);
+    return { month, year, entries: tamilMonthOccasions(year, month) };
+  }) : [], [tamilOnly, academicYearStartYear]);
+  const tamilText = (value: string) => value.split(" (")[0];
   const monthLabel = new Date(Date.UTC(viewMonth.year, viewMonth.month - 1, 1)).toLocaleDateString("en-IN", { timeZone: "UTC", month: "long", year: "numeric" });
   const firstWeekday = new Date(Date.UTC(viewMonth.year, viewMonth.month - 1, 1)).getUTCDay();
   const daysInMonth = new Date(Date.UTC(viewMonth.year, viewMonth.month, 0)).getUTCDate();
@@ -288,49 +295,56 @@ const SchoolCalendar = () => {
         </div>
       </section>
 
-      {activeTab === "school" && (
         <section className="section-padding bg-background">
           <div className="container-custom">
-            <div className="mb-10 mx-auto max-w-3xl">
+            <div className={`mb-10 mx-auto ${tamilOnly ? "max-w-6xl" : "max-w-3xl"}`}>
               <div className="flex items-center justify-between gap-3 mb-5">
-                <h2 className="font-serif text-2xl font-bold text-foreground">{monthLabel}</h2>
+                <div><h2 className="font-serif text-2xl font-bold text-foreground">{monthLabel}</h2>{tamilOnly && <p className="text-sm text-primary mt-1">தமிழ் பஞ்சாங்க மாத நாட்காட்டி · சென்னை</p>}</div>
                 <div className="flex items-center gap-2">
                   <GuidanceButton variant="outline" size="icon" aria-label="Previous month" blockedReason={viewMonth.year === 1900 && viewMonth.month === 1 ? "January 1900 is the earliest supported month." : null} onClick={() => shiftMonth(-1)}><ChevronLeft /></GuidanceButton>
                   <GuidanceButton variant="outline" size="icon" aria-label="Next month" blockedReason={viewMonth.year === 2200 && viewMonth.month === 12 ? "December 2200 is the latest supported month." : null} onClick={() => shiftMonth(1)}><ChevronRight /></GuidanceButton>
                 </div>
               </div>
               <div className="grid grid-cols-7 border-t border-l border-border" role="grid" aria-label={monthLabel}>
-                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(day => <div key={day} role="columnheader" className="text-center text-xs sm:text-sm font-semibold bg-muted text-muted-foreground py-3 border-r border-b border-border">{day}</div>)}
+                {(tamilOnly ? ["ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]).map(day => <div key={day} role="columnheader" className="text-center text-[9px] sm:text-sm font-semibold bg-muted text-muted-foreground py-3 border-r border-b border-border">{day}</div>)}
                 {Array.from({ length: Math.ceil((firstWeekday + daysInMonth) / 7) * 7 }, (_, i) => {
                   const day = i - firstWeekday + 1;
                   const valid = day >= 1 && day <= daysInMonth;
                   const isToday = valid && day === current.day && viewMonth.month === current.month && viewMonth.year === current.year;
-                  const cellDetails = valid ? calendarDetails(dateKey(viewMonth.year, viewMonth.month, day)) : null;
+                  const cellDetails = valid ? (tamilOnly ? { occasions: monthEntries.filter(o => Number(o.monthDay.slice(3)) === day), schoolEvents: [] } : calendarDetails(dateKey(viewMonth.year, viewMonth.month, day))) : null;
+                  const p = valid ? monthPanchangam[day - 1] : null;
                   const hasEvents = cellDetails && (cellDetails.occasions.length > 0 || cellDetails.schoolEvents.length > 0);
                   return <div key={i} role="gridcell" aria-selected={valid && day === selectedDay} className="border-r border-b border-border">
-                    {valid && <button type="button" aria-current={isToday ? "date" : undefined} aria-label={`${day} ${monthLabel}${isToday ? ", Today" : ""}`} aria-pressed={day === selectedDay} onClick={() => selectDate(dateKey(viewMonth.year, viewMonth.month, day))} title={[...(cellDetails?.occasions ?? []), ...(cellDetails?.schoolEvents ?? [])].map(e => e.title).join(" · ")} className={`w-full min-h-14 sm:min-h-20 flex flex-col items-center justify-center gap-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${day === selectedDay ? "bg-primary text-primary-foreground font-bold" : "bg-card text-foreground hover:bg-accent"}`}>
-                      {day}{isToday && <span className="text-[10px] sm:text-xs">Today</span>}{hasEvents && <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-current opacity-60" />}
+                    {valid && <button type="button" aria-current={isToday ? "date" : undefined} aria-label={`${day} ${monthLabel}${isToday ? ", Today" : ""}`} aria-pressed={day === selectedDay} onClick={() => selectDate(dateKey(viewMonth.year, viewMonth.month, day))} title={[...(p ? [`${tamilText(p.tamilMonth)} ${p.tamilDate}`, tamilText(p.tithi), tamilText(p.nakshatra)] : []), ...(cellDetails?.occasions ?? []), ...(cellDetails?.schoolEvents ?? [])].map(e => typeof e === "string" ? e : e.title).join(" · ")} className={`w-full ${tamilOnly ? "min-h-28 sm:min-h-44 p-1 sm:p-2 justify-start" : "min-h-14 sm:min-h-20 justify-center"} flex flex-col items-center gap-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${day === selectedDay ? "bg-primary text-primary-foreground font-bold" : "bg-card text-foreground hover:bg-accent"}`}>
+                      <span className={tamilOnly ? "text-base sm:text-xl font-bold" : ""}>{day}</span>{isToday && <span className="text-[10px] sm:text-xs">{tamilOnly ? "இன்று" : "Today"}</span>}
+                      {p && <><span className="text-[9px] sm:text-xs leading-relaxed break-words max-w-full">{tamilText(p.tamilMonth)} {p.tamilDate}</span><span className="hidden sm:block text-[10px] opacity-80">{p.paksham.startsWith("வளர்பிறை") ? "வளர்பிறை" : "தேய்பிறை"}</span><span className="hidden sm:block text-xs">{tamilText(p.tithi)}</span><span className="hidden lg:block text-[10px] opacity-80">{tamilText(p.nakshatra)}</span></>}
+                      {tamilOnly && cellDetails?.occasions.map(o => <span key={o.id} className="hidden sm:block text-[10px] rounded bg-accent text-accent-foreground px-1 py-0.5 max-w-full break-words">{o.title}</span>)}
+                      {hasEvents && <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-current opacity-60 shrink-0" />}
                     </button>}
                   </div>;
                 })}
               </div>
-              <p className="text-xs text-muted-foreground mt-3">Select a day for details. Dots mark listed observances or provisional school events.</p>
-              <Collapsible className="mt-6 overflow-hidden rounded-xl border bg-muted/25">
+              <p className="text-xs text-muted-foreground mt-3">{tamilOnly ? "ஒரு தேதியைத் தேர்ந்தெடுத்து முழுப் பஞ்சாங்க விவரங்களைக் கீழே காணலாம். புள்ளிகள் தமிழ் விழாக்களைக் குறிக்கின்றன. சிறிய திரைகளில் விரிவான திதி, நட்சத்திர விவரங்கள் தேர்ந்தெடுத்த நாள் அட்டையில் காணலாம்." : "Select a day for details. Dots mark listed observances or provisional school events."}</p>
+              <Collapsible key={activeTab} open={tamilOnly ? true : undefined} className="mt-6 overflow-hidden rounded-xl border bg-muted/25">
                 <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/60">
                   <span className="flex items-center gap-2">
-                    <span className="font-semibold">{monthLabel} · Observances & festivals</span>
+                    <span className="font-semibold">{monthLabel} · {tamilOnly ? "தமிழ் விழாக்கள் & முக்கிய திருநாட்கள்" : "Observances & festivals"}</span>
                     <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{monthEntries.length}</span>
                   </span>
                   <ChevronDown className="h-4 w-4 shrink-0 text-primary transition-transform duration-200 group-data-[state=open]:rotate-180" />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="calendar-observance-content px-4 pb-4">
-                  {monthEntries.length === 0 && <p className="text-sm text-muted-foreground">No listed observance in {monthLabel}.</p>}
-                  <ul className="grid sm:grid-cols-2 gap-2">{monthEntries.map(o => <li key={o.id}><button type="button" className="text-left text-sm rounded-lg border p-3 w-full hover:bg-accent" onClick={() => selectDate(`${viewMonth.year}-${o.monthDay}`)}>{Number(o.monthDay.slice(3))} {calendarMonthNames[viewMonth.month - 1]} · {o.title}</button></li>)}</ul>
+                  {monthEntries.length === 0 && <p className="text-sm text-muted-foreground">{tamilOnly ? "இந்த மாதத்தில் முக்கிய தமிழ் விழா எதுவும் பட்டியலிடப்படவில்லை." : `No listed observance in ${monthLabel}.`}</p>}
+                  <ul className="grid sm:grid-cols-2 gap-2">{monthEntries.map(o => <li key={`${o.id}-${o.monthDay}`}><button type="button" className="text-left text-sm rounded-lg border p-3 w-full hover:bg-accent" onClick={() => selectDate(`${viewMonth.year}-${o.monthDay}`)}>{Number(o.monthDay.slice(3))} {calendarMonthNames[viewMonth.month - 1]} · {o.title}{tamilOnly && "dateStatus" in o && o.dateStatus && <span className="block text-xs text-muted-foreground mt-1">{o.dateStatus === "verified" ? "ஆதாரத்துடன் உறுதிப்படுத்தப்பட்ட தேதி" : "கணிக்கப்பட்ட தேதி · அதிகாரப்பூர்வ உறுதிப்படுத்தல் நிலுவையில்"}</span>}</button></li>)}</ul>
                 </CollapsibleContent>
               </Collapsible>
             </div>
             <h2 className="font-serif text-2xl font-bold text-foreground mb-2">Academic Year {getAcademicYearFull(schoolDate)}</h2>
-            <p className="text-sm text-muted-foreground mb-6">School event and holiday dates are provisional; please confirm with the school.</p>
+            <p className="text-sm text-muted-foreground mb-6">{tamilOnly ? "கல்வியாண்டின் தமிழ் விழாக்கள் · ஜூன் முதல் மே வரை. திருநாள் என்பது பள்ளி விடுமுறை அறிவிப்பு அல்ல. கணிக்கப்பட்ட தேதிகளுக்கு அதிகாரப்பூர்வ உறுதிப்படுத்தல் தேவை." : "School event and holiday dates are provisional; please confirm with the school."}</p>
+            {tamilOnly ? <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">{academicTamilMonths.map(({ month, year, entries }) => <div key={`${year}-${month}`} className="bg-card rounded-2xl shadow-lg overflow-hidden border">
+              <div className="bg-accent text-accent-foreground px-6 py-4"><h3 className="font-serif text-xl font-bold">{calendarMonthNames[month - 1]} {year}</h3><p className="text-xs mt-1">தமிழ் விழாக்கள் & முக்கிய திருநாட்கள் · {entries.length}</p></div>
+              <div className="p-5 space-y-3">{entries.length === 0 && <p className="text-sm text-muted-foreground">முக்கிய தமிழ் விழா எதுவும் பட்டியலிடப்படவில்லை.</p>}{entries.map(o => <button key={`${o.id}-${o.monthDay}`} type="button" className="flex gap-3 items-start w-full text-left rounded p-1 hover:bg-accent" onClick={() => selectDate(`${year}-${o.monthDay}`)}><span className="bg-primary text-primary-foreground text-xs font-bold px-2 py-1 rounded shrink-0">{Number(o.monthDay.slice(3))}</span><span className="text-sm">{o.title}{o.dateStatus && <span className="block text-xs text-muted-foreground">{o.dateStatus === "verified" ? "ஆதாரத்துடன் உறுதிப்படுத்தப்பட்ட தேதி" : "கணிக்கப்பட்ட தேதி · உறுதிப்படுத்தல் நிலுவையில்"}</span>}</span></button>)}</div>
+            </div>)}</div> :
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {calendarMonths.map((monthData, idx) => (
                 <div key={idx} className="bg-card rounded-2xl shadow-lg overflow-hidden card-hover animate-fade-up" style={{ animationDelay: `${idx * 0.05}s` }}>
@@ -350,10 +364,9 @@ const SchoolCalendar = () => {
                   </div>
                 </div>
               ))}
-            </div>
+            </div>}
           </div>
         </section>
-      )}
 
       {activeTab === "panchangam" && (
         <section className="section-padding bg-background">

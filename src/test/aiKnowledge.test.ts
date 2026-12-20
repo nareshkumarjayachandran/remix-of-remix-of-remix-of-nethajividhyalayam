@@ -5,6 +5,12 @@ import { offlineFeatureAnswer } from "@/lib/assistantFeatures";
 import { formatWebsiteKnowledge, loadFreshWebsiteKnowledge, websiteFeatures } from "../../supabase/functions/school-chat/websiteKnowledge";
 
 describe("automatic public assistant knowledge", () => {
+  it("includes the Tamil monthly calendar and academic-year festival sections", () => {
+    const calendar = buildAiKnowledge(["/calendar"]).features.find(f => f.id === "calendar")!;
+    expect(calendar.usage).toContain("monthly grid");
+    expect(calendar.usage).toContain("twelve June-to-May Academic Year festival cards");
+    expect(calendar.usage).toContain("select a day for full details on phones");
+  });
   it("keeps retired bird media and animation code out of the website", () => {
     for (const path of [
       "public/website-guide", "src/assets/kingfisher",
