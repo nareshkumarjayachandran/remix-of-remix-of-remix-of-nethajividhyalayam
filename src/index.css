@@ -5,6 +5,33 @@
 @tailwind utilities;
 
 @layer components {
+  .presentation-tour-badge {
+    --tour-glow: var(--school-orange);
+    color: hsl(var(--primary-foreground));
+    background: linear-gradient(135deg, hsl(var(--school-gold)), hsl(var(--school-orange)) 65%, hsl(var(--school-orange-dark)));
+    border: 1px solid hsl(var(--primary-foreground) / .55);
+    box-shadow: 0 4px 16px hsl(var(--tour-glow) / .55), inset 0 1px 2px hsl(var(--primary-foreground) / .5);
+    transition: box-shadow .2s ease;
+  }
+  .presentation-tour-badge--blue {
+    --tour-blue: 220 90% 54%;
+    --tour-cyan: 195 95% 48%;
+    --tour-glow: var(--tour-blue);
+    background: linear-gradient(135deg, hsl(var(--tour-cyan)), hsl(var(--tour-blue)) 70%, hsl(var(--primary)));
+  }
+  .presentation-tour-badge svg {
+    transform-origin: 50% 75%;
+    animation: presentation-tour-dance 3.2s ease-in-out infinite;
+    filter: drop-shadow(0 2px 2px hsl(var(--school-navy-dark) / .3));
+  }
+  .presentation-tour-badge:hover,
+  .group:hover .presentation-tour-badge {
+    box-shadow: 0 5px 22px hsl(var(--tour-glow) / .75), inset 0 1px 2px hsl(var(--primary-foreground) / .6);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .presentation-tour-badge { transition: none; }
+    .presentation-tour-badge svg { animation: none; }
+  }
   .header-name-3d {
     font-family: "Archivo Black", sans-serif;
     font-weight: 400;
@@ -1458,4 +1485,11 @@
 @keyframes presentation-notes-enter {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
+}
+@keyframes presentation-tour-dance {
+  0%, 55%, 100% { transform: translateY(0) rotate(0); }
+  10% { transform: translateY(-4px) rotate(-12deg); }
+  20% { transform: translateY(-2px) rotate(12deg); }
+  30% { transform: translateY(-4px) rotate(-8deg); }
+  40% { transform: translateY(-1px) rotate(8deg); }
 }

@@ -167,7 +167,7 @@ const Career = () => {
         <div className="container-custom text-center">
           <div className="flex flex-wrap items-center justify-center gap-3 mb-4">
             <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold [text-wrap:balance]">Join Our Team</h1>
-            <Link to="/animated-presentation" aria-label="Presentation Tour" title="Presentation Tour" className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-foreground/10 hover:bg-accent transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+            <Link to="/animated-presentation" aria-label="Presentation Tour" title="Presentation Tour" className="presentation-tour-badge inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
               <Presentation className="h-6 w-6" aria-hidden="true" />
             </Link>
           </div>

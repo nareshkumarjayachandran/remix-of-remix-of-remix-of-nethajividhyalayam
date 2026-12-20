@@ -93,7 +93,7 @@ const HeroSection = () => {
                 <span className="text-sm font-medium">Watch Our School Tour ({heroVideos.length} Videos)</span>
               </button>
               <Link to="/animated-presentation" className="group inline-flex items-center gap-3 text-white/80 hover:text-white transition-colors" aria-label="Presentation Tour">
-                <span className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-accent transition-colors">
+                <span className="presentation-tour-badge w-14 h-14 rounded-full flex items-center justify-center">
                   <Presentation className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <span className="text-sm font-medium">Presentation Tour</span>
