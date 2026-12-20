@@ -50,10 +50,10 @@
       0 0 0.18em hsl(var(--title-face) / .25);
   }
   .home-title-3d--nethaji {
-    --title-face: 213.853211 89.344262% 52.156863%;
-    --title-highlight: 214 100% 90%;
-    --title-edge: 214 90% 40%;
-    --title-depth: 214 85% 25%;
+    --title-face: var(--school-gold);
+    --title-highlight: 45 100% 90%;
+    --title-edge: 36 95% 40%;
+    --title-depth: 29 85% 25%;
   }
   .home-title-3d--vidhyalayam {
     --title-face: var(--school-orange);
