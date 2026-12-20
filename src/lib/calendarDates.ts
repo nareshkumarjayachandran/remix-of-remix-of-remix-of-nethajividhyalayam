@@ -1,4 +1,5 @@
 import { occasionsForDate, annualOccasionsForYear, festivalDateForYear } from "../../supabase/functions/_shared/dailyOccasions";
+import { festivalDayAtChennaiSunrise } from "./panchangam";
 
 export const calendarMonths = [
   { month: "June", tamilMonth: "வைகாசி / ஆனி", events: [
@@ -122,9 +123,16 @@ const TAMIL_FESTIVAL_NAMES: Record<string, string> = {
   deepavali: "தீபாவளி", thaipusam: "தைப்பூசம்", "panguni-uthiram": "பங்குனி உத்திரம்",
   "chithra-pournami": "சித்திரா பௌர்ணமி", "karthigai-deepam": "கார்த்திகை தீபம்",
 };
-const TAMIL_2026_SOURCE = "https://www.drikpanchang.com/tamil/tamil-calendar.html?geoname-id=1264527";
-// Exact-year additions, never repeated as fixed Gregorian dates in later years.
-const TAMIL_2026_ADDITIONS = [
+const TAMIL_EXTRA_NAMES: Record<string, string> = {
+  "arudra-darshan": "திருவாதிரை / ஆருத்ரா தரிசனம்", "thai-amavasai": "தை அமாவாசை",
+  "masi-magam": "மாசி மகம்", "karadaiyan-nombu": "காரடையான் நோன்பு",
+  "vaikasi-visakam": "வைகாசி விசாகம்", "aadi-perukku": "ஆடிப்பெருக்கு",
+  "aadi-amavasai": "ஆடி அமாவாசை", "andal-jayanthi": "ஆண்டாள் ஜெயந்தி / ஆடிப்பூரம்",
+  "varalakshmi-vratam": "வரலட்சுமி விரதம்", "vaikuntha-ekadashi": "வைகுண்ட ஏகாதசி",
+};
+// Reviewed civil-year overrides. An empty list is deliberate: a Margazhi festival
+// can occur zero or twice in a Gregorian year. Never copy last year's MM-DD.
+const TAMIL_YEAR_ADDITIONS: Record<number, readonly (readonly [string, string, string])[]> = { 2026: [
   ["01-03", "arudra-darshan", "திருவாதிரை / ஆருத்ரா தரிசனம்"],
   ["01-18", "thai-amavasai", "தை அமாவாசை"],
   ["03-03", "masi-magam", "மாசி மகம்"],
@@ -135,18 +143,102 @@ const TAMIL_2026_ADDITIONS = [
   ["08-14", "andal-jayanthi", "ஆண்டாள் ஜெயந்தி / ஆடிப்பூரம்"],
   ["08-28", "varalakshmi-vratam", "வரலட்சுமி விரதம்"],
   ["12-20", "vaikuntha-ekadashi", "வைகுண்ட ஏகாதசி"],
-] as const;
+  ["12-24", "arudra-darshan", "திருவாதிரை / ஆருத்ரா தரிசனம்"],
+], 2027: [
+  ["02-06", "thai-amavasai", "தை அமாவாசை"],
+  ["02-21", "masi-magam", "மாசி மகம்"],
+  ["03-15", "karadaiyan-nombu", "காரடையான் நோன்பு"],
+  ["05-20", "vaikasi-visakam", "வைகாசி விசாகம்"],
+  ["08-02", "aadi-amavasai", "ஆடி அமாவாசை"],
+  ["08-03", "aadi-perukku", "ஆடிப்பெருக்கு"],
+  ["08-05", "andal-jayanthi", "ஆண்டாள் ஜெயந்தி / ஆடிப்பூரம்"],
+  ["08-13", "varalakshmi-vratam", "வரலட்சுமி விரதம்"],
+], 2028: [
+  ["01-08", "vaikuntha-ekadashi", "வைகுண்ட ஏகாதசி"],
+  ["12-27", "vaikuntha-ekadashi", "வைகுண்ட ஏகாதசி"],
+  ["01-11", "arudra-darshan", "திருவாதிரை / ஆருத்ரா தரிசனம்"],
+  ["01-26", "thai-amavasai", "தை அமாவாசை"],
+  ["03-10", "masi-magam", "மாசி மகம்"],
+  ["03-14", "karadaiyan-nombu", "காரடையான் நோன்பு"],
+  ["06-05", "vaikasi-visakam", "வைகாசி விசாகம்"],
+  ["07-21", "aadi-amavasai", "ஆடி அமாவாசை"],
+  ["07-25", "andal-jayanthi", "ஆண்டாள் ஜெயந்தி / ஆடிப்பூரம்"],
+  ["08-02", "aadi-perukku", "ஆடிப்பெருக்கு"],
+  ["08-04", "varalakshmi-vratam", "வரலட்சுமி விரதம்"],
+] };
+
+function tamilFestivalSource(year: number, id: string, monthDay: string) {
+  if (year === 2026 && id === "arudra-darshan" && monthDay === "12-24") return "https://navapanchangam.com/answers/festival-calendar";
+  if (year === 2027 && id === "masi-magam") return "https://kalyanayogam.com/festival/masi-magam-2027";
+  if (year === 2027) return "https://www.drikpanchang.com/tamil/tamil-calendar.html?year=2027&geoname-id=1264527";
+  if (year === 2028 && id === "vaikuntha-ekadashi") return monthDay === "01-08"
+    ? "https://www.opensanatan.com/panchang/chennai/2028-01-08"
+    : "https://www.drikpanchang.com/festivals/month/festivals-december.html?year=2028";
+  if (year === 2028 && id === "andal-jayanthi") return "https://panjangam.com/festivals/aadi-pooram/2028/";
+  if (year === 2028 && (id === "aadi-perukku" || id === "varalakshmi-vratam")) return "https://www.drikpanchang.com/festivals/month/festivals-august.html?year=2028";
+  if (year === 2028 && id === "karadaiyan-nombu") return "https://www.prokerala.com/when-is/karadaiyan-nombu.html";
+  if (year === 2028) return "https://kalyanayogam.com/festivals/2028";
+  return `https://www.drikpanchang.com/tamil/tamil-calendar.html?year=${year}&geoname-id=1264527`;
+}
+
+type TamilExtra = { id: string; monthDay: string; title: string; category: "lunar";
+  description: string; source: string; dateStatus: "verified" | "computed" };
+const tamilYearCache = new Map<number, TamilExtra[]>();
+export function tamilAdditionalFestivalsForYear(year: number): TamilExtra[] {
+  if (!Number.isInteger(year) || year < 1900 || year > 2200) return [];
+  const cached = tamilYearCache.get(year);
+  if (cached) return cached;
+  const reviewed = TAMIL_YEAR_ADDITIONS[year];
+  const entries: TamilExtra[] = (reviewed ?? []).map(([monthDay, id, title]) => ({
+    id, monthDay, title, category: "lunar", description: "", source: tamilFestivalSource(year, id, monthDay), dateStatus: "verified",
+  }));
+  // Every other year is calculated independently using Chennai sunrise and Tamil
+  // solar months. These are candidates, NOT temple or government verification.
+  const previous = new Set<string>();
+  const end = Date.UTC(year + 1, 0, 1);
+  for (let time = Date.UTC(year, 0, 1); time < end; time += 86400000) {
+    const date = new Date(time).toISOString().slice(0, 10);
+    const p = festivalDayAtChennaiSunrise(date);
+    const ids = [
+      p.month === 8 && p.nakshatra === 5 && "arudra-darshan",
+      p.month === 9 && p.tithi === 29 && "thai-amavasai",
+      p.month === 10 && p.nakshatra === 9 && "masi-magam",
+      p.month === 11 && p.day === 1 && "karadaiyan-nombu",
+      p.month === 1 && p.nakshatra === 15 && "vaikasi-visakam",
+      p.month === 3 && p.day === 18 && "aadi-perukku",
+      p.month === 3 && p.tithi === 29 && "aadi-amavasai",
+      p.month === 3 && p.nakshatra === 10 && "andal-jayanthi",
+      p.month === 8 && p.tithi === 10 && "vaikuntha-ekadashi",
+    ].filter(Boolean) as string[];
+    for (const id of ids) {
+      // Nakshatra/tithi may span two sunrises. Show one candidate per occurrence.
+      if (previous.has(id) || (reviewed && (reviewed.some(e => e[1] === id && e[0].slice(0, 2) === date.slice(5, 7)) || id === "vaikuntha-ekadashi" || (year === 2027 && id === "arudra-darshan")))) continue;
+      entries.push({ id, monthDay: date.slice(5), title: TAMIL_EXTRA_NAMES[id], category: "lunar", description: "", source: "", dateStatus: "computed" });
+    }
+    previous.clear();
+    ids.forEach(id => previous.add(id));
+  }
+  // Varalakshmi uses the Friday on/before Shravana Purnima, not a fixed date.
+  if (!reviewed?.some(e => e[1] === "varalakshmi-vratam")) {
+    const fullMoon = festivalDateForYear("avani-avittam", year);
+    if (fullMoon) {
+      const friday = new Date(`${fullMoon.date}T00:00:00Z`);
+      friday.setUTCDate(friday.getUTCDate() - (friday.getUTCDay() - 5 + 7) % 7);
+      entries.push({ id: "varalakshmi-vratam", monthDay: friday.toISOString().slice(5, 10), title: TAMIL_EXTRA_NAMES["varalakshmi-vratam"], category: "lunar", description: "", source: "", dateStatus: "computed" });
+    }
+  }
+  entries.sort((a, b) => a.monthDay.localeCompare(b.monthDay));
+  if (tamilYearCache.size >= 8) tamilYearCache.delete(tamilYearCache.keys().next().value!);
+  tamilYearCache.set(year, entries);
+  return entries;
+}
 
 export function tamilPanchangamOccasions(date: string) {
   if (!validCalendarDate(date)) return [];
   const listed = calendarDetails(date).occasions
     .filter(o => Boolean(TAMIL_FESTIVAL_NAMES[o.id]))
     .map(o => ({ ...o, title: TAMIL_FESTIVAL_NAMES[o.id] }));
-  const extras = date.startsWith("2026-") ? TAMIL_2026_ADDITIONS
-    .filter(([monthDay]) => date.slice(5) === monthDay)
-    .map(([monthDay, id, title]) => ({ id, monthDay, title, category: "lunar" as const,
-      description: "", source: id === "vaikuntha-ekadashi"
-        ? "https://www.drikpanchang.com/ekadashis/vaikuntha/vaikuntha-ekadashi-date-time.html"
-        : TAMIL_2026_SOURCE, dateStatus: "verified" as const })) : [];
+  const extras = tamilAdditionalFestivalsForYear(Number(date.slice(0, 4)))
+    .filter(o => date.slice(5) === o.monthDay);
   return [...listed, ...extras];
 }

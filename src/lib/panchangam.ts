@@ -159,6 +159,17 @@ export interface TodayPanchangam {
   rahuKalam: string; sunrise: string; sunset: string;
 }
 
+// Lightweight inputs for festival candidates; do not calculate display transition times.
+export function festivalDayAtChennaiSunrise(civilDate: string) {
+  const start = new Date(`${civilDate}T00:00:00+05:30`);
+  if (Number.isNaN(start.getTime())) throw new Error("Invalid civil date");
+  const sunrise = SearchRiseSet(Body.Sun, CHENNAI, 1, start, 1)?.date ?? new Date(start.getTime() + 6 * 3600000);
+  const positions = longitudes(sunrise);
+  const solar = solarDate(sunrise);
+  return { month: solar.index, day: solar.day, tithi: Math.floor(positions.elongation / 12),
+    nakshatra: Math.floor(positions.moon / (360 / 27)) };
+}
+
 // Date browsing uses sunrise, rather than the visitor's current time or timezone.
 export function calculateDatePanchangam(civilDate: string): TodayPanchangam {
   const start = new Date(`${civilDate}T00:00:00+05:30`);

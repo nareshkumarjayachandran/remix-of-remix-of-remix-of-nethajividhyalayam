@@ -274,6 +274,7 @@ const SchoolCalendar = () => {
                     {o.source && <a className="ml-2 text-xs underline text-primary" href={o.source} target="_blank" rel="noopener noreferrer">{tamilOnly ? `${o.title} — ஆதாரம்` : `Source for ${o.title}`}</a>}
                   </li>)}</ul>
                   <p className="text-xs text-muted-foreground mt-3">{tamilOnly ? "திருநாள் என்பதால் பள்ளிக்கு விடுமுறை என்று கருத வேண்டாம். பள்ளியின் அறிவிப்பை உறுதிப்படுத்தவும்." : "An observance or festival does not automatically mean the school is closed."}</p>
+                  {tamilOnly && <p className="text-xs text-muted-foreground mt-2">{viewMonth.year} ஆண்டிற்கான தேதிகள் தனித்தனியாகத் தேர்ந்தெடுக்கப்படுகின்றன. ஆதாரம் இல்லாத தேதிகள் சென்னை பஞ்சாங்கக் கணிப்புகள் மட்டுமே; கோவில் மரபு மற்றும் பஞ்சாங்க முறையால் தேதி மாறலாம். எல்லா ஆண்டுகளும் அதிகாரப்பூர்வமாக உறுதிப்படுத்தப்பட்டவை அல்ல.</p>}
                 </CollapsibleContent>
               </Collapsible>
             </div>
