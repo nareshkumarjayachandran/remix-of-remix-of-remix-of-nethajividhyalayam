@@ -1350,7 +1350,7 @@
   .presentation-notes > div { flex: 1; }
   .presentation-notes > div > p:first-child { color: hsl(var(--accent)); font-size: .65rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
   .presentation-notes h2 { margin-top: .35rem; color: hsl(var(--primary)); font-family: "Poppins", sans-serif; font-size: .9rem; font-weight: 700; }
-  .presentation-notes > div > p:last-child { margin-top: .65rem; color: hsl(var(--muted-foreground)); font-size: .82rem; line-height: 1.65; }
+  .presentation-notes > div > p:last-child { margin-top: .65rem; color: hsl(var(--muted-foreground)); font-size: .82rem; line-height: 1.65; white-space: pre-line; }
   .presentation-notes .presentation-icon-button { min-width: 34px; min-height: 34px; }
   .presentation-status { position: absolute; z-index: 50; top: 86px; left: 50%; width: min(520px, calc(100% - 2rem)); padding: .75rem 1rem; border-radius: .75rem; color: hsl(var(--primary-foreground)); background: hsl(var(--primary)); font-size: .78rem; text-align: center; transform: translateX(-50%); }
 

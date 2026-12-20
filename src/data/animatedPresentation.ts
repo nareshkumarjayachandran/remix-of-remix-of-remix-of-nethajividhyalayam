@@ -130,7 +130,23 @@ export const presentationSlides: PresentationSlide[] = [
     title: "Come and see where",
     highlight: "your child can flourish.",
     summary: "Visit our Kovilambakkam campus, meet our teachers and discover a joyful, value-rooted learning environment for your child.",
-    notes: "Invite parents to visit the campus or begin an admission enquiry. Share the office hours and phone number, then use the on-screen links for Admissions or Contact.",
+    notes: `Dear Parents, choosing the right school is one of the most important decisions you make for your child's future.
+
+At Nethaji Vidhyalayam Nursery & Primary School, we believe every child deserves a happy childhood, a strong educational foundation and the confidence to achieve their dreams.
+
+We warmly invite you to visit our campus, meet our teachers and experience our learning environment firsthand.
+• 📍 Campus — Kovilambakkam, Chennai
+• 🗓️ Office days — Monday to Saturday
+• 🕘 Office hours — 8:50 AM to 3:30 PM
+• 📞 Contact — +91 98415 94945
+
+Click Explore Admissions to begin your child's admission enquiry or Plan Your Visit to connect with us.
+
+We look forward to welcoming your family into the Nethaji Vidhyalayam family.
+
+Together, let us nurture today's little learners into tomorrow's confident leaders.
+
+Thank you for your time and trust.`,
     image: "/photos/events/Annual_Day_Celebration_2024.jpg",
     imageAlt: "Pupils performing on stage during a Nethaji Vidhyalayam celebration",
     facts: [
