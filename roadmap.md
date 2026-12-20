@@ -536,3 +536,7 @@
 # Always-open Tamil festivals
 - [x] Keep Tamil festivals open in Panchangam across date changes and reloads; desktop/phone checks pass, including header clicks and the independent School Calendar toggle.
 - [x] Refresh and deploy live assistant instructions; 55 release tests and the build pass. Automatic Hostinger release starts after Git sync; completion remains covered by the pending release task above.
+
+# Permanent Kingfisher cleanup
+- [x] Remove all Kingfisher media directories, unused components, animation helpers, configurations and obsolete tests; retain only retired-feature assistant guidance.
+- [x] All 56 release tests pass; desktop/phone homepage and menu checks pass with no bird media requests. Updated school-chat deployed successfully; save the automatic Hostinger release with the cleanup commit.

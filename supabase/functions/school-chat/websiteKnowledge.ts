@@ -2,9 +2,9 @@
 export const websiteFeatures = [
   {
     id: "kingfisher-guide", path: "/", title: "Kingfisher Website Guide",
-    description: "The Kingfisher Website Guide is permanently hidden across the website at the owner's request.",
+    description: "The Kingfisher Website Guide is permanently removed across the website at the owner's request.",
     usage: "There is no resting bird, bird control or automatic idle tour on the current website. No visitor action can activate it.",
-    behaviour: "Flight, icon introductions, fishing and resting animations are inactive. Do not tell visitors to wait 15 seconds or click a bird. Only an explicit future owner request can restore this feature.",
+    behaviour: "All Kingfisher media assets and unused animation code have been removed. Flight, icon introductions, fishing and resting animations are unavailable. Do not tell visitors to wait 15 seconds or click a bird. Only an explicit future owner request can restore this feature.",
   },
   { id: "live-translator", path: "/live-translator", title: "Nethaji Live Translator",
     description: "Multilingual interpreter, two-way conversation, live voice and notes, photo and video translation with compact language selectors.",

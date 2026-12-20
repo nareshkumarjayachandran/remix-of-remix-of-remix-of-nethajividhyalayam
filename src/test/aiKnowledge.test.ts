@@ -1,27 +1,36 @@
 import { describe, expect, it, vi } from "vitest";
+import { existsSync } from "node:fs";
 import { buildAiKnowledge } from "@/lib/aiKnowledge";
 import { offlineFeatureAnswer } from "@/lib/assistantFeatures";
 import { formatWebsiteKnowledge, loadFreshWebsiteKnowledge, websiteFeatures } from "../../supabase/functions/school-chat/websiteKnowledge";
 
 describe("automatic public assistant knowledge", () => {
-  it("retains hidden bird status and public tool guidance in offline fallback", () => {
-    expect(offlineFeatureAnswer("How do I start the kingfisher?" )).toContain("permanently hidden");
+  it("keeps retired bird media and animation code out of the website", () => {
+    for (const path of [
+      "public/website-guide", "src/assets/kingfisher",
+      "src/components/common/WebsiteGuide.tsx",
+      "src/components/common/kingfisherAnimation.ts",
+      "src/components/common/kingfisherV3.ts",
+    ]) expect(existsSync(path)).toBe(false);
+  });
+  it("retains removed bird status and public tool guidance in offline fallback", () => {
+    expect(offlineFeatureAnswer("How do I start the kingfisher?" )).toContain("permanently removed");
     expect(offlineFeatureAnswer("Nethaji translator" )).toContain("/live-translator");
     expect(offlineFeatureAnswer("school admission" )).toBeNull();
   });
-  it("includes non-page bird controls and public tools in every generated release", () => {
+  it("includes retired feature status and public tools in every generated release", () => {
     const knowledge = buildAiKnowledge(["/", "/live-translator", "/worksheet-maker"]);
     expect(knowledge.features).toEqual(websiteFeatures);
     const bird = knowledge.features.find((f) => f.id === "kingfisher-guide")!;
-    expect(bird.description).toContain("permanently hidden");
+    expect(bird.description).toContain("permanently removed");
     expect(bird.usage).toContain("No visitor action can activate it");
-    expect(bird.behaviour).toContain("animations are inactive");
+    expect(bird.behaviour).toContain("animation code have been removed");
     expect(bird.behaviour).toBe(websiteFeatures.find(feature => feature.id === "kingfisher-guide")!.behaviour);
   });
 
   it("does not restore bird instructions from an older published release", () => {
     const text = formatWebsiteKnowledge({ features: [{ ...websiteFeatures[0], usage: "Click the flying bird to start" }] });
-    expect(text).toContain("permanently hidden");
+    expect(text).toContain("permanently removed");
     expect(text).not.toContain("Click the flying bird to start");
   });
 
