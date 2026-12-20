@@ -81,22 +81,22 @@ const HeroSection = () => {
             </div>
 
             {/* Watch Tour Button */}
-            <div className="pt-4 sm:pt-8 lg:pt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
+            <div className="pt-4 sm:pt-8 lg:pt-4 flex flex-wrap sm:flex-nowrap items-center justify-center gap-x-4 md:gap-x-8 gap-y-4">
               <button
                 onClick={() => { setShowGallery(true); setCurrentVideo(0); }}
                 className="group inline-flex items-center gap-3 text-white/80 hover:text-white transition-colors"
                 aria-label="Watch school tour videos"
               >
-                <div className="presentation-tour-badge w-14 h-14 rounded-full flex items-center justify-center">
+                <div className="presentation-tour-badge w-14 h-14 shrink-0 rounded-full flex items-center justify-center" style={{ background: "transparent", borderWidth: 2 }}>
                   <Play className="h-6 w-6 fill-current" />
                 </div>
-                <span className="text-sm font-medium">Watch Our School Tour ({heroVideos.length} Videos)</span>
+                <span className="text-sm font-medium whitespace-nowrap">Watch Our School Tour</span>
               </button>
               <Link to="/animated-presentation" className="group inline-flex items-center gap-3 text-white/80 hover:text-white transition-colors" aria-label="Presentation Tour">
-                <span className="presentation-tour-badge w-14 h-14 rounded-full flex items-center justify-center">
+                <span className="presentation-tour-badge w-14 h-14 shrink-0 rounded-full flex items-center justify-center">
                   <Presentation className="h-6 w-6" aria-hidden="true" />
                 </span>
-                <span className="text-sm font-medium">Presentation Tour</span>
+                <span className="text-sm font-medium whitespace-nowrap">Presentation Tour</span>
               </Link>
             </div>
           </div>
