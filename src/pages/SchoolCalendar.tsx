@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sun, Moon, Star, Calendar, Clock, ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { calculateDatePanchangam, getChennaiDateParts } from "@/lib/panchangam";
-import { calendarMonths, calendarMonthNames, calendarDetails, dateKey, validCalendarDate, monthOccasions } from "@/lib/calendarDates";
+import { calendarMonths, calendarMonthNames, calendarDetails, dateKey, validCalendarDate, monthOccasions, tamilPanchangamOccasions } from "@/lib/calendarDates";
 import { getAcademicYearFull, getAcademicYearStartYear } from "@/lib/schoolDates";
 
 
@@ -141,6 +141,8 @@ const SchoolCalendar = () => {
   const viewMonth = { year: Number(selectedDate.slice(0, 4)), month: Number(selectedDate.slice(5, 7)) };
   const selectedDay = Number(selectedDate.slice(8));
   const details = useMemo(() => calendarDetails(selectedDate), [selectedDate]);
+  const tamilOnly = activeTab === "panchangam";
+  const displayedOccasions = useMemo(() => tamilOnly ? tamilPanchangamOccasions(selectedDate) : details.occasions, [tamilOnly, selectedDate, details]);
   const monthEntries = useMemo(() => monthOccasions(viewMonth.year, viewMonth.month), [viewMonth.year, viewMonth.month]);
   const selectDate = (value: string) => {
     if (!validCalendarDate(value)) return;
@@ -259,19 +261,19 @@ const SchoolCalendar = () => {
               <Collapsible className="overflow-hidden rounded-xl border bg-muted/25">
                 <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/60">
                   <span className="flex items-center gap-2">
-                    <span className="font-semibold text-primary">Observances & festivals</span>
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{details.occasions.length}</span>
+                    <span className="font-semibold text-primary">{tamilOnly ? "தமிழ் விழாக்கள் & முக்கிய திருநாட்கள்" : "Observances & festivals"}</span>
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{displayedOccasions.length}</span>
                   </span>
                   <ChevronDown className="h-4 w-4 shrink-0 text-primary transition-transform duration-200 group-data-[state=open]:rotate-180" />
                 </CollapsibleTrigger>
                 <CollapsibleContent className="calendar-observance-content px-4 pb-4">
-                  {details.occasions.length === 0 && <p className="text-sm text-muted-foreground">No listed observance for this date.</p>}
-                  <ul className="space-y-2">{details.occasions.map(o => <li key={o.id} className="text-sm border-l-2 border-primary pl-3">
+                  {displayedOccasions.length === 0 && <p className="text-sm text-muted-foreground">{tamilOnly ? "இந்த நாளில் முக்கிய தமிழ் விழா எதுவும் பட்டியலிடப்படவில்லை." : "No listed observance for this date."}</p>}
+                  <ul className="space-y-2">{displayedOccasions.map(o => <li key={o.id} className="text-sm border-l-2 border-primary pl-3">
                     <span className="font-medium">{o.title}</span>
-                    {o.dateStatus && <span className="block text-xs text-muted-foreground">{o.dateStatus === "verified" ? "Source-backed festival date" : "Calculated festival date · awaiting official confirmation"}{o.id.startsWith("eid-") ? " · subject to moon sighting" : ""}</span>}
-                    {o.source && <a className="ml-2 text-xs underline text-primary" href={o.source} target="_blank" rel="noopener noreferrer">Source for {o.title}</a>}
+                    {o.dateStatus && <span className="block text-xs text-muted-foreground">{tamilOnly ? (o.dateStatus === "verified" ? "ஆதாரத்துடன் உறுதிப்படுத்தப்பட்ட தேதி" : "கணிக்கப்பட்ட தேதி · அதிகாரப்பூர்வ உறுதிப்படுத்தல் நிலுவையில்") : (o.dateStatus === "verified" ? "Source-backed festival date" : "Calculated festival date · awaiting official confirmation")}{o.id.startsWith("eid-") ? " · subject to moon sighting" : ""}</span>}
+                    {o.source && <a className="ml-2 text-xs underline text-primary" href={o.source} target="_blank" rel="noopener noreferrer">{tamilOnly ? `${o.title} — ஆதாரம்` : `Source for ${o.title}`}</a>}
                   </li>)}</ul>
-                  <p className="text-xs text-muted-foreground mt-3">An observance or festival does not automatically mean the school is closed.</p>
+                  <p className="text-xs text-muted-foreground mt-3">{tamilOnly ? "திருநாள் என்பதால் பள்ளிக்கு விடுமுறை என்று கருத வேண்டாம். பள்ளியின் அறிவிப்பை உறுதிப்படுத்தவும்." : "An observance or festival does not automatically mean the school is closed."}</p>
                 </CollapsibleContent>
               </Collapsible>
             </div>

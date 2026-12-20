@@ -111,3 +111,42 @@ export function monthOccasions(year: number, month: number) {
   const prefix = String(month).padStart(2, "0");
   return annualOccasionsForYear(year).filter(o => o.monthDay.startsWith(`${prefix}-`) && validCalendarDate(`${year}-${o.monthDay}`));
 }
+
+// Presentation filter only: the complete school/Studio/broadcast calendar is unchanged.
+const TAMIL_FESTIVAL_NAMES: Record<string, string> = {
+  pongal: "தைப் பொங்கல்", bhogi: "போகி", "mattu-pongal": "மாட்டுப் பொங்கல் / திருவள்ளுவர் தினம்",
+  "kaanum-pongal": "காணும் பொங்கல்", "tamil-new-year": "தமிழ்ப் புத்தாண்டு",
+  "vinayaka-chaturthi": "விநாயகர் சதுர்த்தி", "maha-shivaratri": "மகா சிவராத்திரி",
+  "krishna-jayanthi": "கிருஷ்ண ஜெயந்தி", "navratri-start": "நவராத்திரி தொடக்கம்",
+  "saraswati-puja": "சரஸ்வதி பூஜை / ஆயுத பூஜை", navratri: "விஜயதசமி",
+  deepavali: "தீபாவளி", thaipusam: "தைப்பூசம்", "panguni-uthiram": "பங்குனி உத்திரம்",
+  "chithra-pournami": "சித்திரா பௌர்ணமி", "karthigai-deepam": "கார்த்திகை தீபம்",
+};
+const TAMIL_2026_SOURCE = "https://www.drikpanchang.com/tamil/tamil-calendar.html?geoname-id=1264527";
+// Exact-year additions, never repeated as fixed Gregorian dates in later years.
+const TAMIL_2026_ADDITIONS = [
+  ["01-03", "arudra-darshan", "திருவாதிரை / ஆருத்ரா தரிசனம்"],
+  ["01-18", "thai-amavasai", "தை அமாவாசை"],
+  ["03-03", "masi-magam", "மாசி மகம்"],
+  ["03-14", "karadaiyan-nombu", "காரடையான் நோன்பு"],
+  ["05-30", "vaikasi-visakam", "வைகாசி விசாகம்"],
+  ["08-03", "aadi-perukku", "ஆடிப்பெருக்கு"],
+  ["08-12", "aadi-amavasai", "ஆடி அமாவாசை"],
+  ["08-14", "andal-jayanthi", "ஆண்டாள் ஜெயந்தி / ஆடிப்பூரம்"],
+  ["08-28", "varalakshmi-vratam", "வரலட்சுமி விரதம்"],
+  ["12-20", "vaikuntha-ekadashi", "வைகுண்ட ஏகாதசி"],
+] as const;
+
+export function tamilPanchangamOccasions(date: string) {
+  if (!validCalendarDate(date)) return [];
+  const listed = calendarDetails(date).occasions
+    .filter(o => Boolean(TAMIL_FESTIVAL_NAMES[o.id]))
+    .map(o => ({ ...o, title: TAMIL_FESTIVAL_NAMES[o.id] }));
+  const extras = date.startsWith("2026-") ? TAMIL_2026_ADDITIONS
+    .filter(([monthDay]) => date.slice(5) === monthDay)
+    .map(([monthDay, id, title]) => ({ id, monthDay, title, category: "lunar" as const,
+      description: "", source: id === "vaikuntha-ekadashi"
+        ? "https://www.drikpanchang.com/ekadashis/vaikuntha/vaikuntha-ekadashi-date-time.html"
+        : TAMIL_2026_SOURCE, dateStatus: "verified" as const })) : [];
+  return [...listed, ...extras];
+}

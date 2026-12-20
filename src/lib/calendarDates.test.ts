@@ -1,8 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { calendarDetails, matchesDayRange, monthOccasions, validCalendarDate } from "./calendarDates";
+import { calendarDetails, matchesDayRange, monthOccasions, validCalendarDate, tamilPanchangamOccasions } from "./calendarDates";
 import { calculateDatePanchangam } from "./panchangam";
 
 describe("selected-date school calendar", () => {
+  it("shows only Tamil festivals in Panchangam without filtering the school calendar", () => {
+    expect(tamilPanchangamOccasions("2026-12-24")).toEqual([]);
+    expect(calendarDetails("2026-12-24").occasions.length).toBeGreaterThan(0);
+    expect(tamilPanchangamOccasions("2026-01-15").map(o => o.title)).toContain("தைப் பொங்கல்");
+    expect(tamilPanchangamOccasions("2026-12-25")).toEqual([]);
+  });
+  it("includes source-backed Vaikuntha Ekadashi only in its confirmed year", () => {
+    expect(tamilPanchangamOccasions("2026-12-20")).toEqual([expect.objectContaining({ title: "வைகுண்ட ஏகாதசி", dateStatus: "verified" })]);
+    expect(tamilPanchangamOccasions("2027-12-20").some(o => o.id === "vaikuntha-ekadashi")).toBe(false);
+    expect(tamilPanchangamOccasions("2026-08-03").map(o => o.title)).toContain("ஆடிப்பெருக்கு");
+  });
   it("accepts leap dates only in actual leap years and rejects invalid civil dates", () => {
     expect(validCalendarDate("2028-02-29")).toBe(true);
     for (const value of ["2029-02-29", "2029-12-32", "2029-13-01", "1899-12-31", "2201-01-01", "not-a-date"]) {

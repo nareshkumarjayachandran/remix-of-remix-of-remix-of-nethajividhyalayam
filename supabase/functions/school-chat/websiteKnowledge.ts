@@ -33,7 +33,7 @@ export const websiteFeatures = [
     description: "Protected school fee-management portal for authorised staff.",
     usage: "Staff sign in at FeeDesk. Parents use /admissions#fees for school fee payment.", behaviour: "Student details, balances, receipts, payment records and staff identities are private. The public assistant cannot read, approve or change them." },
   { id: "calendar", path: "/calendar", title: "School Calendar and Chennai Panchangam",
-    description: "Selected-date events and Chennai/India-time Panchangam, with year-aware festival dates.",
+    description: "Selected-date events and Chennai/India-time Panchangam, with year-aware festival dates. Panchangam's selected-date festival panel shows only main Tamil traditional celebrations with Tamil names, not global observances; School Calendar retains the complete list. Vaikuntha Ekadashi is source-backed for 20 December 2026; unverified future dates are not repeated.",
     usage: "Choose a date or month, open the calendar/Panchangam view, or return to Today.", behaviour: "Future recurring schedules are provisional unless confirmed by the school; do not infer a school closure from a festival alone." },
 ] as const;
 
