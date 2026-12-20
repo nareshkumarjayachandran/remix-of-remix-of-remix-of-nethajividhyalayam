@@ -43,7 +43,7 @@ export const calendarMonths = [
     { date: "6", title: "Dr. B.R. Ambedkar Memorial Day (அம்பேத்கர் நினைவு நாள்)" },
     { date: "10", title: "Rajaji Birth Anniversary (ராஜாஜி பிறந்த நாள்)" },
     { date: "11", title: "Subramania Bharati Birth Anniversary" },
-    { date: "15", title: "Christmas Celebrations" },
+    { date: "15", title: "Campus Christmas Gathering (Pre-Break)" },
     { date: "22-31", title: "Winter Holidays" },
     { date: "24", title: "Periyar Memorial Day (பெரியார் நினைவு நாள்)" },
   ]},

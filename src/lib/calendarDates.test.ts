@@ -19,7 +19,7 @@ describe("selected-date school calendar", () => {
   });
   it("shows actual observances separately from provisional school Christmas activities", () => {
     expect(calendarDetails("2029-12-25").occasions.map(o => o.title)).toContain("Christmas");
-    expect(calendarDetails("2029-12-15").schoolEvents.map(e => e.title)).toContain("Christmas Celebrations");
+    expect(calendarDetails("2029-12-15").schoolEvents.map(e => e.title)).toContain("Campus Christmas Gathering (Pre-Break)");
     expect(calendarDetails("2029-12-15").occasions.map(o => o.title)).not.toContain("Christmas");
     expect(calendarDetails("2029-12-07").occasions.map(o => o.title)).toContain("International Civil Aviation Day");
   });
