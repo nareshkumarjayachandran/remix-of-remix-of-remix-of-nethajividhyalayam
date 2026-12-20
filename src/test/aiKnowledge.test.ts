@@ -5,6 +5,16 @@ import { offlineFeatureAnswer } from "@/lib/assistantFeatures";
 import { formatWebsiteKnowledge, loadFreshWebsiteKnowledge, websiteFeatures } from "../../supabase/functions/school-chat/websiteKnowledge";
 
 describe("automatic public assistant knowledge", () => {
+  it("includes the animated presentation and its public navigation guidance", () => {
+    const knowledge = buildAiKnowledge(["/animated-presentation"]);
+    expect(knowledge.pages[0].title).toBe("Animated School Introduction for Parents");
+    const presentation = knowledge.features.find((feature) => feature.id === "animated-presentation")!;
+    expect(presentation.usage).toContain("horizontal touch swipe");
+    expect(presentation.behaviour).toContain("Reduced-motion");
+    expect(presentation.behaviour).toContain("does not auto-advance");
+    expect(offlineFeatureAnswer("Where is the animated school presentation?")).toContain("/animated-presentation");
+  });
+
   it("includes the Tamil monthly calendar and academic-year festival sections", () => {
     const calendar = buildAiKnowledge(["/calendar"]).features.find(f => f.id === "calendar")!;
     expect(calendar.usage).toContain("monthly grid");
@@ -35,7 +45,8 @@ describe("automatic public assistant knowledge", () => {
   });
 
   it("does not restore bird instructions from an older published release", () => {
-    const text = formatWebsiteKnowledge({ features: [{ ...websiteFeatures[0], usage: "Click the flying bird to start" }] });
+    const retiredBird = websiteFeatures.find((feature) => feature.id === "kingfisher-guide")!;
+    const text = formatWebsiteKnowledge({ features: [{ ...retiredBird, usage: "Click the flying bird to start" }] });
     expect(text).toContain("permanently removed");
     expect(text).not.toContain("Click the flying bird to start");
   });
@@ -70,7 +81,7 @@ describe("automatic public assistant knowledge", () => {
   });
 
   it("reads updated feature instructions from the release and retains missing catalog entries", () => {
-    const feature = { ...websiteFeatures[1], usage: "Newly released start instructions" };
+    const feature = { ...websiteFeatures.find((item) => item.id === "live-translator")!, usage: "Newly released start instructions" };
     const text = formatWebsiteKnowledge({ features: [feature] });
     expect(text).toContain("Newly released start instructions");
     expect(text).toContain("Nethaji Live Translator");

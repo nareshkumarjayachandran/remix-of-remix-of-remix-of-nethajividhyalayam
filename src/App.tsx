@@ -15,6 +15,7 @@ import faviconLogo from "./assets/nethaji_logo2_circle.webp";
 
 // Lazy-loaded pages for code splitting
 const About = lazy(() => import("./pages/About"));
+const AnimatedPresentation = lazy(() => import("./pages/AnimatedPresentation"));
 const AboutTopicPage = lazy(() => import("./components/about/AboutTopicPage"));
 const Admissions = lazy(() => import("./pages/Admissions"));
 const Gallery = lazy(() => import("./pages/Gallery"));
@@ -64,6 +65,7 @@ const App = () => {
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/about" element={<About />} />
+              <Route path="/animated-presentation" element={<AnimatedPresentation />} />
               <Route path="/about/history" element={<AboutTopicPage topic="history" />} />
               <Route path="/about/story" element={<AboutTopicPage topic="story" />} />
               <Route path="/about/vision" element={<Navigate to="/about/leadership" replace />} />

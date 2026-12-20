@@ -7,7 +7,7 @@ describe("school page identity", () => {
     expect(getPageSeo("/").canonical).toBe("https://nethajividhyalayam.org/");
   });
   it("identifies leaf pages themselves rather than the homepage", () => {
-    for (const path of ["/admissions", "/events", "/academics/curriculum", "/kindle-reader"]) {
+    for (const path of ["/admissions", "/events", "/academics/curriculum", "/kindle-reader", "/animated-presentation"]) {
       expect(getPageSeo(path).canonical).toBe(`https://nethajividhyalayam.org${path}`);
     }
   });

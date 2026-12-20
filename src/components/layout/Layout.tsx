@@ -25,12 +25,13 @@ const Layout = ({ children }: LayoutProps) => {
   const { pathname } = useLocation();
   const shouldHide = autoHide && isScrolled;
   const showHighlights = !["/career", "/contact"].includes(pathname);
+  const standalonePresentation = pathname === "/animated-presentation";
   const translatorChrome = pathname === "/live-translator" ? "hidden" : "";
 
   return (
     <div className="min-h-screen flex flex-col w-full overflow-x-hidden">
       <ConnectivityBanner />
-      <div className={`${translatorChrome} fixed top-0 left-0 right-0 z-50`}>
+      {!standalonePresentation && <div className={`${translatorChrome} fixed top-0 left-0 right-0 z-50`}>
         <div
           className={`relative transition-all duration-300 overflow-hidden ${shouldHide ? "max-h-0" : "max-h-[40px]"}`}
         >
@@ -54,15 +55,15 @@ const Layout = ({ children }: LayoutProps) => {
           </button>
         </div>
         <Header hideNav={shouldHide} />
-      </div>
-      <div aria-hidden="true" className={`${translatorChrome} h-[60px] md:h-[100px] lg:h-[140px] shrink-0 bg-primary`} />
+      </div>}
+      {!standalonePresentation && <div aria-hidden="true" className={`${translatorChrome} h-[60px] md:h-[100px] lg:h-[140px] shrink-0 bg-primary`} />}
       <main className="flex-1">{children}</main>
-      <div className={translatorChrome}>
+      {!standalonePresentation && <div className={translatorChrome}>
         {showHighlights && <HighlightsMarquee />}
         <Footer />
         <ChatWidget />
         <SocialSidebar />
-      </div>
+      </div>}
     </div>
   );
 };
