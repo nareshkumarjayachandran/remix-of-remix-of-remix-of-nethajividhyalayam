@@ -3,7 +3,7 @@ export const websiteFeatures = [
   {
     id: "animated-presentation", path: "/animated-presentation", title: "Animated School Introduction",
     description: "A seven-slide English introduction for parents using public school copy, the official crest and existing school photography.",
-    usage: "Open the discreet Animated School Presentation link on the About page. Use the arrow controls, keyboard Left/Right, Page Up/Down, Home/End, slide progress buttons or a horizontal touch swipe. Select Notes for optional speaker notes, Fullscreen where the browser supports it, or Back home to leave.",
+    usage: "Open /animated-presentation directly by its URL; there is deliberately no link in existing menus or pages. Use the arrow controls, keyboard Left/Right, Page Up/Down, Home/End, slide progress buttons or a horizontal touch swipe. Select Notes for optional speaker notes, Fullscreen where the browser supports it, or Back home to leave.",
     behaviour: "The current slide is stored as ?slide=N so reloads and shared links retain it. Speaker notes are hidden by default. Reduced-motion preferences disable decorative transitions. The presentation uses no iframe, does not auto-advance, does not scroll the visitor's page and does not alter other website routes or controls.",
   },
   {

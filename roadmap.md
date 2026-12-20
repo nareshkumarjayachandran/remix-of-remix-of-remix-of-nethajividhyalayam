@@ -1,7 +1,7 @@
 # Animated school presentation
 - [x] Inspect the accessible ChatGPT Sites reference and select existing public school copy, crest and photography.
 - [x] Build the standalone responsive slide route with editable content, staggered motion, URL progress, touch/keyboard controls, fullscreen and optional notes.
-- [x] Verify the About link, route, controls, reduced motion and desktop/tablet/phone layouts; 18 focused tests and 10 browser checks pass. Do not deploy or change hosting; save with CI skipped.
+- [x] Verify the direct route, controls, reduced motion and desktop/tablet/phone layouts; 18 focused tests and 10 browser checks pass. The owner later required no links in existing pages or menus; keep direct-URL access only. Do not deploy or change hosting; save with CI skipped.
 
 # Studio Tamil Panchangam festivals
 - [x] Reuse the calendar's complete dated Tamil list under Lunar & Tamil Festivals, with references, verification labels and graphic banner selection.

@@ -1,6 +1,6 @@
 import DuotoneIcon, { toneAt } from "@/components/common/DuotoneIcon";
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpen, Heart, Lightbulb, Play, Shield, Target, Users } from "lucide-react";
+import { ArrowRight, BookOpen, Heart, Lightbulb, Shield, Target, Users } from "lucide-react";
 import { getYearsOfExcellence } from "@/lib/schoolDates";
 
 const About = () => {
@@ -37,13 +37,6 @@ const About = () => {
                 <span className="inline-flex items-center gap-2 text-sm font-semibold text-accent">Read more <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
               </Link>
             ))}
-          </div>
-          <div className="flex justify-center mb-16 -mt-8">
-            <Link to="/animated-presentation" className="group inline-flex items-center gap-3 rounded-full border bg-card px-5 py-3 text-sm shadow-sm transition-shadow hover:shadow-md">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/10 text-accent"><Play className="h-4 w-4 fill-current" /></span>
-              <span><span className="block text-xs text-muted-foreground">A visual introduction for parents</span><span className="font-semibold text-primary group-hover:text-accent">Animated School Presentation</span></span>
-              <ArrowRight className="h-4 w-4 text-accent transition-transform group-hover:translate-x-1" />
-            </Link>
           </div>
           <div className="text-center mb-12">
             <p className="text-accent font-semibold mb-2 uppercase tracking-wider text-sm">Our Ethos</p>
