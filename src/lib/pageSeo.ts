@@ -6,7 +6,6 @@ export const HOME_DESCRIPTION = "Nethaji Vidhyalayam is an English medium nurser
 
 const pages: Record<string, [string, string]> = {
   "/about": ["About Our School", "Discover the history, values and people of Nethaji Vidhyalayam Nursery and Primary School in Kovilambakkam, Chennai."],
-  "/animated-presentation": ["Animated School Introduction for Parents", "Explore Nethaji Vidhyalayam through an animated introduction to our story, nursery and primary learning, school life, values and Kovilambakkam campus."],
   "/about/history": ["School History & Mission", "Explore the history and mission of Nethaji Vidhyalayam Nursery and Primary School, serving children since 2002."],
   "/about/story": ["Our School Story", "Read the story of Nethaji Vidhyalayam and its commitment to education and character development in Kovilambakkam."],
   "/about/leadership": ["School Leadership", "Meet the leadership of Nethaji Vidhyalayam Nursery and Primary School in Kovilambakkam, Chennai."],

@@ -3,7 +3,6 @@ import { websiteFeatures } from "../../supabase/functions/school-chat/websiteKno
 /** Use the same reviewed public instructions when the assistant cannot reach its service. */
 export function offlineFeatureAnswer(query: string): string | null {
   const aliases: [RegExp, string][] = [
-    [/animated presentation|animated introduction|school presentation/i, "animated-presentation"],
     [/kingfisher|flying bird|website bird|bird tour|bird guide/i, "kingfisher-guide"],
     [/live.translat|nethaji translat|headphone interpreter/i, "live-translator"],
     [/spoken english|sparky/i, "spoken-english"],
