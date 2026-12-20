@@ -87,7 +87,7 @@ const HeroSection = () => {
                 className="group inline-flex items-center gap-3 text-white/80 hover:text-white transition-colors"
                 aria-label="Watch school tour videos"
               >
-                <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-accent transition-colors">
+                <div className="presentation-tour-badge w-14 h-14 rounded-full flex items-center justify-center">
                   <Play className="h-6 w-6 fill-current" />
                 </div>
                 <span className="text-sm font-medium">Watch Our School Tour ({heroVideos.length} Videos)</span>
