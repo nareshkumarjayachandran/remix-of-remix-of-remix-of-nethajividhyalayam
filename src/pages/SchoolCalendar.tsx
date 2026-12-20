@@ -258,7 +258,7 @@ const SchoolCalendar = () => {
           <h2 className="font-serif text-xl font-bold">Events & holidays — {today.date}</h2>
           <div className="grid md:grid-cols-2 gap-5">
             <div>
-              <Collapsible className="overflow-hidden rounded-xl border bg-muted/25">
+              <Collapsible key={activeTab} open={tamilOnly ? true : undefined} className="overflow-hidden rounded-xl border bg-muted/25">
                 <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/60">
                   <span className="flex items-center gap-2">
                     <span className="font-semibold text-primary">{tamilOnly ? "தமிழ் விழாக்கள் & முக்கிய திருநாட்கள்" : "Observances & festivals"}</span>

@@ -140,7 +140,7 @@ jobs:
           '
 
       - name: Deploy to Hostinger via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
         with:
           server: ${{ steps.ftp.outputs.server }}
           username: ${{ steps.ftp.outputs.username }}
