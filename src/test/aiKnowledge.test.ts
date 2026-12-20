@@ -5,6 +5,28 @@ import { offlineFeatureAnswer } from "@/lib/assistantFeatures";
 import { formatWebsiteKnowledge, loadFreshWebsiteKnowledge, websiteFeatures } from "../../supabase/functions/school-chat/websiteKnowledge";
 
 describe("automatic public assistant knowledge", () => {
+  it("adds the eight-slide tour to assistant features without registering a search page", () => {
+    const knowledge = buildAiKnowledge(["/"]);
+    const tour = knowledge.features.find(f => f.id === "animated-presentation")!;
+    expect(tour.path).toBe("/animated-presentation");
+    expect(tour.description).toContain("eight-slide");
+    expect(tour.description).toContain("Parent Q&A");
+    expect(tour.usage).toContain("End to slide 8");
+    expect(tour.usage).toContain("?slide=8");
+    expect(tour.usage).toContain("hidden by default");
+    expect(tour.behaviour).toContain("not the separate six-video");
+    expect(knowledge.pages.map(p => p.path)).toEqual(["/"]);
+  });
+  it("answers presentation questions offline and retains the guide when releases are unavailable", async () => {
+    for (const query of ["Presentation Tour", "animated presentation", "speaker notes", "Parent Q&A"]) {
+      expect(offlineFeatureAnswer(query)).toContain("/animated-presentation");
+      expect(offlineFeatureAnswer(query)).toContain("eight-slide");
+    }
+    expect(offlineFeatureAnswer("Watch Our School Tour")).toBeNull();
+    const text = await loadFreshWebsiteKnowledge([], vi.fn());
+    expect(text).toContain("Presentation Tour");
+    expect(text).toContain("End to slide 8");
+  });
   it("includes the Tamil monthly calendar and academic-year festival sections", () => {
     const calendar = buildAiKnowledge(["/calendar"]).features.find(f => f.id === "calendar")!;
     expect(calendar.usage).toContain("monthly grid");
