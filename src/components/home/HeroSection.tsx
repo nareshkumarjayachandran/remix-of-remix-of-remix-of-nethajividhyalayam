@@ -13,11 +13,12 @@ const HeroSection = () => {
   const backgroundVideoRef = useRef<HTMLVideoElement>(null);
   const [backgroundTourEnabled, setBackgroundTourEnabled] = useState(false);
   const [backgroundIndex, setBackgroundIndex] = useState(0);
+  const [backgroundReady, setBackgroundReady] = useState(false);
   const backgroundSources = ["/videos/hero-background.mp4?v=faststart-20261221", ...heroVideos.map(video => video.url)];
 
   const toggleBackgroundTour = () => {
-    setBackgroundTourEnabled(enabled => !enabled);
-    setBackgroundIndex(0);
+    setBackgroundIndex(backgroundTourEnabled ? 0 : 1);
+    setBackgroundTourEnabled(!backgroundTourEnabled);
   };
 
   // Retry only when ready, returning to the page, or receiving a real gesture.
@@ -43,6 +44,18 @@ const HeroSection = () => {
     };
   }, [resumeBackground]);
 
+  // Reuse the player and explicitly load each new clip; changing a nested
+  // source alone does not reliably start a new resource in every browser.
+  const backgroundSource = backgroundSources[backgroundIndex];
+  useEffect(() => {
+    const video = backgroundVideoRef.current;
+    if (!video) return;
+    setBackgroundReady(false);
+    video.muted = true;
+    video.load();
+    resumeBackground();
+  }, [backgroundSource, resumeBackground]);
+
   const nextVideo = useCallback(() => setCurrentVideo((prev) => (prev + 1) % heroVideos.length), []);
   const prevVideo = () => setCurrentVideo((prev) => (prev - 1 + heroVideos.length) % heroVideos.length);
 
@@ -66,9 +79,8 @@ const HeroSection = () => {
     <>
       <section className="relative min-h-[600px] sm:min-h-[90vh] lg:min-h-[calc(100svh-140px)] py-16 lg:py-8 flex items-center justify-center overflow-hidden">
         {/* Video Background */}
-        <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 z-0" style={{ backgroundImage: 'url("/videos/thumbnails/campus-tour.jpg")', backgroundSize: "cover", backgroundPosition: "center" }}>
           <video
-            key={`${backgroundTourEnabled}-${backgroundIndex}`}
             ref={backgroundVideoRef}
             autoPlay
             muted
@@ -76,13 +88,14 @@ const HeroSection = () => {
             playsInline
             preload="auto"
             onCanPlay={resumeBackground}
+            onPlaying={() => setBackgroundReady(true)}
             onEnded={() => {
               if (backgroundTourEnabled) setBackgroundIndex(index => (index + 1) % backgroundSources.length);
             }}
-            className="w-full h-full object-cover"
+            className={`w-full h-full object-cover ${backgroundReady ? "opacity-100" : "opacity-0"}`}
             poster="/videos/thumbnails/campus-tour.jpg"
           >
-            <source src={backgroundSources[backgroundIndex]} type="video/mp4" />
+            <source src={backgroundSource} type="video/mp4" />
           </video>
           <div className="absolute inset-0 bg-gradient-to-b from-primary/70 via-primary/60 to-primary/80" />
         </div>
