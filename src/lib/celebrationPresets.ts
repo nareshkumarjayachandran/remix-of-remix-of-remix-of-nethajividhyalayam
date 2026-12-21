@@ -114,6 +114,7 @@ export interface CelebrationDraft {
   dateBadgeBackground?: string;
   dateBadgeDayColor?: string;
   artworkMode?: "ai" | "upload" | "graphic";
+  photoAlreadyBranded?: boolean;
   schoolNameText?: string;
   schoolSubnameText?: string;
   footerContactText?: string;
@@ -140,6 +141,12 @@ export interface CelebrationDraft {
   segmentOffsets?: BannerSegmentOffsets;
   hiddenSegments?: HiddenBannerSegments;
   decorativeLines?: BannerDecorativeLine[];
+}
+
+export function resolveBannerHiddenSegments(draft: Pick<CelebrationDraft, "hiddenSegments" | "photoAlreadyBranded" | "artworkMode" | "backgroundImageUrl">): HiddenBannerSegments {
+  const hidden = draft.hiddenSegments ?? {};
+  if (!draft.photoAlreadyBranded || draft.artworkMode !== "upload" || !draft.backgroundImageUrl?.trim()) return hidden;
+  return { ...hidden, logo: true, schoolName: true, title: true, titleOccasion: true };
 }
 
 export const BANNER_COLOR_SWATCHES = [

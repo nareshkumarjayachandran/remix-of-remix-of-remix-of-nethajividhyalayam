@@ -5,6 +5,23 @@ const invoke = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({supabase: {functions: {invoke}}}));
 describe('Artwork mode choices', () => {
   beforeEach(() => invoke.mockReset().mockResolvedValue({data:{imageDataUrl:'data:image/png;base64,test'},error:null}));
+  it('toggles already-branded photos without uploading or generating artwork', () => {
+    const onChange = vi.fn();
+    const props = { title: 'School Day', aiPrompt: '', formatId: 'square' as const, artworkMode: 'upload' as const, onArtworkModeChange: vi.fn(), onPromptChange: vi.fn(), onImageChange: vi.fn(), onPhotoAlreadyBrandedChange: onChange };
+    const { rerender } = render(<PosterArtworkPanel {...props} />);
+    const checkbox = screen.getByRole('checkbox', { name: 'Photo already includes the school logo and title' });
+    expect(checkbox).not.toBeChecked();
+    fireEvent.click(checkbox);
+    expect(onChange).toHaveBeenLastCalledWith(true);
+    rerender(<PosterArtworkPanel {...props} photoAlreadyBranded />);
+    expect(checkbox).toBeChecked();
+    fireEvent.click(checkbox);
+    expect(onChange).toHaveBeenLastCalledWith(false);
+    expect(invoke).not.toHaveBeenCalled();
+    expect(props.onImageChange).not.toHaveBeenCalled();
+    rerender(<PosterArtworkPanel {...props} artworkMode="graphic" photoAlreadyBranded />);
+    expect(screen.queryByRole('checkbox', { name: 'Photo already includes the school logo and title' })).not.toBeInTheDocument();
+  });
   it('defaults to Classic Graphic Banner without an Auto switch inside Generate AI Photo', () => {
     const onMode=vi.fn();
     render(<PosterArtworkPanel title="World Soil Day" aiPrompt="Indian children gardening" formatId="square" artworkMode="graphic" onArtworkModeChange={onMode} onPromptChange={vi.fn()} onImageChange={vi.fn()} />);

@@ -14,9 +14,23 @@ import {
   resolveBannerFont,
   resolveBannerLines,
 } from "@/lib/celebrationCanvas";
-import { BANNER_FONTS, DEFAULT_DIVIDER_LINE, resolveCelebrationTheme } from "@/lib/celebrationPresets";
+import { BANNER_FONTS, DEFAULT_DIVIDER_LINE, resolveCelebrationTheme, resolveBannerHiddenSegments } from "@/lib/celebrationPresets";
 
 describe("Celebration banner framing & text scaling", () => {
+  it("hides only duplicate logo, school name and title for already-branded uploaded photos", () => {
+    const draft = { artworkMode: "upload" as const, backgroundImageUrl: "blob:poster", photoAlreadyBranded: true, hiddenSegments: { greeting: true, footer: false, dateBadge: false } };
+    expect(resolveBannerHiddenSegments(draft)).toEqual({ greeting: true, footer: false, dateBadge: false, logo: true, schoolName: true, title: true, titleOccasion: true });
+    expect(draft.hiddenSegments).toEqual({ greeting: true, footer: false, dateBadge: false });
+    expect(resolveBannerHiddenSegments({ ...draft, photoAlreadyBranded: false })).toEqual(draft.hiddenSegments);
+  });
+
+  it("keeps normal branding for AI, graphic and missing-photo drafts", () => {
+    const draft = { photoAlreadyBranded: true, backgroundImageUrl: "blob:poster" };
+    for (const artworkMode of ["ai", "graphic"] as const) expect(resolveBannerHiddenSegments({ ...draft, artworkMode })).toEqual({});
+    expect(resolveBannerHiddenSegments({ ...draft, artworkMode: "upload", backgroundImageUrl: undefined })).toEqual({});
+    expect(resolveBannerHiddenSegments({ artworkMode: "upload", backgroundImageUrl: "blob:poster" })).toEqual({});
+  });
+
   it.each(["—", "–", " - "])("splits the name and occasion without drawing %s", separator => {
     expect(splitBannerTitle(`Dr. B. R. Ambedkar${separator}Death Anniversary`)).toEqual({
       primary: "Dr. B. R. Ambedkar", secondary: "Death Anniversary",

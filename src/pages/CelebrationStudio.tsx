@@ -623,6 +623,8 @@ const CelebrationStudio = () => {
                 })}
                 aiPrompt={draft.aiPrompt}
                 backgroundImageUrl={draft.backgroundImageUrl}
+                photoAlreadyBranded={draft.photoAlreadyBranded ?? false}
+                onPhotoAlreadyBrandedChange={(val) => updateField("photoAlreadyBranded", val)}
                 formatId={formatId}
                 onPromptChange={(val) => updateField("aiPrompt", val)}
                 onImageChange={(val) =>

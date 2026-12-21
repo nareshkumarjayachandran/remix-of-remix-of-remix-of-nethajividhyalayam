@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, FolderOpen, ImagePlus, Loader2, Palette, Spa
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import CampusPhotoQueue from "./CampusPhotoQueue";
@@ -30,6 +31,8 @@ interface PosterArtworkPanelProps {
   preferenceError?: boolean;
   aiPrompt: string;
   backgroundImageUrl?: string;
+  photoAlreadyBranded?: boolean;
+  onPhotoAlreadyBrandedChange?: (value: boolean) => void;
   formatId: BannerFormatId;
   posterLayout?: PosterLayoutId;
   onPromptChange: (value: string) => void;
@@ -51,6 +54,8 @@ const PosterArtworkPanel = ({
   preferenceError = false,
   aiPrompt,
   backgroundImageUrl,
+  photoAlreadyBranded = false,
+  onPhotoAlreadyBrandedChange,
   formatId,
   posterLayout = "classic",
   onPromptChange,
@@ -372,6 +377,16 @@ const PosterArtworkPanel = ({
           {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
         />
       </div>
+
+      {artworkMode === "upload" && onPhotoAlreadyBrandedChange && (
+        <div className="space-y-1.5">
+          <Label htmlFor="cel-photo-already-branded" className="flex items-start gap-2 text-sm leading-snug">
+            <Checkbox id="cel-photo-already-branded" className="mt-0.5" checked={photoAlreadyBranded} onCheckedChange={(value) => onPhotoAlreadyBrandedChange(value === true)} />
+            Photo already includes the school logo and title
+          </Label>
+          <p className="text-xs text-muted-foreground">Hides the added logo, school name and occasion title on uploaded photos, including downloads and published posters. Uncheck to restore them. Date and contact controls stay independent.</p>
+        </div>
+      )}
 
       {artworkMode === "upload" && bulkStripOpen && pcPhotos.length > 0 && (
         <div className="rounded-lg border border-border bg-background p-2 space-y-1.5">

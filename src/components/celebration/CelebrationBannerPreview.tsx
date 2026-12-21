@@ -12,6 +12,7 @@ import {
 import {
   isLineSelection,
   lineIdFromSelection,
+  resolveBannerHiddenSegments,
   type BannerDecorativeLine,
   type BannerFormatId,
   type BannerSegmentId,
@@ -121,8 +122,8 @@ const CelebrationBannerPreview = ({
   const effectiveMode: "photo" | "segment" = hasPhoto && dragTarget === "photo" ? "photo" : "segment";
   const canDrag = effectiveMode === "photo" ? hasPhoto : Boolean(onSegmentOffsetChange);
   const activeLines = resolveBannerLines(draft);
-  const hiddenMap = draft.hiddenSegments ?? {};
-  const hasHiddenSegments = Object.values(hiddenMap).some(Boolean);
+  const hiddenMap = resolveBannerHiddenSegments(draft);
+  const hasHiddenSegments = Object.values(draft.hiddenSegments ?? {}).some(Boolean);
   const hasOccasionLine = Boolean(splitBannerTitle(draft.title || "").secondary);
 
   const syncSelectedBox = (boxes: BannerSegmentBox[], sel: BannerSelectionId | null, canvas: HTMLCanvasElement | null) => {

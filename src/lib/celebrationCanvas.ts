@@ -6,6 +6,7 @@ import {
   BANNER_FORMATS,
   BANNER_FONTS,
   resolveCelebrationTheme,
+  resolveBannerHiddenSegments,
   SCHOOL_BRAND,
   type BannerDecorativeLine,
   type BannerFontId,
@@ -64,6 +65,7 @@ export type BannerCanvasDraft = Pick<
   | "dateBadgeBackground"
   | "dateBadgeDayColor"
   | "artworkMode"
+  | "photoAlreadyBranded"
   | "schoolNameText"
   | "schoolSubnameText"
   | "footerContactText"
@@ -665,7 +667,7 @@ export async function renderCelebrationBanner(
 
   const emblemY = (isStory ? 130 : isLandscape ? 72 : 84) + logoShift.dy;
   const emblemX = centerX + logoShift.dx;
-  const hidden = draft.hiddenSegments ?? {};
+  const hidden = resolveBannerHiddenSegments(draft);
 
   if (emblem && !hidden.logo) {
     ctx.save();
@@ -987,7 +989,7 @@ function renderPhotoPosterLayout(
   const baseEmblemY = isStory ? 56 : isLandscape ? 30 : 38;
   const emblemY = baseEmblemY + logoShift.dy;
   const emblemX = centerX + logoShift.dx;
-  const hidden = draft.hiddenSegments ?? {};
+  const hidden = resolveBannerHiddenSegments(draft);
   if (emblem && !hidden.logo) {
     ctx.save();
     ctx.shadowColor = "rgba(0,0,0,0.45)";
@@ -1305,7 +1307,7 @@ function renderEditorialPosterLayout(
   boxes: BannerSegmentBox[],
 ) {
   const centerX = width / 2;
-  const hidden = draft.hiddenSegments ?? {};
+  const hidden = resolveBannerHiddenSegments(draft);
   const font = resolveBannerFont(draft.fontFamily);
   const titleFontPrefix = font.titleStyle === "italic" ? "italic " : "";
   const logoScale = clampLogoScale(draft.logoScale);
