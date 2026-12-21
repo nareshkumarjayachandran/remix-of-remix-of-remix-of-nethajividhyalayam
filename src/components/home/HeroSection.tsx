@@ -10,6 +10,30 @@ const HeroSection = () => {
   const [currentVideo, setCurrentVideo] = useState(0);
   const [isAutoPlay, setIsAutoPlay] = useState(true);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const backgroundVideoRef = useRef<HTMLVideoElement>(null);
+
+  // Retry only when ready, returning to the page, or receiving a real gesture.
+  // A browser's autoplay refusal must not create an unbounded retry loop.
+  const resumeBackground = useCallback(() => {
+    const video = backgroundVideoRef.current;
+    if (!video || document.visibilityState === "hidden" || !video.paused) return;
+    video.muted = true;
+    void video.play().catch(() => { /* Keep the poster if autoplay is blocked. */ });
+  }, []);
+
+  useEffect(() => {
+    resumeBackground();
+    document.addEventListener("visibilitychange", resumeBackground);
+    window.addEventListener("pageshow", resumeBackground);
+    window.addEventListener("pointerdown", resumeBackground);
+    window.addEventListener("keydown", resumeBackground);
+    return () => {
+      document.removeEventListener("visibilitychange", resumeBackground);
+      window.removeEventListener("pageshow", resumeBackground);
+      window.removeEventListener("pointerdown", resumeBackground);
+      window.removeEventListener("keydown", resumeBackground);
+    };
+  }, [resumeBackground]);
 
   const nextVideo = useCallback(() => setCurrentVideo((prev) => (prev + 1) % heroVideos.length), []);
   const prevVideo = () => setCurrentVideo((prev) => (prev - 1 + heroVideos.length) % heroVideos.length);
@@ -36,14 +60,17 @@ const HeroSection = () => {
         {/* Video Background */}
         <div className="absolute inset-0 z-0">
           <video
+            ref={backgroundVideoRef}
             autoPlay
             muted
             loop
             playsInline
+            preload="auto"
+            onCanPlay={resumeBackground}
             className="w-full h-full object-cover"
             poster="/videos/thumbnails/campus-tour.jpg"
           >
-            <source src="/videos/hero-background.mp4" type="video/mp4" />
+            <source src="/videos/hero-background.mp4?v=faststart-20261221" type="video/mp4" />
           </video>
           <div className="absolute inset-0 bg-gradient-to-b from-primary/70 via-primary/60 to-primary/80" />
         </div>
@@ -112,7 +139,7 @@ const HeroSection = () => {
 
       {/* Interactive Video Gallery Modal */}
       {showGallery && (
-        <div className="fixed inset-0 z-[100] bg-black/90 flex flex-col items-center justify-center animate-fade-up">
+        <div className="fixed inset-0 z-[100] bg-black/90 flex flex-col items-center justify-start overflow-y-auto pt-16 pb-6 animate-fade-up">
           {/* Close & Auto-play toggle */}
           <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
             <button
@@ -137,7 +164,7 @@ const HeroSection = () => {
           </h2>
 
           {/* Video Player */}
-          <div className="relative w-full max-w-4xl aspect-video mx-4">
+          <div className="relative w-[calc(100%-2rem)] max-w-4xl aspect-video mx-4 shrink-0" style={{ maxWidth: "min(56rem, calc((100svh - 240px) * 16 / 9))" }}>
             {/youtube\.com|youtu\.be/.test(heroVideos[currentVideo].url) ? (
               <iframe
                 ref={iframeRef}
