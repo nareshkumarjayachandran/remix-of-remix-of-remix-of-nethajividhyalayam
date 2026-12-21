@@ -5,7 +5,10 @@ import { Link } from "react-router-dom";
 import { heroVideos } from "@/data/schoolVideos";
 import { getAcademicYear } from "@/lib/schoolDates";
 
+const backgroundVideos = ["/videos/hero-background.mp4?v=faststart-20261221", ...heroVideos.map((video) => video.url)];
+
 const HeroSection = () => {
+  const [backgroundIndex, setBackgroundIndex] = useState(0);
   const [showGallery, setShowGallery] = useState(false);
   const [currentVideo, setCurrentVideo] = useState(0);
   const [isAutoPlay, setIsAutoPlay] = useState(true);
@@ -33,7 +36,14 @@ const HeroSection = () => {
       window.removeEventListener("pointerdown", resumeBackground);
       window.removeEventListener("keydown", resumeBackground);
     };
-  }, [resumeBackground]);
+  }, [resumeBackground, backgroundIndex]);
+
+  const scrollToBottom = () => {
+    window.scrollTo({
+      top: document.documentElement.scrollHeight,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  };
 
   const nextVideo = useCallback(() => setCurrentVideo((prev) => (prev + 1) % heroVideos.length), []);
   const prevVideo = () => setCurrentVideo((prev) => (prev - 1 + heroVideos.length) % heroVideos.length);
@@ -60,17 +70,19 @@ const HeroSection = () => {
         {/* Video Background */}
         <div className="absolute inset-0 z-0">
           <video
+            key={backgroundIndex}
             ref={backgroundVideoRef}
             autoPlay
             muted
-            loop
             playsInline
             preload="auto"
             onCanPlay={resumeBackground}
+            onEnded={() => setBackgroundIndex((index) => (index + 1) % backgroundVideos.length)}
+            aria-label="School background video"
             className="w-full h-full object-cover"
             poster="/videos/thumbnails/campus-tour.jpg"
           >
-            <source src="/videos/hero-background.mp4?v=faststart-20261221" type="video/mp4" />
+            <source src={backgroundVideos[backgroundIndex]} type="video/mp4" />
           </video>
           <div className="absolute inset-0 bg-gradient-to-b from-primary/70 via-primary/60 to-primary/80" />
         </div>
@@ -130,11 +142,17 @@ const HeroSection = () => {
         </div>
 
         {/* Scroll Indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 lg:left-8 lg:translate-x-0 z-10">
-          <div className="w-6 h-10 border-2 border-white/50 rounded-full flex justify-center">
-            <div className="w-1.5 h-3 bg-white/80 rounded-full mt-2 animate-bounce" />
+        <button
+          type="button"
+          onClick={scrollToBottom}
+          aria-label="Scroll to bottom"
+          title="Scroll to bottom"
+          className="absolute bottom-4 left-1/2 -translate-x-1/2 lg:left-8 lg:translate-x-0 z-10 flex h-12 w-12 items-center justify-center rounded-full hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        >
+          <div className="w-6 h-10 border-2 border-white/50 rounded-full flex justify-center" aria-hidden="true">
+            <div className="w-1.5 h-3 bg-white/80 rounded-full mt-2 animate-bounce motion-reduce:animate-none" />
           </div>
-        </div>
+        </button>
       </section>
 
       {/* Interactive Video Gallery Modal */}
