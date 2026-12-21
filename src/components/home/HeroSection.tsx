@@ -11,6 +11,14 @@ const HeroSection = () => {
   const [isAutoPlay, setIsAutoPlay] = useState(true);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const backgroundVideoRef = useRef<HTMLVideoElement>(null);
+  const [backgroundTourEnabled, setBackgroundTourEnabled] = useState(false);
+  const [backgroundIndex, setBackgroundIndex] = useState(0);
+  const backgroundSources = ["/videos/hero-background.mp4?v=faststart-20261221", ...heroVideos.map(video => video.url)];
+
+  const toggleBackgroundTour = () => {
+    setBackgroundTourEnabled(enabled => !enabled);
+    setBackgroundIndex(0);
+  };
 
   // Retry only when ready, returning to the page, or receiving a real gesture.
   // A browser's autoplay refusal must not create an unbounded retry loop.
@@ -60,17 +68,21 @@ const HeroSection = () => {
         {/* Video Background */}
         <div className="absolute inset-0 z-0">
           <video
+            key={`${backgroundTourEnabled}-${backgroundIndex}`}
             ref={backgroundVideoRef}
             autoPlay
             muted
-            loop
+            loop={!backgroundTourEnabled}
             playsInline
             preload="auto"
             onCanPlay={resumeBackground}
+            onEnded={() => {
+              if (backgroundTourEnabled) setBackgroundIndex(index => (index + 1) % backgroundSources.length);
+            }}
             className="w-full h-full object-cover"
             poster="/videos/thumbnails/campus-tour.jpg"
           >
-            <source src="/videos/hero-background.mp4?v=faststart-20261221" type="video/mp4" />
+            <source src={backgroundSources[backgroundIndex]} type="video/mp4" />
           </video>
           <div className="absolute inset-0 bg-gradient-to-b from-primary/70 via-primary/60 to-primary/80" />
         </div>
@@ -131,9 +143,20 @@ const HeroSection = () => {
 
         {/* Scroll Indicator */}
         <div className="absolute bottom-8 left-1/2 -translate-x-1/2 lg:left-8 lg:translate-x-0 z-10">
-          <div className="w-6 h-10 border-2 border-white/50 rounded-full flex justify-center">
-            <div className="w-1.5 h-3 bg-white/80 rounded-full mt-2 animate-bounce" />
-          </div>
+          <button
+            type="button"
+            onClick={toggleBackgroundTour}
+            aria-label="Play school tour continuously in the banner"
+            aria-pressed={backgroundTourEnabled}
+            title={backgroundTourEnabled ? "Return to hero video only" : "Play hero and school tour videos continuously"}
+            className="w-11 h-11 flex items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+          >
+            <span className="relative w-6 h-10 border-2 border-white/50 rounded-full" aria-hidden="true">
+              <span className={`absolute left-1/2 -translate-x-1/2 transition-[top] duration-300 motion-reduce:transition-none ${backgroundTourEnabled ? "top-[22px]" : "top-2"}`}>
+                <span className={`block w-1.5 h-3 bg-white/80 rounded-full ${backgroundTourEnabled ? "" : "animate-bounce motion-reduce:animate-none"}`} />
+              </span>
+            </span>
+          </button>
         </div>
       </section>
 

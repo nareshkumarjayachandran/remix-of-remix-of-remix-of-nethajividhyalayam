@@ -9,6 +9,34 @@ afterEach(() => {
 });
 
 describe("homepage background playback", () => {
+  it("defaults to hero-only and toggles a repeating hero plus six-video sequence", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const { container, getByRole } = render(<MemoryRouter><HeroSection /></MemoryRouter>);
+    const toggle = getByRole("button", { name: "Play school tour continuously in the banner" });
+    const video = () => container.querySelector("video")!;
+    const source = () => video().querySelector("source")!.getAttribute("src");
+    const opening = source();
+    expect(video().loop).toBe(true);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(video().loop).toBe(false);
+    expect(source()).toBe(opening);
+    for (const file of ["campus-tour", "annual-day", "sports-day", "science-exhibition", "cultural-program", "classroom-activities"]) {
+      fireEvent.ended(video());
+      expect(source()).toBe(`/videos/${file}.mp4`);
+    }
+    fireEvent.ended(video());
+    expect(source()).toBe(opening);
+    fireEvent.ended(video());
+    fireEvent.click(toggle);
+    expect(source()).toBe(opening);
+    expect(video().loop).toBe(true);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    fireEvent.ended(video());
+    expect(source()).toBe(opening);
+  });
+
   it("retries muted playback after a gesture when autoplay is refused", async () => {
     const play = vi.spyOn(HTMLMediaElement.prototype, "play")
       .mockRejectedValueOnce(new DOMException("Blocked", "NotAllowedError"))
