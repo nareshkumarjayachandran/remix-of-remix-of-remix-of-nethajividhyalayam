@@ -1,7 +1,3 @@
-# Homepage scroll and background playlist
-- [x] Make the bouncing dot scroll to the page bottom and continuously cycle the opening video plus six tour videos.
-- [x] Nine focused tests and build checks pass; browser checks confirm real video-end wraparound, preserved pop-up and scrolling at 1280, 820, 623 and 390px with reduced-motion support.
-
 # Studio Tamil Panchangam festivals
 - [x] Reuse the calendar's complete dated Tamil list under Lunar & Tamil Festivals, with references, verification labels and graphic banner selection.
 - [x] All 61 release tests pass; signed-in desktop/phone checks confirm exact banner dates, references, two 2028 occurrences and no stale 2027 date. Deploy assistant guidance and save automatic release.
