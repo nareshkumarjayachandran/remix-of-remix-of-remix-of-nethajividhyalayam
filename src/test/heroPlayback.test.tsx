@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 describe("homepage background playback", () => {
-  it("starts the first tour immediately, reuses the player, cycles all clips and restores hero-only", () => {
+  it("starts separate highlights immediately, reuses the player and restores hero-only", () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     const load = vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
     const { container, getByRole } = render(<MemoryRouter><HeroSection /></MemoryRouter>);
@@ -23,21 +23,16 @@ describe("homepage background playback", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(video().loop).toBe(false);
-    expect(source()).toBe("/videos/campus-tour.mp4?v=school-sketch-20261224");
+    expect(source()).toBe("/videos/school-highlights.mp4?v=selected-moments-20261224");
     expect(video()).toBe(originalPlayer);
-    for (const file of ["annual-day", "sports-day", "science-exhibition", "cultural-program", "classroom-activities"]) {
-      fireEvent.ended(video());
-      expect(source()).toBe(`/videos/${file}.mp4?v=${file === "cultural-program" ? "shishu-lively-music-20261224" : file === "classroom-activities" ? "yellow-empty-space-20261224" : "school-sketch-20261224"}`);
-      expect(video()).toBe(originalPlayer);
-    }
     fireEvent.ended(video());
     expect(source()).toBe(opening);
     fireEvent.ended(video());
-    expect(source()).toBe("/videos/campus-tour.mp4?v=school-sketch-20261224");
+    expect(source()).toBe("/videos/school-highlights.mp4?v=selected-moments-20261224");
     fireEvent.click(toggle);
     expect(source()).toBe(opening);
     expect(video()).toBe(originalPlayer);
-    expect(load).toHaveBeenCalledTimes(10);
+    expect(load).toHaveBeenCalledTimes(5);
     expect(video().loop).toBe(true);
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     fireEvent.ended(video());
@@ -53,7 +48,7 @@ describe("homepage background playback", () => {
     await Promise.resolve();
     const video = container.querySelector("video")!;
     fireEvent.pointerDown(window);
-    expect(play).toHaveBeenCalledTimes(3);
+    expect(play).toHaveBeenCalledTimes(4);
     expect(video.muted).toBe(true);
   });
 
@@ -62,12 +57,12 @@ describe("homepage background playback", () => {
     const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     const { container, unmount } = render(<MemoryRouter><HeroSection /></MemoryRouter>);
     fireEvent.canPlay(container.querySelector("video")!);
-    expect(play).toHaveBeenCalledTimes(3);
+    expect(play).toHaveBeenCalledTimes(4);
     unmount();
     fireEvent.pointerDown(window);
     fireEvent.keyDown(window);
     fireEvent(window, new Event("pageshow"));
-    expect(play).toHaveBeenCalledTimes(3);
+    expect(play).toHaveBeenCalledTimes(4);
   });
 
   it("shows the campus preview while a replacement clip loads rather than an empty player", () => {
@@ -82,5 +77,24 @@ describe("homepage background playback", () => {
     expect(video).toHaveClass("opacity-0");
     fireEvent.playing(video);
     expect(video).toHaveClass("opacity-100");
+  });
+
+  it("pauses the banner during the unchanged full tour and resumes without reloading on close", () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const load = vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+    const { container, getByRole } = render(<MemoryRouter><HeroSection /></MemoryRouter>);
+    fireEvent.click(getByRole("button", { name: "Watch school tour videos" }));
+    expect(pause).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("video[controls]")).toHaveAttribute("src", "/videos/campus-tour.mp4?v=school-sketch-20261224");
+    expect(getByRole("button", { name: "Yellow Fiesta" })).toBeVisible();
+    const calls = play.mock.calls.length;
+    fireEvent.pointerDown(window);
+    fireEvent.canPlay(container.querySelector("video")!);
+    expect(play).toHaveBeenCalledTimes(calls);
+    fireEvent.click(getByRole("button", { name: "Close video gallery" }));
+    expect(play).toHaveBeenCalledTimes(calls + 1);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(container.querySelector("video[controls]")).toBeNull();
   });
 });
