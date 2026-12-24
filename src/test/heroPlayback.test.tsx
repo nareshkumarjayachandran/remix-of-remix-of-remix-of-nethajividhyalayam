@@ -27,7 +27,7 @@ describe("homepage background playback", () => {
     expect(video()).toBe(originalPlayer);
     for (const file of ["annual-day", "sports-day", "science-exhibition", "cultural-program", "classroom-activities"]) {
       fireEvent.ended(video());
-      expect(source()).toBe(`/videos/${file}.mp4?v=school-sketch-20261224`);
+      expect(source()).toBe(`/videos/${file}.mp4?v=${file === "cultural-program" ? "shishu-lively-music-20261224" : "school-sketch-20261224"}`);
       expect(video()).toBe(originalPlayer);
     }
     fireEvent.ended(video());

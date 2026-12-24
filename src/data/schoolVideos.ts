@@ -33,7 +33,7 @@ export const schoolVideos: SchoolVideo[] = [
   },
   {
     title: "Shishu Theatre",
-    url: "/videos/cultural-program.mp4?v=school-sketch-20261224",
+    url: "/videos/cultural-program.mp4?v=shishu-lively-music-20261224",
     category: "Events",
     thumbnail: "/videos/thumbnails/cultural-program.jpg?v=school-sketch-20261224",
   },

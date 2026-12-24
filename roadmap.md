@@ -563,4 +563,4 @@
 # Shishu Theatre instrumental music
 - [x] Generate a Playful & Magical Theatre instrumental preview, trimmed and faded to the verified 51.3535-second video duration; deliver it for listening.
 - [x] Generate and deliver the livelier magical instrumental revision, with a verified 51.3535-second MP3 and gentle fades.
-- [ ] Await the owner’s revised music-take selection, then replace only Shishu Theatre audio with music only (original storytelling/room sound removed), verify playback and save the automatic release.
+- [x] Applied the requested livelier take with music only; exact picture-stream hash, full-duration AAC/faststart checks, 9 tests, desktop/tablet/phone music playback and release build pass. Automatic Hostinger release saved; deployment completion remains unverified.
