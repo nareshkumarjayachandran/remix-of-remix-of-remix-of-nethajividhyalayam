@@ -35,22 +35,4 @@ describe('Click-only Google page translation', () => {
     fireEvent.click(button);
     expect(document.getElementById('google-site-translate-script')).not.toBeNull();
   });
-  it('keeps the same Google language selector when the popup is reopened', () => {
-    const TranslateElement = vi.fn(function (_options, id: string) {
-      const selector = document.createElement('select');
-      selector.setAttribute('aria-label', 'Select Language');
-      selector.innerHTML = '<option>Tamil</option>';
-      document.getElementById(id)!.appendChild(selector);
-    });
-    (window as any).google = { translate: { TranslateElement } };
-    show();
-    const button = screen.getByRole('button', { name: 'Translate this whole page (Google)' });
-    fireEvent.click(button);
-    const selector = screen.getByRole('combobox', { name: 'Select Language' });
-    fireEvent.click(button);
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-    fireEvent.click(button);
-    expect(screen.getByRole('combobox', { name: 'Select Language' })).toBe(selector);
-    expect(TranslateElement).toHaveBeenCalledTimes(1);
-  });
 });

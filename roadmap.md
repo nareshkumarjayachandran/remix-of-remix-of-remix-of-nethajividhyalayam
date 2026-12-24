@@ -583,8 +583,5 @@
 - [x] Deployed Google translation service verifies school-account sign-in; live guest request returns 401. All 50 focused tests and desktop/tablet/phone guest checks pass; signed-in school-account microphone and Photo access pass with a simulated microphone. Real microphone/audio and Hostinger completion are not verified.
 
 # Header page translation
-- [x] Removed duplicate Settings translation; globe guidance stays English. Real Tamil/Hindi switching and three opens pass on desktop, tablet and phone; 32 focused tests pass. Hostinger completion remains unverified.
 - [x] Add an icon-only Google translator before Call Us, with hover/focus guidance and click-only loading.
 - [x] All 12 focused tests and real Google language-selector checks at 1280, 808, 390 and 1147 px pass; clean compilation. Save automatic release; Hostinger completion remains unverified.
-- [x] Preserve Google's language selector across repeated popup opens and add top-bar access on Nethaji Translator without unlocking microphone or media controls.
-- [x] All 31 focused tests pass; real Google menus survive three opens on the homepage and Translator at 1280, 705 and 390 px. Guest settings still open sign-in; clean compilation. Save for automatic release; deployment completion remains unverified.

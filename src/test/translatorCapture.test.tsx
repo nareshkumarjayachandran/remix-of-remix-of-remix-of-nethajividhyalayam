@@ -6,7 +6,6 @@ import LiveTranslator from "@/pages/LiveTranslator";
 import { MEDIA_LIMIT, NOTE_SECONDS } from "@/lib/translatorMedia";
 import { translate } from "@/lib/liveTranslator";
 import { MemoryRouter } from 'react-router-dom';
-import { TooltipProvider } from '@/components/ui/tooltip';
 
 vi.mock('@/hooks/useStaffPublishingAccess', () => ({ useStaffPublishingAccess: () => ({ user: { id: 'signed-in-teacher' }, checking: false, isStaff: false }) }));
 vi.mock('@/hooks/useTranslatorHistory', () => ({ useTranslatorHistory: () => ({ userId: null, ready: true, record: vi.fn(), notice: '' }) }));
@@ -126,7 +125,7 @@ it("uses the existing live speech pipeline inside Voice notes and stops on retur
     constructor() { Recognition.last = this; }
   }
   vi.stubGlobal("SpeechRecognition", Recognition);
-  render(<MemoryRouter><TooltipProvider><LiveTranslator /></TooltipProvider></MemoryRouter>);
+  render(<MemoryRouter><LiveTranslator /></MemoryRouter>);
   fireEvent.click(screen.getByRole("tab", { name: "Live Voice & Notes" }));
   fireEvent.click(screen.getByRole("button", { name: "Live" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "Speak aloud" }));
@@ -211,7 +210,7 @@ it("cancels a deleted pending transcript without replaying or restoring it", asy
     constructor() { Recognition.last = this; }
   }
   vi.stubGlobal("SpeechRecognition", Recognition);
-  render(<MemoryRouter><TooltipProvider><LiveTranslator /></TooltipProvider></MemoryRouter>);
+  render(<MemoryRouter><LiveTranslator /></MemoryRouter>);
   fireEvent.click(document.querySelector('.translator-listen-controls button')!);
   act(() => Recognition.last.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: "Test phrase" }, isFinal: true }] }));
   fireEvent.click(screen.getByRole("button", { name: "Delete transcript" }));
