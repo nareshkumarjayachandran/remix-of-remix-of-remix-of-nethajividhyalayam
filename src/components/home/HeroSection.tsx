@@ -79,7 +79,7 @@ const HeroSection = () => {
     <>
       <section className="relative min-h-[600px] sm:min-h-[90vh] lg:min-h-[calc(100svh-140px)] py-16 lg:py-8 flex items-center justify-center overflow-hidden">
         {/* Video Background */}
-        <div className="absolute inset-0 z-0" style={{ backgroundImage: 'url("/videos/thumbnails/campus-tour.jpg")', backgroundSize: "cover", backgroundPosition: "center" }}>
+        <div className="absolute inset-0 z-0" style={{ backgroundImage: `url("${heroVideos[0].thumbnail}")`, backgroundSize: "cover", backgroundPosition: "center" }}>
           <video
             ref={backgroundVideoRef}
             autoPlay
@@ -93,7 +93,7 @@ const HeroSection = () => {
               if (backgroundTourEnabled) setBackgroundIndex(index => (index + 1) % backgroundSources.length);
             }}
             className={`w-full h-full object-cover ${backgroundReady ? "opacity-100" : "opacity-0"}`}
-            poster="/videos/thumbnails/campus-tour.jpg"
+            poster={heroVideos[0].thumbnail}
           >
             <source src={backgroundSource} type="video/mp4" />
           </video>

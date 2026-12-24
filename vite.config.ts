@@ -3,9 +3,54 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, createWriteStream } from "node:fs";
+import { mkdir, rename, rm, stat } from "node:fs/promises";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { renderStaticPageHead } from "./src/lib/staticPageHead";
 import { buildAiKnowledge } from "./src/lib/aiKnowledge";
+
+// Keep public video URLs stable on Hostinger without storing large MP4s in Git.
+function schoolActivityMedia(): Plugin {
+  const folder = path.resolve(__dirname, "src/assets/activity-videos");
+  const videos = readdirSync(folder).filter(name => name.endsWith(".mp4.asset.json")).map(name => {
+    const pointer = JSON.parse(readFileSync(path.join(folder, name), "utf8"));
+    return { file: name.replace(".asset.json", ""), size: pointer.size as number,
+      url: new URL(pointer.url, "https://nethavidhyalayam.lovable.app").href };
+  });
+  let output = "";
+  return {
+    name: "school-activity-media",
+    configResolved(config) { if (config.command === "build") output = path.resolve(config.root, config.build.outDir, "videos"); },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const pathname = (request.url ?? "").split("?")[0];
+        const video = videos.find(item => pathname === `/videos/${item.file}`);
+        if (!video) return next();
+        response.writeHead(307, { Location: video.url, "Cache-Control": "no-store" });
+        response.end();
+      });
+    },
+    async closeBundle() {
+      if (!output) return;
+      await mkdir(output, { recursive: true });
+      for (const video of videos) {
+        const target = path.join(output, video.file);
+        const temporary = `${target}.download`;
+        try {
+          const response = await fetch(video.url, { signal: AbortSignal.timeout(180000) });
+          if (!response.ok || !response.body) throw new Error(`Video download failed: ${video.file}`);
+          await pipeline(Readable.fromWeb(response.body as any), createWriteStream(temporary));
+          if ((await stat(temporary)).size !== video.size) throw new Error(`Incomplete video: ${video.file}`);
+          await rename(temporary, target);
+        } catch (error) {
+          await rm(temporary, { force: true });
+          throw error;
+        }
+      }
+    },
+  };
+}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -18,6 +63,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
+    schoolActivityMedia(),
     mode === "development" && componentTagger(),
     {
       name: "school-static-page-heads",

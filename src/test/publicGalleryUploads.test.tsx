@@ -30,9 +30,9 @@ describe('public gallery upload integration', () => {
     const card = await screen.findByRole('button', {name: `${video.title} ${video.title} Events`});
     expect(card).toBeVisible();
     expect(within(card).getByRole('img')).toHaveAttribute('src', video.thumbnail);
-    expect(screen.getByRole('button', {name: 'School Campus Tour School Campus Tour Campus'})).toBeVisible();
+    expect(screen.getByRole('button', {name: 'Binding Activity Binding Activity Activities'})).toBeVisible();
     fireEvent.click(screen.getByRole('button', {name: 'Events'}));
-    expect(screen.queryByRole('button', {name: 'School Campus Tour School Campus Tour Campus'})).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', {name: 'Binding Activity Binding Activity Activities'})).not.toBeInTheDocument();
     fireEvent.click(card);
     const heading = screen.getByRole('heading', {name: video.title, level: 2});
     expect(heading).toBeVisible();
@@ -57,6 +57,6 @@ describe('public gallery upload integration', () => {
     open(<Page/>);
     expect(await screen.findByRole('alert')).toBeVisible();
     expect(within(screen.getByRole('alert')).getByRole('button', {name: retry})).toBeEnabled();
-    expect(kind === 'photos' ? screen.getByRole('heading', {name: 'School Annual Picnic'}) : screen.getByRole('button', {name: 'School Campus Tour School Campus Tour Campus'})).toBeVisible();
+    expect(kind === 'photos' ? screen.getByRole('heading', {name: 'School Annual Picnic'}) : screen.getByRole('button', {name: 'Binding Activity Binding Activity Activities'})).toBeVisible();
   });
 });

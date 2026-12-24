@@ -549,3 +549,8 @@
 - [x] Add monthly Tamil date grid with selected-date details and unchanged School Calendar.
 - [x] Include Tamil-only monthly festivals and twelve academic-year month cards below it.
 - [x] All 67 focused tests pass; browser checks at 1280, 871 and 390 px confirm dates, festivals, academic months, navigation, reload and unchanged School Calendar. Live school-chat knowledge deployed; Hostinger release follows Git sync, completion remains unconfirmed.
+
+# Professional homepage activity videos
+- [x] Optimize all six uploaded activities at full length, with no added branding, correct orientation and smooth web playback.
+- [x] Replace the existing six tour MP4s and thumbnails, update titles/topics, and preserve all controls.
+- [x] Verify exports, desktop/tablet/phone playback, focused tests and automatic-release readiness; 72 tests and all six real-clip playback checks pass. Hostinger completion is not yet verified.
