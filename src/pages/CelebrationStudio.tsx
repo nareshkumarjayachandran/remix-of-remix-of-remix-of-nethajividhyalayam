@@ -1,4 +1,5 @@
 import { GuidanceButton } from "@/components/ui/guidance-button";
+import StaffBannerAccess from "@/components/common/StaffBannerAccess";
 import { EDITORIAL_STYLES, resolveEditorialStyle, editorialPhotoPrompt } from "@/lib/editorialStyles";
 import { parseBadgeDate, DATE_BADGE_COLORS } from "../../supabase/functions/_shared/dateBadge";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -469,6 +470,7 @@ const CelebrationStudio = () => {
           <p className="text-primary-foreground/80 max-w-2xl mx-auto text-sm md:text-base">
             Pick a festival or school celebration, generate a branded Nethaji Vidhyalayam banner, copy English &amp; Tamil captions, and publish directly to your website.
           </p>
+          <StaffBannerAccess onSignIn={() => { const email = document.getElementById("studio-gate-email"); email?.scrollIntoView({ behavior: "smooth", block: "center" }); email?.focus({ preventScroll: true }); }} />
         </div>
       </section>
 

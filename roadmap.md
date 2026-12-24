@@ -573,3 +573,7 @@
 - [x] Pause background playback while the viewer is open; block gesture/visibility restarts and resume without resetting on close. Six playback tests and desktop/tablet/phone pause-resume checks pass.
 - [x] Optimize five heavier full-length MP4s with identical frame counts, dimensions and audio; preserve the finished Yellow Fiesta artwork. Combined download weight reduced by about 34%, with Shapes Activity unchanged.
 - [x] Uploaded/replaced verified optimized media; all 69 playback/release tests, all six video starts on desktop/tablet/phone, full-video decode audits and pause/resume checks pass. Desktop headless playback still drops frames; uninterrupted playback is not guaranteed. Saved for automatic Hostinger release; deployment completion remains unverified.
+
+# Consistent staff banner access
+- [x] Match Parents Gallery staff sign-in/sign-out buttons on Photo Gallery, Video Gallery, Events, Kindle Reader and Celebration Studio without changing permissions.
+- [x] All 19 focused tests and 15 desktop/tablet/phone destination and Studio-gate checks pass; compilation is clean. Sign-out success/failure covered with mocked auth; real account sign-out and deployment completion are not verified. Save for automatic release.

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import StaffBannerAccess from "@/components/common/StaffBannerAccess";
 import { useQuery } from "@tanstack/react-query";
 import { fetchSchoolGallery } from "@/lib/schoolGallery";
 import { X, ChevronLeft, ChevronRight, ZoomIn, Info } from "lucide-react";
@@ -44,6 +45,7 @@ const Gallery = () => {
           <p className="text-lg text-primary-foreground/80 max-w-2xl mx-auto">
             Every photo tells a story — of learning, laughter, talent and togetherness at Nethaji Vidhyalayam.
           </p>
+          <StaffBannerAccess to="/parents-gallery?view=photos" />
         </div>
       </section>
 

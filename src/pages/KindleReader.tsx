@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { Bookmark, BookOpen, ChevronDown, Columns2, Languages, Loader2, Minus, Plus, Search, ShieldCheck, Upload, X } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import StaffBannerAccess from "@/components/common/StaffBannerAccess";
+import { Bookmark, BookOpen, ChevronDown, Columns2, Languages, Loader2, Minus, Plus, Search, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import VoiceReader from "@/components/ui/VoiceReader";
@@ -416,6 +417,7 @@ const KindleReader = () => {
           <p className="text-base md:text-lg text-primary-foreground/85 max-w-2xl mx-auto">
             Open PDF, Word, Excel, e-books, text, or images and listen aloud in Indian and world foreign languages.
           </p>
+          <StaffBannerAccess to="/kindle-admin" />
         </div>
       </section>
 
@@ -548,11 +550,6 @@ const KindleReader = () => {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Button asChild variant="ghost" size="sm" className="gap-1.5 text-xs text-muted-foreground">
-              <Link to="/kindle-admin">
-                <ShieldCheck className="h-3.5 w-3.5" /> Staff Upload
-              </Link>
-            </Button>
           </div>
         </div>
 

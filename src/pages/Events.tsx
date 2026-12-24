@@ -1,4 +1,5 @@
 import DuotoneIcon from "@/components/common/DuotoneIcon";
+import StaffBannerAccess from "@/components/common/StaffBannerAccess";
 import { useEffect, useState } from "react";
 import { Calendar, MapPin, Clock, X, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { fetchPublishedCelebrations, type CelebrationPostRecord } from "@/lib/celebrationPosts";
@@ -48,6 +49,7 @@ const Events = () => {
         <div className="container-custom text-center">
           <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold mb-4 [text-wrap:balance]">Events</h1>
           <p className="text-base sm:text-lg text-primary-foreground/80 max-w-2xl mx-auto [text-wrap:balance]">Celebrating achievements and creating memories</p>
+          <StaffBannerAccess to="/celebration-studio" />
         </div>
       </section>
 

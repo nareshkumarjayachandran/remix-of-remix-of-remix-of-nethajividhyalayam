@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
+import StaffBannerAccess from "@/components/common/StaffBannerAccess";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { galleryVideoLink } from '@/lib/galleryVideoLink';
@@ -88,6 +89,7 @@ const VideoGallery = () => {
           <p className="text-white/80 text-lg max-w-2xl mx-auto">
             Explore our school life through {schoolVideos.length}+ videos — campus tours, events, academics & more.
           </p>
+          <StaffBannerAccess to="/parents-gallery?view=videos" />
         </section>
 
         {/* Category Filter */}
