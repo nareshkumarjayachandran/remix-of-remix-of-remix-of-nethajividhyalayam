@@ -585,3 +585,5 @@
 # Header page translation
 - [x] Add an icon-only Google translator before Call Us, with hover/focus guidance and click-only loading.
 - [x] All 12 focused tests and real Google language-selector checks at 1280, 808, 390 and 1147 px pass; clean compilation. Save automatic release; Hostinger completion remains unverified.
+- [x] Preserve Google's language selector across repeated popup opens and add top-bar access on Nethaji Translator without unlocking microphone or media controls.
+- [x] All 31 focused tests pass; real Google menus survive three opens on the homepage and Translator at 1280, 705 and 390 px. Guest settings still open sign-in; clean compilation. Save for automatic release; deployment completion remains unverified.

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import LiveTranslator from '@/pages/LiveTranslator';
 
 const state = vi.hoisted(() => ({ user: null as any, start: vi.fn(), stop: vi.fn() }));
@@ -13,8 +14,16 @@ beforeEach(() => {
   vi.stubGlobal('speechSynthesis', Object.assign(new EventTarget(), { cancel: vi.fn(), getVoices: () => [] }));
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-const open = () => render(<MemoryRouter><LiveTranslator /></MemoryRouter>);
+const open = () => render(<MemoryRouter><TooltipProvider><LiveTranslator /></TooltipProvider></MemoryRouter>);
 describe('Translator requires sign-in', () => {
+  it('opens whole-page translation for guests without unlocking listening', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Translate this whole page (Google)' }));
+    expect(screen.getByText('Translate this page', { exact: true })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Sign in to Live Translator' })).not.toBeInTheDocument();
+    expect(state.start).not.toHaveBeenCalled();
+    document.getElementById('google-site-translate-script')?.remove();
+  });
   it.each(['Automatic listening', 'Activity history', 'More translation modes', 'Translator settings', 'Camera'])('opens sign-in for guest %s without starting recognition', name => {
     open(); fireEvent.click(screen.getByRole('button', { name }));
     expect(screen.getByRole('heading', { name: 'Sign in to Live Translator' })).toBeVisible();
@@ -42,7 +51,7 @@ describe('Translator requires sign-in', () => {
     state.user = { id: 'teacher', email: 'teacher@example.org' };
     const view = open(); fireEvent.click(document.querySelector('.translator-listen-controls button')!);
     expect(state.start).toHaveBeenCalledOnce();
-    state.user = null; view.rerender(<MemoryRouter><LiveTranslator /></MemoryRouter>);
+    state.user = null; view.rerender(<MemoryRouter><TooltipProvider><LiveTranslator /></TooltipProvider></MemoryRouter>);
     expect(state.stop).toHaveBeenCalledOnce();
     fireEvent.click(document.querySelector('.translator-listen-controls button')!);
     expect(screen.getByRole('heading', { name: 'Sign in to Live Translator' })).toBeVisible();

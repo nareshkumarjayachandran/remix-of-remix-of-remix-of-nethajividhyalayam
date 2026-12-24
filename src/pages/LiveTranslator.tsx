@@ -262,7 +262,8 @@ export default function LiveTranslator() {
       onKeyDownCapture={event => { if (event.key !== 'Tab' && event.key !== 'Escape') requireSignIn(event); }}>
       <header className="translator-mobile-header">
         <Link to="/" data-translator-account-access aria-label="Back to school website" className="translator-header-icon"><ArrowLeft className="h-5 w-5" /></Link>
-        <h1 className="min-w-0 flex-1 font-sans text-base sm:text-lg font-medium tracking-tight">Nethaji Translator</h1>
+        <h1 className="min-w-0 flex-1 font-sans text-sm sm:text-lg font-medium tracking-tight">Nethaji Translator</h1>
+        <span data-translator-account-access className="shrink-0"><GoogleSiteTranslator iconOnly /></span>
         <button data-translator-account-access disabled={mediaWorking || staffAccess.checking} onClick={() => { stop(); setSignInOpen(true); }} className="shrink-0 rounded-full border px-2 py-1.5 text-xs font-semibold" aria-label={staffAccess.user ? 'School account' : 'School account sign in'}>{staffAccess.user ? 'Account' : 'Sign in'}</button>
         <button aria-label="Automatic listening" aria-pressed={autoActive} disabled={mediaWorking} onClick={() => { if (autoActive) { stop(); setNotice("Auto listening stopped."); } else { setAutoConsent(false); setAutoOpen(true); } }} className={`shrink-0 rounded-full border px-2.5 py-1.5 text-xs font-semibold ${autoActive ? "bg-primary text-primary-foreground animate-pulse" : "bg-muted text-foreground"}`}>Auto</button>
         <button aria-label="Activity history" onClick={() => setHistoryOpen(true)} className="translator-header-icon"><History className="h-5 w-5" /></button>
