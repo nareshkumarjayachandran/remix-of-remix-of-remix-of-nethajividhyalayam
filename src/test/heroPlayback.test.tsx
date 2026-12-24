@@ -51,17 +51,17 @@ describe("homepage background playback", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(video().loop).toBe(false);
-    expect(source()).toBe("/videos/campus-tour.mp4?v=school-sketch-20261224");
+    expect(source()).toBe("/videos/campus-tour.mp4?v=full-smooth-20261224");
     expect(video()).toBe(originalPlayer);
     for (const file of ["annual-day", "sports-day", "science-exhibition", "cultural-program", "classroom-activities"]) {
       fireEvent.ended(video());
-      expect(source()).toBe(`/videos/${file}.mp4?v=${file === "cultural-program" ? "shishu-lively-music-20261224" : file === "classroom-activities" ? "yellow-empty-space-20261224" : "school-sketch-20261224"}`);
+      expect(source()).toBe(`/videos/${file}.mp4?v=${file === "science-exhibition" ? "school-sketch-20261224" : "full-smooth-20261224"}`);
       expect(video()).toBe(originalPlayer);
     }
     fireEvent.ended(video());
     expect(source()).toBe(opening);
     fireEvent.ended(video());
-    expect(source()).toBe("/videos/campus-tour.mp4?v=school-sketch-20261224");
+    expect(source()).toBe("/videos/campus-tour.mp4?v=full-smooth-20261224");
     fireEvent.click(toggle);
     expect(source()).toBe(opening);
     expect(video()).toBe(originalPlayer);

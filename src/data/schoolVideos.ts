@@ -9,19 +9,19 @@ export interface SchoolVideo {
 export const schoolVideos: SchoolVideo[] = [
   {
     title: "Binding Activity",
-    url: "/videos/campus-tour.mp4?v=school-sketch-20261224",
+    url: "/videos/campus-tour.mp4?v=full-smooth-20261224",
     category: "Activities",
     thumbnail: "/videos/thumbnails/campus-tour.jpg?v=school-sketch-20261224",
   },
   {
     title: "Colouring Activity",
-    url: "/videos/annual-day.mp4?v=school-sketch-20261224",
+    url: "/videos/annual-day.mp4?v=full-smooth-20261224",
     category: "Creative Arts",
     thumbnail: "/videos/thumbnails/annual-day.jpg?v=school-sketch-20261224",
   },
   {
     title: "Impression Activity",
-    url: "/videos/sports-day.mp4?v=school-sketch-20261224",
+    url: "/videos/sports-day.mp4?v=full-smooth-20261224",
     category: "Creative Arts",
     thumbnail: "/videos/thumbnails/sports-day.jpg?v=school-sketch-20261224",
   },
@@ -33,15 +33,15 @@ export const schoolVideos: SchoolVideo[] = [
   },
   {
     title: "Shishu Theatre",
-    url: "/videos/cultural-program.mp4?v=shishu-lively-music-20261224",
+    url: "/videos/cultural-program.mp4?v=full-smooth-20261224",
     category: "Events",
     thumbnail: "/videos/thumbnails/cultural-program.jpg?v=school-sketch-20261224",
   },
   {
     title: "Yellow Fiesta",
-    url: "/videos/classroom-activities.mp4?v=yellow-empty-space-20261224",
+    url: "/videos/classroom-activities.mp4?v=full-smooth-20261224",
     category: "Events",
-    thumbnail: "/videos/thumbnails/classroom-activities.jpg?v=yellow-empty-space-20261224",
+    thumbnail: "/videos/thumbnails/classroom-activities.jpg?v=full-smooth-20261224",
   },
   // @ts-ignore{ title: "School Campus Tour", url: "https://www.youtube.com/embed/V1bFr2SWP1I", category: "Campus" },
   // @ts-ignore{ title: "Annual Day Celebrations", url: "https://www.youtube.com/embed/LXb3EKWsInQ", category: "Events" },
