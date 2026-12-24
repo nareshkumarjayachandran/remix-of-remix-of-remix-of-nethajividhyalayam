@@ -8,22 +8,10 @@ export interface SchoolVideo {
 // All videos are locally hosted in public/videos/
 export const schoolVideos: SchoolVideo[] = [
   {
-    title: "Binding Activity",
-    url: "/videos/campus-tour.mp4?v=full-smooth-20261224",
-    category: "Activities",
-    thumbnail: "/videos/thumbnails/campus-tour.jpg?v=school-sketch-20261224",
-  },
-  {
     title: "Colouring Activity",
     url: "/videos/annual-day.mp4?v=full-smooth-20261224",
     category: "Creative Arts",
     thumbnail: "/videos/thumbnails/annual-day.jpg?v=school-sketch-20261224",
-  },
-  {
-    title: "Impression Activity",
-    url: "/videos/sports-day.mp4?v=full-smooth-20261224",
-    category: "Creative Arts",
-    thumbnail: "/videos/thumbnails/sports-day.jpg?v=school-sketch-20261224",
   },
   {
     title: "Shapes Activity",
@@ -38,10 +26,22 @@ export const schoolVideos: SchoolVideo[] = [
     thumbnail: "/videos/thumbnails/cultural-program.jpg?v=school-sketch-20261224",
   },
   {
+    title: "Impression Activity",
+    url: "/videos/sports-day.mp4?v=full-smooth-20261224",
+    category: "Creative Arts",
+    thumbnail: "/videos/thumbnails/sports-day.jpg?v=school-sketch-20261224",
+  },
+  {
     title: "Yellow Fiesta",
     url: "/videos/classroom-activities.mp4?v=full-smooth-20261224",
     category: "Events",
     thumbnail: "/videos/thumbnails/classroom-activities.jpg?v=full-smooth-20261224",
+  },
+  {
+    title: "Binding Activity",
+    url: "/videos/campus-tour.mp4?v=full-smooth-20261224",
+    category: "Activities",
+    thumbnail: "/videos/thumbnails/campus-tour.jpg?v=school-sketch-20261224",
   },
   // @ts-ignore{ title: "School Campus Tour", url: "https://www.youtube.com/embed/V1bFr2SWP1I", category: "Campus" },
   // @ts-ignore{ title: "Annual Day Celebrations", url: "https://www.youtube.com/embed/LXb3EKWsInQ", category: "Events" },

@@ -51,9 +51,9 @@ describe("homepage background playback", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(video().loop).toBe(false);
-    expect(source()).toBe("/videos/campus-tour.mp4?v=full-smooth-20261224");
+    expect(source()).toBe("/videos/annual-day.mp4?v=full-smooth-20261224");
     expect(video()).toBe(originalPlayer);
-    for (const file of ["annual-day", "sports-day", "science-exhibition", "cultural-program", "classroom-activities"]) {
+    for (const file of ["science-exhibition", "cultural-program", "sports-day", "classroom-activities", "campus-tour"]) {
       fireEvent.ended(video());
       expect(source()).toBe(`/videos/${file}.mp4?v=${file === "science-exhibition" ? "school-sketch-20261224" : "full-smooth-20261224"}`);
       expect(video()).toBe(originalPlayer);
@@ -61,7 +61,7 @@ describe("homepage background playback", () => {
     fireEvent.ended(video());
     expect(source()).toBe(opening);
     fireEvent.ended(video());
-    expect(source()).toBe("/videos/campus-tour.mp4?v=full-smooth-20261224");
+    expect(source()).toBe("/videos/annual-day.mp4?v=full-smooth-20261224");
     fireEvent.click(toggle);
     expect(source()).toBe(opening);
     expect(video()).toBe(originalPlayer);
@@ -94,6 +94,19 @@ describe("homepage background playback", () => {
     expect(getByRole("button", { name: "Auto-play ON" })).toBeVisible();
     expect(getByRole("button", { name: "Next video" })).toBeInTheDocument();
     expect(getByRole("button", { name: "Previous video" })).toBeInTheDocument();
+  });
+
+  it("plays the full gallery in the owner's activity order and wraps to Colouring Activity", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+    const { container, getByRole } = render(<MemoryRouter><HeroSection /></MemoryRouter>);
+    fireEvent.click(getByRole("button", { name: "Watch school tour videos" }));
+    for (const title of ["Colouring Activity", "Shapes Activity", "Shishu Theatre", "Impression Activity", "Yellow Fiesta", "Binding Activity"]) {
+      expect(getByRole("heading", { name: title })).toBeVisible();
+      fireEvent.ended(container.querySelector("video[controls]")!);
+    }
+    expect(getByRole("heading", { name: "Colouring Activity" })).toBeVisible();
   });
 
   it("retries muted playback after a gesture when autoplay is refused", async () => {
