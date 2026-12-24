@@ -581,3 +581,7 @@
 # Translator sign-in required
 - [x] Guest translator controls open the existing in-page sign-in without starting microphones, cameras or translation; signed-in operation and staff-only Auto rules retained.
 - [x] Deployed Google translation service verifies school-account sign-in; live guest request returns 401. All 50 focused tests and desktop/tablet/phone guest checks pass; signed-in school-account microphone and Photo access pass with a simulated microphone. Real microphone/audio and Hostinger completion are not verified.
+
+# Header page translation
+- [x] Add an icon-only Google translator before Call Us, with hover/focus guidance and click-only loading.
+- [x] All 12 focused tests and real Google language-selector checks at 1280, 808, 390 and 1147 px pass; clean compilation. Save automatic release; Hostinger completion remains unverified.

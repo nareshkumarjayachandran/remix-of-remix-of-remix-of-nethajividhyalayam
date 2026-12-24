@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Menu, X, ChevronDown, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { setMobileMenuOpen } from "@/lib/mobileMenuStore";
+import GoogleSiteTranslator from "@/components/translator/GoogleSiteTranslator";
 const logo = "/nethaji_logo2_circle.webp";
 
 const navItems = [
@@ -136,6 +137,7 @@ const Header = ({ hideNav = false }: { hideNav?: boolean }) => {
 
           {/* CTA Button & Mobile Menu Toggle */}
           <div className="flex items-center gap-3">
+            <GoogleSiteTranslator iconOnly />
             {/* Phone icon only on mobile/tablet */}
             <a
               href="tel:+919841594945"
