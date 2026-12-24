@@ -566,10 +566,5 @@
 - [x] Applied the requested livelier take with music only; exact picture-stream hash, full-duration AAC/faststart checks, 9 tests, desktop/tablet/phone music playback and release build pass. Automatic Hostinger release saved; deployment completion remains unverified.
 
 # Yellow Fiesta empty-space-only artwork
-- [x] Reframe from the original source so landscape scenes fill the video without artwork and narrower scenes retain all real content.
-- [x] Cover the full empty yellow surround with the chosen celebration artwork, without covering real scene objects; full-duration decoding and release-file desktop/tablet/phone playback pass. Preview CDN seeking buffered; release direct-file seeking passes. Automatic release saved, deployment completion remains unverified.
-
-# Banner-only activity highlights
-- [x] Select attractive moving moments from the six activities and export a separate lightweight silent 30-second reel (3.2 MB), leaving the full tour untouched.
-- [x] Keep the mouse-dot toggle and all tour controls unchanged; pause background playback while the full viewer is open.
-- [x] Five playback tests, release build, exact exported-file comparisons and direct release playback at 1280/808/390 px pass; all six full videos play. Save automatic release, completion unverified.
+- [ ] Reframe from the original source so landscape scenes fill the video without artwork and narrower scenes retain all real content.
+- [ ] Cover the full empty yellow surround with the chosen celebration artwork, without covering real scene objects; preserve audio and full length, verify playback and save the automatic release.

@@ -11,12 +11,10 @@ const HeroSection = () => {
   const [isAutoPlay, setIsAutoPlay] = useState(true);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const backgroundVideoRef = useRef<HTMLVideoElement>(null);
-  const galleryOpenRef = useRef(false);
-  galleryOpenRef.current = showGallery;
   const [backgroundTourEnabled, setBackgroundTourEnabled] = useState(false);
   const [backgroundIndex, setBackgroundIndex] = useState(0);
   const [backgroundReady, setBackgroundReady] = useState(false);
-  const backgroundSources = ["/videos/hero-background.mp4?v=faststart-20261221", "/videos/school-highlights.mp4?v=selected-moments-20261224"];
+  const backgroundSources = ["/videos/hero-background.mp4?v=faststart-20261221", ...heroVideos.map(video => video.url)];
 
   const toggleBackgroundTour = () => {
     setBackgroundIndex(backgroundTourEnabled ? 0 : 1);
@@ -27,7 +25,7 @@ const HeroSection = () => {
   // A browser's autoplay refusal must not create an unbounded retry loop.
   const resumeBackground = useCallback(() => {
     const video = backgroundVideoRef.current;
-    if (!video || galleryOpenRef.current || document.visibilityState === "hidden" || !video.paused) return;
+    if (!video || document.visibilityState === "hidden" || !video.paused) return;
     video.muted = true;
     void video.play().catch(() => { /* Keep the poster if autoplay is blocked. */ });
   }, []);
@@ -45,12 +43,6 @@ const HeroSection = () => {
       window.removeEventListener("keydown", resumeBackground);
     };
   }, [resumeBackground]);
-
-  // The full tour owns playback while open; don't decode two videos at once.
-  useEffect(() => {
-    if (showGallery) backgroundVideoRef.current?.pause();
-    else resumeBackground();
-  }, [showGallery, resumeBackground]);
 
   // Reuse the player and explicitly load each new clip; changing a nested
   // source alone does not reliably start a new resource in every browser.
