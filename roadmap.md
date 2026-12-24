@@ -554,3 +554,8 @@
 - [x] Optimize all six uploaded activities at full length, with no added branding, correct orientation and smooth web playback.
 - [x] Replace the existing six tour MP4s and thumbnails, update titles/topics, and preserve all controls.
 - [x] Verify exports, desktop/tablet/phone playback, focused tests and automatic-release readiness; 72 tests and all six real-clip playback checks pass. Hostinger completion is not yet verified.
+
+# School-sketch activity video surrounds
+- [ ] Replace embedded bars and blurred surrounds in Shapes Activity and Yellow Fiesta with school-themed sketches, preserving complete footage and audio.
+- [ ] Gently brighten Colouring Activity classroom colours without object repainting or control changes.
+- [ ] Verify full exports and real playback, then save the automatic Hostinger release.
