@@ -7,7 +7,7 @@ import { MEDIA_LIMIT, NOTE_SECONDS } from "@/lib/translatorMedia";
 import { translate } from "@/lib/liveTranslator";
 import { MemoryRouter } from 'react-router-dom';
 
-vi.mock('@/hooks/useStaffPublishingAccess', () => ({ useStaffPublishingAccess: () => ({ user: null, checking: false, isStaff: false }) }));
+vi.mock('@/hooks/useStaffPublishingAccess', () => ({ useStaffPublishingAccess: () => ({ user: { id: 'signed-in-teacher' }, checking: false, isStaff: false }) }));
 vi.mock('@/hooks/useTranslatorHistory', () => ({ useTranslatorHistory: () => ({ userId: null, ready: true, record: vi.fn(), notice: '' }) }));
 
 vi.mock("@/lib/liveTranslator", async importOriginal => ({

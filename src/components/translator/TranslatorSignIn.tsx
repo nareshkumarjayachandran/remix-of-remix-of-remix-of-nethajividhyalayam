@@ -36,7 +36,7 @@ export default function TranslatorSignIn({ user, onSignedIn }: { user: User | nu
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <Button variant="outline" disabled={busy} onClick={() => void signOut()}>{busy ? 'Signing out…' : 'Sign out'}</Button>
   </div> : <form onSubmit={submit} className="space-y-4" aria-label="Translator sign-in">
-    <p className="text-sm text-muted-foreground">Use your existing school account. Translation remains available without signing in.</p>
+    <p className="text-sm text-muted-foreground">Sign in with your existing school account to use the microphone, camera and all translation modes.</p>
     <div className="space-y-2"><Label htmlFor="translator-email">School account email</Label><Input id="translator-email" type="email" autoComplete="username" required disabled={busy} value={email} onChange={e => { setEmail(e.target.value); setError(''); }} /></div>
     <div className="space-y-2"><Label htmlFor="translator-password">Password</Label><Input id="translator-password" type="password" autoComplete="current-password" required disabled={busy} value={password} onChange={e => { setPassword(e.target.value); setError(''); }} /></div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

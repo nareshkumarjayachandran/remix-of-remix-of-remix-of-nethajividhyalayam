@@ -1,9 +1,17 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { localTranslate, parseSseDeltas, romanize, translate, cloudTranslate } from "./liveTranslator";
+const auth = vi.hoisted(() => ({ getSession: vi.fn(async () => ({ data: { session: { access_token: 'test-session' } } })) }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth } }));
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("liveTranslator", () => {
+  it('blocks guest Google requests before fetching', async () => {
+    auth.getSession.mockResolvedValueOnce({ data: { session: null } } as any);
+    const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
+    await expect(cloudTranslate('Guest sentence', 'en', 'ta')).rejects.toThrow('Sign in');
+    expect(fetch).not.toHaveBeenCalled();
+  });
   it("shows the server's safe Google rejection details without retrying or AI fallback", async () => {
     const error = "Google translation failed (HTTP 403, SERVICE_DISABLED). Cloud Translation API is disabled.";
     const fetch = vi.fn().mockResolvedValue({ ok: false, json: async () => ({ error }) });

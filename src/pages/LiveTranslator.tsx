@@ -149,6 +149,7 @@ export default function LiveTranslator() {
   }, [cancelSpeech]);
 
   const start = useCallback((lang: TLang) => {
+    if (!staffAccess.user) { setSignInOpen(true); return; }
     autoListener.current?.stop(); autoListener.current = null; setAutoActive(false);
     const SR = getRecognition();
     if (!SR) return;
@@ -181,11 +182,23 @@ export default function LiveTranslator() {
     wantRef.current = lang;
     setActiveLang(lang);
     try { rec.start(); } catch { wantRef.current = null; recRef.current = null; setActiveLang(null); setNotice("Listening could not start. Try Chrome or Edge and allow microphone access."); }
-  }, [handleFinal, cancelSpeech]);
+  }, [handleFinal, cancelSpeech, staffAccess.user]);
 
   useEffect(() => () => { autoListener.current?.stop(); wantRef.current = null; recRef.current?.abort(); requests.current.forEach(a => a.abort()); cancelSpeech(); }, [cancelSpeech]);
 
   useEffect(() => { if (!staffAccess.isStaff && autoListener.current) stop(); }, [staffAccess.isStaff, staffAccess.user?.id, stop]);
+
+  useEffect(() => {
+    stop(); setLines([]); ctxRef.current = [];
+    setAudioLive(false); setMode("interpreter"); setMediaWorking(false);
+    setAutoOpen(false); setHistoryOpen(false); setSettingsOpen(false); setMoreOpen(false);
+  }, [staffAccess.user?.id, stop]);
+
+  const requireSignIn = (event: React.SyntheticEvent) => {
+    if (staffAccess.user || !(event.target instanceof Element) || event.target.closest('[data-translator-account-access]')) return;
+    if (!event.target.closest('button, input, select, textarea, label, a, summary, [role="tab"]')) return;
+    event.preventDefault(); event.stopPropagation(); setSignInOpen(true);
+  };
 
   useEffect(() => { const hidden = () => { if (document.hidden && autoListener.current) { stop(); setNotice("Auto stopped because the app moved to the background."); } }; document.addEventListener("visibilitychange", hidden); return () => document.removeEventListener("visibilitychange", hidden); }, [stop]);
 
@@ -244,17 +257,21 @@ export default function LiveTranslator() {
     </>);
 
   return (
-    <div className="translator-app min-h-screen bg-gradient-to-b from-primary/5 to-background">
+    <div className="translator-app min-h-screen bg-gradient-to-b from-primary/5 to-background"
+      onClickCapture={requireSignIn} onPointerDownCapture={requireSignIn}
+      onKeyDownCapture={event => { if (event.key !== 'Tab' && event.key !== 'Escape') requireSignIn(event); }}>
       <header className="translator-mobile-header">
-        <Link to="/" aria-label="Back to school website" className="translator-header-icon"><ArrowLeft className="h-5 w-5" /></Link>
+        <Link to="/" data-translator-account-access aria-label="Back to school website" className="translator-header-icon"><ArrowLeft className="h-5 w-5" /></Link>
         <h1 className="min-w-0 flex-1 font-sans text-base sm:text-lg font-medium tracking-tight">Nethaji Translator</h1>
-        <button disabled={mediaWorking || staffAccess.checking} onClick={() => { stop(); setSignInOpen(true); }} className="shrink-0 rounded-full border px-2 py-1.5 text-xs font-semibold" aria-label={staffAccess.user ? 'School account' : 'School account sign in'}>{staffAccess.user ? 'Account' : 'Sign in'}</button>
+        <button data-translator-account-access disabled={mediaWorking || staffAccess.checking} onClick={() => { stop(); setSignInOpen(true); }} className="shrink-0 rounded-full border px-2 py-1.5 text-xs font-semibold" aria-label={staffAccess.user ? 'School account' : 'School account sign in'}>{staffAccess.user ? 'Account' : 'Sign in'}</button>
         <button aria-label="Automatic listening" aria-pressed={autoActive} disabled={mediaWorking} onClick={() => { if (autoActive) { stop(); setNotice("Auto listening stopped."); } else { setAutoConsent(false); setAutoOpen(true); } }} className={`shrink-0 rounded-full border px-2.5 py-1.5 text-xs font-semibold ${autoActive ? "bg-primary text-primary-foreground animate-pulse" : "bg-muted text-foreground"}`}>Auto</button>
         <button aria-label="Activity history" onClick={() => setHistoryOpen(true)} className="translator-header-icon"><History className="h-5 w-5" /></button>
         <button disabled={mediaWorking} aria-label="More translation modes" onClick={() => setMoreOpen(true)} className="translator-header-icon"><MoreHorizontal className="h-6 w-6" /></button>
         <button disabled={mediaWorking} aria-label="Translator settings" onClick={() => setSettingsOpen(true)} className="translator-header-icon"><Settings className="h-5 w-5" /></button>
       </header>
-      <div className="translator-workspace container max-w-4xl lg:max-w-6xl mx-auto px-4 py-6 space-y-5">
+      <div key={staffAccess.user?.id || 'guest'} className="translator-workspace container max-w-4xl lg:max-w-6xl mx-auto px-4 py-6 space-y-5">
+
+        {!staffAccess.user && <p className="rounded-xl border bg-card px-3 py-2 text-sm">Sign in with your school account to use the translator. Tap any translator control to sign in.</p>}
 
         {!supported && (
           <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm">
@@ -293,7 +310,7 @@ export default function LiveTranslator() {
         {(mode === "interpreter" || audioLive) && !autoActive ? (
           <div className="translator-listen-controls hidden lg:flex items-center justify-end">
 
-            <button disabled={!supported} onClick={() => (activeLang ? stop() : start(listenLang))}
+            <button disabled={!!staffAccess.user && !supported} onClick={() => (activeLang ? stop() : start(listenLang))}
               className={`ml-auto flex h-16 min-w-32 flex-row gap-2 items-center justify-center rounded-full px-4 text-primary-foreground shadow-xl transition disabled:opacity-50 ${activeLang ? "bg-destructive animate-pulse" : "bg-primary hover:scale-105"}`}>
               {activeLang ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
               <span className="text-sm font-semibold">{activeLang ? "Stop" : "Start listening"}</span>
@@ -304,7 +321,7 @@ export default function LiveTranslator() {
             {([hearLang, outLang] as TLang[]).map((l) => {
               const on = activeLang === l;
               return (
-                <button key={l} disabled={!supported} onClick={() => (on ? stop() : start(l))}
+                <button key={l} disabled={!!staffAccess.user && !supported} onClick={() => (on ? stop() : start(l))}
                   className={`translator-conversation-mic rounded-xl p-3 text-primary-foreground shadow-lg transition disabled:opacity-50 ${l === "en" ? "bg-primary" : "bg-accent text-accent-foreground"} ${on ? "ring-4 ring-destructive animate-pulse" : ""}`}>
                   {on ? <MicOff className="mx-auto h-8 w-8" /> : <Mic className="mx-auto h-8 w-8" />}
                   <div className="mt-2 font-bold">{on ? "Listening… tap to stop" : `Tap & speak ${LANG_LABEL[l]}`}</div>
@@ -358,7 +375,7 @@ export default function LiveTranslator() {
       </div>
       <nav aria-label="Translation actions" className="translator-mobile-dock lg:hidden">
         <button disabled={mediaWorking} aria-pressed={mode === "conversation"} onClick={() => switchMode("conversation")} className="translator-dock-side"><MessagesSquare className="h-6 w-6" /><span>Conversation</span></button>
-        <button disabled={mediaWorking || (!supported && !autoActive)} aria-label={activeLang || autoActive ? "Stop listening" : "Start listening"} aria-pressed={!!activeLang || autoActive} onClick={() => { if (activeLang || autoActive) stop(); else if (mode === "interpreter" || audioLive) start(hearLang); else switchMode("interpreter"); }} className="translator-dock-mic">{activeLang || autoActive ? <MicOff className="h-8 w-8" /> : <Mic className="h-8 w-8" />}</button>
+        <button disabled={mediaWorking || (!!staffAccess.user && !supported && !autoActive)} aria-label={activeLang || autoActive ? "Stop listening" : "Start listening"} aria-pressed={!!activeLang || autoActive} onClick={() => { if (activeLang || autoActive) stop(); else if (mode === "interpreter" || audioLive) start(hearLang); else switchMode("interpreter"); }} className="translator-dock-mic">{activeLang || autoActive ? <MicOff className="h-8 w-8" /> : <Mic className="h-8 w-8" />}</button>
         <button disabled={mediaWorking} aria-pressed={mode === "photo"} onClick={() => switchMode("photo")} className="translator-dock-side"><Camera className="h-6 w-6" /><span>Camera</span></button>
       </nav>
       <Sheet open={autoOpen} onOpenChange={setAutoOpen}>
@@ -383,7 +400,7 @@ export default function LiveTranslator() {
         </SheetContent>
       </Sheet>
       <Sheet open={signInOpen} onOpenChange={setSignInOpen}>
-        <SheetContent side="right" className="translator-app w-full sm:max-w-md overflow-y-auto">
+        <SheetContent data-translator-account-access side="right" className="translator-app w-full sm:max-w-md overflow-y-auto">
           <SheetHeader className="mb-5"><SheetTitle>{staffAccess.user ? 'School account' : 'Sign in to Live Translator'}</SheetTitle><SheetDescription>Existing school account access, without leaving the translator.</SheetDescription></SheetHeader>
           <TranslatorSignIn user={staffAccess.user} onSignedIn={() => setSignInOpen(false)} />
         </SheetContent>

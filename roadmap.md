@@ -577,3 +577,7 @@
 # Consistent staff banner access
 - [x] Match Parents Gallery staff sign-in/sign-out buttons on Photo Gallery, Video Gallery, Events, Kindle Reader and Celebration Studio without changing permissions.
 - [x] All 19 focused tests and 15 desktop/tablet/phone destination and Studio-gate checks pass; compilation is clean. Sign-out success/failure covered with mocked auth; real account sign-out and deployment completion are not verified. Save for automatic release.
+
+# Translator sign-in required
+- [x] Guest translator controls open the existing in-page sign-in without starting microphones, cameras or translation; signed-in operation and staff-only Auto rules retained.
+- [x] Deployed Google translation service verifies school-account sign-in; live guest request returns 401. All 50 focused tests and desktop/tablet/phone guest checks pass; signed-in school-account microphone and Photo access pass with a simulated microphone. Real microphone/audio and Hostinger completion are not verified.

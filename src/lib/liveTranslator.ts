@@ -1,6 +1,7 @@
 import { tamilToTanglish } from "./tamilTranslit";
 import { sanskritToLatin } from "./sanskritTranslit";
 import { regionalToLatin } from "./regionalTranslit";
+import { supabase } from "@/integrations/supabase/client";
 import { TRANSLATOR_LANGUAGES, TranslatorLanguage } from "../../supabase/functions/_shared/translatorLanguages";
 export { TRANSLATOR_LANGUAGES };
 export type TLang = TranslatorLanguage;
@@ -83,11 +84,13 @@ export function parseSseDeltas(buffer: string): [string[], string] {
 const cache = new Map<string, string>();
 /** Google Cloud Translation via the school's own key: no Lovable AI credits. Never falls back to AI. */
 export async function cloudTranslate(text: string, from: TLang, to: TLang, _context: string[] = [], signal?: AbortSignal): Promise<string> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Sign in with your school account to use the translator.");
   const key = `${from}|${to}|${text}`;
   const hit = cache.get(key); if (hit) return hit;
   const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/live-translate`, {
     method: "POST", signal,
-    headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+    headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify({ text, from, to }),
   });
   const body = await res.json().catch(() => ({}));
