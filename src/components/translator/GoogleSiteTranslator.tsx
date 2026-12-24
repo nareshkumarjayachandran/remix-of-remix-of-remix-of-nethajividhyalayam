@@ -1,7 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import { Globe } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const SCRIPT_ID = "google-site-translate-script";
 
@@ -46,14 +45,11 @@ export default function GoogleSiteTranslator({ iconOnly = false }: { iconOnly?: 
     <p className="text-xs text-muted-foreground">Google translates page text. Using it sends this page’s text to Google.</p>
   </div>;
   if (iconOnly) return <Popover open={open} onOpenChange={next => { if (next) setHasOpened(true); setOpen(next); }}>
-    <Tooltip delayDuration={150}>
-      <TooltipTrigger asChild><PopoverTrigger asChild>
+      <PopoverTrigger asChild>
         <button type="button" aria-label="Translate this whole page (Google)" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent/15 text-accent transition-colors hover:bg-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <Globe className="h-5 w-5" aria-hidden="true" />
         </button>
-      </PopoverTrigger></TooltipTrigger>
-      <TooltipContent side="bottom">Translate this whole page (Google)</TooltipContent>
-    </Tooltip>
+      </PopoverTrigger>
     {hasOpened && <PopoverContent forceMount hidden={!open} align="end" side="bottom" sideOffset={10} className="z-[80] w-72 max-w-[calc(100vw-2rem)]">{panel}</PopoverContent>}
   </Popover>;
   return <div className="rounded-xl border bg-card p-3 text-sm">
