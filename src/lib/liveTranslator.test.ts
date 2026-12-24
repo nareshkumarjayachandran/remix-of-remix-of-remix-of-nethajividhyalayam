@@ -4,6 +4,13 @@ import { localTranslate, parseSseDeltas, romanize, translate, cloudTranslate } f
 afterEach(() => vi.unstubAllGlobals());
 
 describe("liveTranslator", () => {
+  it("shows the server's safe Google rejection details without retrying or AI fallback", async () => {
+    const error = "Google translation failed (HTTP 403, SERVICE_DISABLED). Cloud Translation API is disabled.";
+    const fetch = vi.fn().mockResolvedValue({ ok: false, json: async () => ({ error }) });
+    vi.stubGlobal("fetch", fetch);
+    await expect(cloudTranslate("Diagnostic sentence", "en", "ta")).rejects.toThrow(error);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
   it("translates common phrases instantly both ways", () => {
     expect(localTranslate("Thank you!", "en", "ta")).toBe("நன்றி");
     expect(localTranslate("வணக்கம்", "ta", "en")).toBe("Hello");

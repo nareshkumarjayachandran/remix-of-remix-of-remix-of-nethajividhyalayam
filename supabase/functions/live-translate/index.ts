@@ -1,6 +1,7 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import { TRANSLATOR_LANGUAGES } from "../_shared/translatorLanguages.ts";
+import { googleTranslationError } from "./googleError.ts";
 
 // Google Cloud Translation with the school's own key. Never calls Lovable AI (owner requires zero AI credits).
 const codes = TRANSLATOR_LANGUAGES.map(l => l[0]) as [string, ...string[]];
@@ -22,6 +23,10 @@ Deno.serve(async req => {
   });
   const data = await res.json().catch(() => ({}));
   const translation = data?.data?.translations?.[0]?.translatedText;
-  if (!res.ok || typeof translation !== "string") return json({ error: "Google translation failed. Check the key and that the Cloud Translation API is enabled." }, 502);
+  if (!res.ok || typeof translation !== "string") {
+    const diagnostic = googleTranslationError(res.status, data);
+    console.warn("Google translation rejected", { status: diagnostic.googleStatus, reason: diagnostic.reason });
+    return json(diagnostic, 502);
+  }
   return json({ translation });
 });
