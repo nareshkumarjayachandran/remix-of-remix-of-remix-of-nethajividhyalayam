@@ -36,7 +36,7 @@ export default function GoogleSiteTranslator({ iconOnly = false }: { iconOnly?: 
       script?.removeEventListener("error", fail);
     };
   }, [open, id]);
-  const panel = <div className="space-y-2 text-sm notranslate" translate="no">
+  const panel = <div data-translator-page-translation className="space-y-2 text-sm notranslate" translate="no">
     <p className="flex items-center gap-2 font-medium"><Globe className="h-4 w-4" />Translate this page</p>
     <div id={id} ref={box} />
     {failed && <p role="alert" className="text-xs text-destructive">Google's page translator could not load. Check your connection or ad blocker.</p>}

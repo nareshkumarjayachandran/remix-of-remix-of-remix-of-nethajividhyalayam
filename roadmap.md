@@ -585,3 +585,7 @@
 # Header page translation
 - [x] Add an icon-only Google translator before Call Us, with hover/focus guidance and click-only loading.
 - [x] All 12 focused tests and real Google language-selector checks at 1280, 808, 390 and 1147 px pass; clean compilation. Save automatic release; Hostinger completion remains unverified.
+
+# Translator top-bar page translation
+- [x] Move the page-translation globe from Settings into the compact top bar; keep click-only loading and guest page-text access without unlocking microphones.
+- [x] All 30 affected tests, clean compilation and real Google selector checks at desktop, tablet and phone pass. Hostinger deployment completion remains unverified.

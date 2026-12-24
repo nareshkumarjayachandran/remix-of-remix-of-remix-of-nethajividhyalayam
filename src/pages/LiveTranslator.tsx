@@ -195,7 +195,7 @@ export default function LiveTranslator() {
   }, [staffAccess.user?.id, stop]);
 
   const requireSignIn = (event: React.SyntheticEvent) => {
-    if (staffAccess.user || !(event.target instanceof Element) || event.target.closest('[data-translator-account-access]')) return;
+    if (staffAccess.user || !(event.target instanceof Element) || event.target.closest('[data-translator-account-access], [data-translator-page-translation]')) return;
     if (!event.target.closest('button, input, select, textarea, label, a, summary, [role="tab"]')) return;
     event.preventDefault(); event.stopPropagation(); setSignInOpen(true);
   };
@@ -252,7 +252,6 @@ export default function LiveTranslator() {
           </div>}
         </div>
         <details className="rounded-xl border p-3 text-xs text-muted-foreground"><summary className="cursor-pointer font-medium">Translation and listening information</summary><p className="mt-2">No Lovable AI credits used. School phrases translate on your device; other sentences use Google Translation and its provider limits. Live listening and voices depend on browser/device language support. Choose voice-note transcription if live recognition is unavailable. Put on earphones and select them in your device audio settings; the app cannot force audio routing. Live captions do not record the microphone.</p></details>
-        <GoogleSiteTranslator />
       <div><PWAInstallBanner appName="Live Translator" appEmoji="🎧" appColor="from-primary to-accent" description="Install on Android or Windows as its own app — no app store needed." /></div>
     </>);
 
@@ -266,6 +265,7 @@ export default function LiveTranslator() {
         <button data-translator-account-access disabled={mediaWorking || staffAccess.checking} onClick={() => { stop(); setSignInOpen(true); }} className="shrink-0 rounded-full border px-2 py-1.5 text-xs font-semibold" aria-label={staffAccess.user ? 'School account' : 'School account sign in'}>{staffAccess.user ? 'Account' : 'Sign in'}</button>
         <button aria-label="Automatic listening" aria-pressed={autoActive} disabled={mediaWorking} onClick={() => { if (autoActive) { stop(); setNotice("Auto listening stopped."); } else { setAutoConsent(false); setAutoOpen(true); } }} className={`shrink-0 rounded-full border px-2.5 py-1.5 text-xs font-semibold ${autoActive ? "bg-primary text-primary-foreground animate-pulse" : "bg-muted text-foreground"}`}>Auto</button>
         <button aria-label="Activity history" onClick={() => setHistoryOpen(true)} className="translator-header-icon"><History className="h-5 w-5" /></button>
+        <div data-translator-page-translation className="shrink-0"><GoogleSiteTranslator iconOnly /></div>
         <button disabled={mediaWorking} aria-label="More translation modes" onClick={() => setMoreOpen(true)} className="translator-header-icon"><MoreHorizontal className="h-6 w-6" /></button>
         <button disabled={mediaWorking} aria-label="Translator settings" onClick={() => setSettingsOpen(true)} className="translator-header-icon"><Settings className="h-5 w-5" /></button>
       </header>

@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import LiveTranslator from '@/pages/LiveTranslator';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 const state = vi.hoisted(() => ({ user: null as any, start: vi.fn(), stop: vi.fn() }));
 vi.mock('@/hooks/useStaffPublishingAccess', () => ({ useStaffPublishingAccess: () => ({ user: state.user, checking: false, isStaff: false }) }));
@@ -12,9 +13,27 @@ beforeEach(() => {
   vi.stubGlobal('SpeechRecognition', class { start = state.start; stop = state.stop; abort = vi.fn(); });
   vi.stubGlobal('speechSynthesis', Object.assign(new EventTarget(), { cancel: vi.fn(), getVoices: () => [] }));
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-const open = () => render(<MemoryRouter><LiveTranslator /></MemoryRouter>);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); document.getElementById('google-site-translate-script')?.remove(); delete (window as any).google; });
+const open = () => render(<MemoryRouter><TooltipProvider><LiveTranslator /></TooltipProvider></MemoryRouter>);
 describe('Translator requires sign-in', () => {
+  it('allows guests to open and use page translation without unlocking microphones', () => {
+    open();
+    expect(document.getElementById('google-site-translate-script')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Translate this whole page (Google)' }));
+    expect(screen.getByText('Translate this page', { exact: true })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Sign in to Live Translator' })).not.toBeInTheDocument();
+    expect(document.getElementById('google-site-translate-script')).not.toBeNull();
+    const selector = document.createElement('select');
+    selector.setAttribute('aria-label', 'Page language');
+    document.querySelector('[data-translator-page-translation][translate="no"]')!.appendChild(selector);
+    fireEvent.pointerDown(selector);
+    fireEvent.keyDown(selector, { key: 'ArrowDown' });
+    expect(screen.queryByRole('heading', { name: 'Sign in to Live Translator' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Translate this whole page (Google)' }));
+    fireEvent.click(document.querySelector('.translator-listen-controls button')!);
+    expect(screen.getByRole('heading', { name: 'Sign in to Live Translator' })).toBeVisible();
+    expect(state.start).not.toHaveBeenCalled();
+  });
   it.each(['Automatic listening', 'Activity history', 'More translation modes', 'Translator settings', 'Camera'])('opens sign-in for guest %s without starting recognition', name => {
     open(); fireEvent.click(screen.getByRole('button', { name }));
     expect(screen.getByRole('heading', { name: 'Sign in to Live Translator' })).toBeVisible();
@@ -42,7 +61,7 @@ describe('Translator requires sign-in', () => {
     state.user = { id: 'teacher', email: 'teacher@example.org' };
     const view = open(); fireEvent.click(document.querySelector('.translator-listen-controls button')!);
     expect(state.start).toHaveBeenCalledOnce();
-    state.user = null; view.rerender(<MemoryRouter><LiveTranslator /></MemoryRouter>);
+    state.user = null; view.rerender(<MemoryRouter><TooltipProvider><LiveTranslator /></TooltipProvider></MemoryRouter>);
     expect(state.stop).toHaveBeenCalledOnce();
     fireEvent.click(document.querySelector('.translator-listen-controls button')!);
     expect(screen.getByRole('heading', { name: 'Sign in to Live Translator' })).toBeVisible();
