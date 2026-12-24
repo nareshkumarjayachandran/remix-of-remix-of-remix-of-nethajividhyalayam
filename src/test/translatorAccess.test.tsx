@@ -16,6 +16,14 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const open = () => render(<MemoryRouter><TooltipProvider><LiveTranslator /></TooltipProvider></MemoryRouter>);
 describe('Translator requires sign-in', () => {
+  it('keeps one globe menu when signed-in settings are open', () => {
+    state.user = { id: 'teacher', email: 'teacher@example.org' };
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Translator settings' }));
+    expect(screen.queryByRole('button', { name: 'Translate this whole page (Google)' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getAllByRole('button', { name: 'Translate this whole page (Google)' })).toHaveLength(1);
+  });
   it('opens whole-page translation for guests without unlocking listening', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: 'Translate this whole page (Google)' }));

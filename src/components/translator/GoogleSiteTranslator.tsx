@@ -61,15 +61,15 @@ export default function GoogleSiteTranslator({ iconOnly = false }: { iconOnly?: 
   if (iconOnly) return <Popover open={open} onOpenChange={setOpen}>
     <Tooltip delayDuration={150}>
       <TooltipTrigger asChild><PopoverTrigger asChild>
-        <button type="button" aria-label="Translate this whole page (Google)" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent/15 text-accent transition-colors hover:bg-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <button type="button" translate="no" aria-label="Translate this whole page (Google)" className="notranslate flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent/15 text-accent transition-colors hover:bg-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <Globe className="h-5 w-5" aria-hidden="true" />
         </button>
       </PopoverTrigger></TooltipTrigger>
-      {!open && <TooltipContent side="bottom">Translate this whole page (Google)</TooltipContent>}
+      {!open && <TooltipContent side="bottom" translate="no" className="notranslate">Translate this whole page (Google)</TooltipContent>}
     </Tooltip>
     <PopoverContent align="end" side="bottom" sideOffset={10} className="z-[80] w-72 max-w-[calc(100vw-2rem)]">{panel}</PopoverContent>
   </Popover>;
-  return <div className="rounded-xl border bg-card p-3 text-sm">
+  return <div translate="no" className="notranslate rounded-xl border bg-card p-3 text-sm">
     {!open ? <button type="button" className="flex items-center gap-2 font-medium text-primary" onClick={() => setOpen(true)}><Globe className="h-4 w-4" />Translate this whole page (Google)</button>
       : panel}
   </div>;
