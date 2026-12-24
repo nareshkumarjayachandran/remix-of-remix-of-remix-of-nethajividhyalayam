@@ -5,7 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 const SCRIPT_ID = "google-site-translate-script";
 
 /** Google's free Website Translator dropdown. Loads only after the visitor taps it. */
-export default function GoogleSiteTranslator({ iconOnly = false }: { iconOnly?: boolean }) {
+export default function GoogleSiteTranslator({ iconOnly = false, iconTone = "grey" }: { iconOnly?: boolean; iconTone?: "grey" | "white" }) {
   const [open, setOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -46,7 +46,7 @@ export default function GoogleSiteTranslator({ iconOnly = false }: { iconOnly?: 
   </div>;
   if (iconOnly) return <Popover open={open} onOpenChange={next => { if (next) setHasOpened(true); setOpen(next); }}>
       <PopoverTrigger asChild>
-        <button type="button" aria-label="Translate this whole page (Google)" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-accent/30 bg-accent/15 text-accent transition-colors hover:bg-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <button type="button" aria-label="Translate this whole page (Google)" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-0 bg-transparent transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${iconTone === "white" ? "text-primary-foreground" : "text-muted-foreground"}`}>
           <Globe className="h-5 w-5" aria-hidden="true" />
         </button>
       </PopoverTrigger>
