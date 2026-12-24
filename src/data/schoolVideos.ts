@@ -39,9 +39,9 @@ export const schoolVideos: SchoolVideo[] = [
   },
   {
     title: "Yellow Fiesta",
-    url: "/videos/classroom-activities.mp4?v=school-sketch-20261224",
+    url: "/videos/classroom-activities.mp4?v=yellow-empty-space-20261224",
     category: "Events",
-    thumbnail: "/videos/thumbnails/classroom-activities.jpg?v=school-sketch-20261224",
+    thumbnail: "/videos/thumbnails/classroom-activities.jpg?v=yellow-empty-space-20261224",
   },
   // @ts-ignore{ title: "School Campus Tour", url: "https://www.youtube.com/embed/V1bFr2SWP1I", category: "Campus" },
   // @ts-ignore{ title: "Annual Day Celebrations", url: "https://www.youtube.com/embed/LXb3EKWsInQ", category: "Events" },

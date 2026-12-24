@@ -564,3 +564,7 @@
 - [x] Generate a Playful & Magical Theatre instrumental preview, trimmed and faded to the verified 51.3535-second video duration; deliver it for listening.
 - [x] Generate and deliver the livelier magical instrumental revision, with a verified 51.3535-second MP3 and gentle fades.
 - [x] Applied the requested livelier take with music only; exact picture-stream hash, full-duration AAC/faststart checks, 9 tests, desktop/tablet/phone music playback and release build pass. Automatic Hostinger release saved; deployment completion remains unverified.
+
+# Yellow Fiesta empty-space-only artwork
+- [ ] Reframe from the original source so landscape scenes fill the video without artwork and narrower scenes retain all real content.
+- [ ] Cover the full empty yellow surround with the chosen celebration artwork, without covering real scene objects; preserve audio and full length, verify playback and save the automatic release.
