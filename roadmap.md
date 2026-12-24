@@ -559,3 +559,7 @@
 - [x] Replace embedded bars and blurred surrounds in Shapes Activity and Yellow Fiesta with school-themed sketches, preserving complete footage and audio.
 - [x] Gently brighten Colouring Activity classroom colours without object repainting or control changes.
 - [x] Full-duration H264/AAC faststart audits, 64 focused tests, desktop/tablet/phone playback and release build pass; all six full MP4s verified in dist. Unrelated broader-suite failures remain in translator tests, calendar tests and missing blog narration. Save the automatic Hostinger release; deployment completion is not yet verified.
+
+# Shishu Theatre instrumental music
+- [x] Generate a Playful & Magical Theatre instrumental preview, trimmed and faded to the verified 51.3535-second video duration; deliver it for listening.
+- [ ] Await the owner’s music-take selection, then replace only Shishu Theatre audio with music only (original storytelling/room sound removed), verify playback and save the automatic release.
