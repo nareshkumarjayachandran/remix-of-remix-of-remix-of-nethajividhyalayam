@@ -568,3 +568,8 @@
 # Yellow Fiesta empty-space-only artwork
 - [ ] Reframe from the original source so landscape scenes fill the video without artwork and narrower scenes retain all real content.
 - [ ] Cover the full empty yellow surround with the chosen celebration artwork, without covering real scene objects; preserve audio and full length, verify playback and save the automatic release.
+
+# Full-length tour smooth playback
+- [x] Pause background playback while the viewer is open; block gesture/visibility restarts and resume without resetting on close. Six playback tests and desktop/tablet/phone pause-resume checks pass.
+- [ ] Optimize heavier full-length MP4s with unchanged dimensions, scene order, sound and controls; preserve the finished Yellow Fiesta artwork.
+- [ ] Finish optimized media upload/replacement and final playback checks when the full-length export task finishes. All 69 playback/release tests and all six existing video starts pass; optimized-media and Hostinger completion are not yet verified.

@@ -9,6 +9,34 @@ afterEach(() => {
 });
 
 describe("homepage background playback", () => {
+  it("pauses behind the gallery, blocks all recovery events and resumes without reloading on close", () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const load = vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+    const { container, getByRole } = render(<MemoryRouter><HeroSection /></MemoryRouter>);
+    const background = container.querySelector("video")!;
+    fireEvent.click(getByRole("button", { name: "Play school tour continuously in the banner" }));
+    const source = background.querySelector("source")!.src;
+    fireEvent.click(getByRole("button", { name: "Watch school tour videos" }));
+    expect(pause).toHaveBeenCalledTimes(1);
+    const plays = play.mock.calls.length;
+    const loads = load.mock.calls.length;
+    fireEvent.pointerDown(window);
+    fireEvent.keyDown(window);
+    fireEvent(window, new Event("pageshow"));
+    fireEvent(document, new Event("visibilitychange"));
+    fireEvent.canPlay(background);
+    fireEvent.ended(background);
+    expect(play).toHaveBeenCalledTimes(plays);
+    expect(background.querySelector("source")!.src).toBe(source);
+    expect(background.autoplay).toBe(false);
+    fireEvent.click(getByRole("button", { name: "Close video gallery" }));
+    expect(play).toHaveBeenCalledTimes(plays + 1);
+    expect(load).toHaveBeenCalledTimes(loads);
+    expect(container.querySelector("video")).toBe(background);
+    expect(background.querySelector("source")!.src).toBe(source);
+  });
+
   it("starts the first tour immediately, reuses the player, cycles all clips and restores hero-only", () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     const load = vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
@@ -42,6 +70,30 @@ describe("homepage background playback", () => {
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     fireEvent.ended(video());
     expect(source()).toBe(opening);
+  });
+
+  it("pauses on a hidden page and keeps the full gallery player sound and controls", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    const { container, getByRole } = render(<MemoryRouter><HeroSection /></MemoryRouter>);
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const calls = play.mock.calls.length;
+    fireEvent(document, new Event("visibilitychange"));
+    expect(pause).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(window);
+    expect(play).toHaveBeenCalledTimes(calls);
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    fireEvent(document, new Event("visibilitychange"));
+    expect(play).toHaveBeenCalledTimes(calls + 1);
+    fireEvent.click(getByRole("button", { name: "Watch school tour videos" }));
+    const gallery = container.querySelector("video[controls]")! as HTMLVideoElement;
+    expect(gallery.controls).toBe(true);
+    expect(gallery.muted).toBe(false);
+    expect(gallery.autoplay).toBe(true);
+    expect(getByRole("button", { name: "Auto-play ON" })).toBeVisible();
+    expect(getByRole("button", { name: "Next video" })).toBeInTheDocument();
+    expect(getByRole("button", { name: "Previous video" })).toBeInTheDocument();
   });
 
   it("retries muted playback after a gesture when autoplay is refused", async () => {

@@ -7,6 +7,8 @@ import { getAcademicYear } from "@/lib/schoolDates";
 
 const HeroSection = () => {
   const [showGallery, setShowGallery] = useState(false);
+  const galleryOpenRef = useRef(showGallery);
+  galleryOpenRef.current = showGallery;
   const [currentVideo, setCurrentVideo] = useState(0);
   const [isAutoPlay, setIsAutoPlay] = useState(true);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -25,19 +27,28 @@ const HeroSection = () => {
   // A browser's autoplay refusal must not create an unbounded retry loop.
   const resumeBackground = useCallback(() => {
     const video = backgroundVideoRef.current;
-    if (!video || document.visibilityState === "hidden" || !video.paused) return;
+    if (!video || galleryOpenRef.current || document.visibilityState === "hidden" || !video.paused) return;
     video.muted = true;
     void video.play().catch(() => { /* Keep the poster if autoplay is blocked. */ });
   }, []);
 
   useEffect(() => {
-    resumeBackground();
-    document.addEventListener("visibilitychange", resumeBackground);
+    const video = backgroundVideoRef.current;
+    if (showGallery) video?.pause();
+    else resumeBackground();
+  }, [showGallery, resumeBackground]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") backgroundVideoRef.current?.pause();
+      else resumeBackground();
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
     window.addEventListener("pageshow", resumeBackground);
     window.addEventListener("pointerdown", resumeBackground);
     window.addEventListener("keydown", resumeBackground);
     return () => {
-      document.removeEventListener("visibilitychange", resumeBackground);
+      document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("pageshow", resumeBackground);
       window.removeEventListener("pointerdown", resumeBackground);
       window.removeEventListener("keydown", resumeBackground);
@@ -82,7 +93,7 @@ const HeroSection = () => {
         <div className="absolute inset-0 z-0" style={{ backgroundImage: `url("${heroVideos[0].thumbnail}")`, backgroundSize: "cover", backgroundPosition: "center" }}>
           <video
             ref={backgroundVideoRef}
-            autoPlay
+            autoPlay={!showGallery}
             muted
             loop={!backgroundTourEnabled}
             playsInline
@@ -90,7 +101,7 @@ const HeroSection = () => {
             onCanPlay={resumeBackground}
             onPlaying={() => setBackgroundReady(true)}
             onEnded={() => {
-              if (backgroundTourEnabled) setBackgroundIndex(index => (index + 1) % backgroundSources.length);
+              if (backgroundTourEnabled && !galleryOpenRef.current) setBackgroundIndex(index => (index + 1) % backgroundSources.length);
             }}
             className={`w-full h-full object-cover ${backgroundReady ? "opacity-100" : "opacity-0"}`}
             poster={heroVideos[0].thumbnail}
