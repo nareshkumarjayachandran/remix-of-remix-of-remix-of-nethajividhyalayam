@@ -5,6 +5,10 @@ import MediaTranslationPanel from "@/components/translator/MediaTranslationPanel
 import LiveTranslator from "@/pages/LiveTranslator";
 import { MEDIA_LIMIT, NOTE_SECONDS } from "@/lib/translatorMedia";
 import { translate } from "@/lib/liveTranslator";
+import { MemoryRouter } from 'react-router-dom';
+
+vi.mock('@/hooks/useStaffPublishingAccess', () => ({ useStaffPublishingAccess: () => ({ user: null, checking: false, isStaff: false }) }));
+vi.mock('@/hooks/useTranslatorHistory', () => ({ useTranslatorHistory: () => ({ userId: null, ready: true, record: vi.fn(), notice: '' }) }));
 
 vi.mock("@/lib/liveTranslator", async importOriginal => ({
   ...await importOriginal<typeof import("@/lib/liveTranslator")>(), translate: vi.fn(async () => "வணக்கம்"), romanize: vi.fn(async () => "Vanakkam"),
@@ -121,11 +125,11 @@ it("uses the existing live speech pipeline inside Voice notes and stops on retur
     constructor() { Recognition.last = this; }
   }
   vi.stubGlobal("SpeechRecognition", Recognition);
-  render(<LiveTranslator />);
-  fireEvent.click(screen.getByRole("tab", { name: "Voice notes" }));
+  render(<MemoryRouter><LiveTranslator /></MemoryRouter>);
+  fireEvent.click(screen.getByRole("tab", { name: "Live Voice & Notes" }));
   fireEvent.click(screen.getByRole("button", { name: "Live" }));
   fireEvent.click(screen.getByRole("checkbox", { name: "Speak aloud" }));
-  fireEvent.click(screen.getByRole("button", { name: "Start listening" }));
+  fireEvent.click(document.querySelector('.translator-listen-controls button')!);
   expect(Recognition.last.lang).toBe("en-IN");
   act(() => Recognition.last.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: "Hello" }, isFinal: true }] }));
   await screen.findByText("வணக்கம்");
@@ -206,8 +210,8 @@ it("cancels a deleted pending transcript without replaying or restoring it", asy
     constructor() { Recognition.last = this; }
   }
   vi.stubGlobal("SpeechRecognition", Recognition);
-  render(<LiveTranslator />);
-  fireEvent.click(screen.getByRole("button", { name: "Start listening" }));
+  render(<MemoryRouter><LiveTranslator /></MemoryRouter>);
+  fireEvent.click(document.querySelector('.translator-listen-controls button')!);
   act(() => Recognition.last.onresult?.({ resultIndex: 0, results: [{ 0: { transcript: "Test phrase" }, isFinal: true }] }));
   fireEvent.click(screen.getByRole("button", { name: "Delete transcript" }));
   expect(signal?.aborted).toBe(true);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { HISTORY_BUCKET, HISTORY_MODE_NAMES, type HistoryEntry, type HistoryMode } from '@/lib/translatorHistory';
@@ -27,12 +27,12 @@ function OriginalMedia({ entry }: { entry: HistoryEntry }) {
     {error && <p role="status" className="text-sm text-destructive">{error}</p>}
   </div>;
 }
-export default function TranslatorHistoryPanel({ controller, speak }: { controller: TranslatorHistoryController; speak: (text: string, lang: TLang) => void }) {
+export default function TranslatorHistoryPanel({ controller, speak, onSignIn }: { controller: TranslatorHistoryController; speak: (text: string, lang: TLang) => void; onSignIn: () => void }) {
   const [params, setParams] = useSearchParams(); const filter = params.get('history') || 'all'; const [confirmClear, setConfirmClear] = useState(false);
   const { ready, userId, history, entries, notice, change, busy } = controller;
   const filtered = entries.filter(entry => filter === 'all' || (filter === 'saved' ? entry.is_saved : entry.mode === filter));
   if (!ready) return <p role="status">Checking your account…</p>;
-  if (!userId) return <div className="space-y-3"><p>Sign in with your existing school account to automatically keep private activity for three days and use it on your phone and PC.</p><Button asChild><Link to="/kindle-admin">School account sign in</Link></Button><p className="text-sm text-muted-foreground">Translation still works without signing in, but guest activity is not stored.</p></div>;
+  if (!userId) return <div className="space-y-3"><p>Sign in with your existing school account to automatically keep private activity for three days and use it on your phone and PC.</p><Button onClick={onSignIn}>School account sign in</Button><p className="text-sm text-muted-foreground">Translation still works without signing in, but guest activity is not stored.</p></div>;
   return <div className="space-y-4">
     <p className="text-xs text-muted-foreground">Auto-save ON · Text and originals stay private for 3 days. Saved activity stays until you delete it. Expired activity is hidden immediately; files are cleaned hourly.</p>
     <div className="flex flex-wrap items-center gap-2"><label className="flex-1 min-w-0 text-sm">Show history<select aria-label="Show history" value={filter} className="ml-2 rounded-lg border px-2 py-2 max-w-full" onChange={e => { setParams(previous => { const next = new URLSearchParams(previous); next.set('history', e.target.value); return next; }, { replace: true }); setConfirmClear(false); }}><option value="all">All modes</option><option value="saved">Saved</option>{Object.entries(HISTORY_MODE_NAMES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><Button variant="outline" size="sm" disabled={busy || history.isFetching} onClick={() => void history.refetch()}>Refresh history</Button><Button variant="ghost" size="sm" disabled={busy || !entries.length} onClick={() => setConfirmClear(true)}>Delete all history</Button></div>

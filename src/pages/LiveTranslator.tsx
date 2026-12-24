@@ -11,6 +11,7 @@ import Pronunciation from "@/components/translator/Pronunciation";
 import OpenInGoogleTranslate from "@/components/translator/OpenInGoogleTranslate";
 import GoogleSiteTranslator from "@/components/translator/GoogleSiteTranslator";
 import TranslatorHistoryPanel from "@/components/translator/TranslatorHistoryPanel";
+import TranslatorSignIn from "@/components/translator/TranslatorSignIn";
 import { useTranslatorHistory } from "@/hooks/useTranslatorHistory";
 import { useStaffPublishingAccess } from "@/hooks/useStaffPublishingAccess";
 import { AutoConversationListener, autoLiveMode } from "@/lib/autoConversation";
@@ -29,6 +30,7 @@ export default function LiveTranslator() {
   const autoListener = useRef<AutoConversationListener | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [signInOpen, setSignInOpen] = useState(false);
   const activity = useTranslatorHistory();
   const recordResult = activity.record;
   const recordOriginal = useCallback((file: Blob, name: string, kind: "audio" | "photo" | "video", from: TLang, to: TLang) => { recordResult({ mode: kind, from, to, source: name || `Original ${kind}` }, file, name); }, [recordResult]);
@@ -246,6 +248,7 @@ export default function LiveTranslator() {
       <header className="translator-mobile-header">
         <Link to="/" aria-label="Back to school website" className="translator-header-icon"><ArrowLeft className="h-5 w-5" /></Link>
         <h1 className="min-w-0 flex-1 font-sans text-base sm:text-lg font-medium tracking-tight">Nethaji Translator</h1>
+        <button disabled={mediaWorking || staffAccess.checking} onClick={() => { stop(); setSignInOpen(true); }} className="shrink-0 rounded-full border px-2 py-1.5 text-xs font-semibold" aria-label={staffAccess.user ? 'School account' : 'School account sign in'}>{staffAccess.user ? 'Account' : 'Sign in'}</button>
         <button aria-label="Automatic listening" aria-pressed={autoActive} disabled={mediaWorking} onClick={() => { if (autoActive) { stop(); setNotice("Auto listening stopped."); } else { setAutoConsent(false); setAutoOpen(true); } }} className={`shrink-0 rounded-full border px-2.5 py-1.5 text-xs font-semibold ${autoActive ? "bg-primary text-primary-foreground animate-pulse" : "bg-muted text-foreground"}`}>Auto</button>
         <button aria-label="Activity history" onClick={() => setHistoryOpen(true)} className="translator-header-icon"><History className="h-5 w-5" /></button>
         <button disabled={mediaWorking} aria-label="More translation modes" onClick={() => setMoreOpen(true)} className="translator-header-icon"><MoreHorizontal className="h-6 w-6" /></button>
@@ -366,7 +369,7 @@ export default function LiveTranslator() {
             <p className="text-muted-foreground">Available in Conversation, Headphone Interpreter and Live Voice. Starting from Photo or Video opens Conversation. Changing modes stops Auto; tap Auto to start a new session.</p>
             <p className="text-muted-foreground">Short microphone clips (up to 12 seconds) go to Groq using the school's confirmed Free plan. Free-plan limits apply. No Lovable AI calls. Clips are temporary and are not saved to history; translated text follows your private history settings.</p>
             <p className="font-medium">Google Speech fallback OFF · Delays never send audio to Google.</p>
-            {staffAccess.checking ? <p role="status">Checking staff access…</p> : !staffAccess.isStaff ? <p role="status">Sign in as school staff to use Auto. Manual listening remains available.</p> : <>
+            {staffAccess.checking ? <p role="status">Checking staff access…</p> : !staffAccess.isStaff ? <div><p role="status">Sign in as school staff to use Auto. Manual listening remains available.</p>{!staffAccess.user && <Button className="mt-2" onClick={() => { setAutoOpen(false); setSignInOpen(true); }}>School account sign in</Button>}</div> : <>
               <label className="flex items-start gap-2"><input type="checkbox" checked={autoConsent} onChange={e => setAutoConsent(e.target.checked)} />I agree to send microphone phrases to Groq for this Auto listening session.</label>
               <Button disabled={!autoConsent} onClick={() => void beginAuto()}>Start Auto listening</Button>
             </>}
@@ -376,7 +379,13 @@ export default function LiveTranslator() {
       <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
         <SheetContent side="right" className="translator-app w-full sm:max-w-xl overflow-y-auto">
           <SheetHeader className="mb-5"><SheetTitle>Activity history</SheetTitle><SheetDescription>Private history across all translation modes.</SheetDescription></SheetHeader>
-          <TranslatorHistoryPanel controller={activity} speak={speak} />
+          <TranslatorHistoryPanel controller={activity} speak={speak} onSignIn={() => { setHistoryOpen(false); setSignInOpen(true); }} />
+        </SheetContent>
+      </Sheet>
+      <Sheet open={signInOpen} onOpenChange={setSignInOpen}>
+        <SheetContent side="right" className="translator-app w-full sm:max-w-md overflow-y-auto">
+          <SheetHeader className="mb-5"><SheetTitle>{staffAccess.user ? 'School account' : 'Sign in to Live Translator'}</SheetTitle><SheetDescription>Existing school account access, without leaving the translator.</SheetDescription></SheetHeader>
+          <TranslatorSignIn user={staffAccess.user} onSignedIn={() => setSignInOpen(false)} />
         </SheetContent>
       </Sheet>
       <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
