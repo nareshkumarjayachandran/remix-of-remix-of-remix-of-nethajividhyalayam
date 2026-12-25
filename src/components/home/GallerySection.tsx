@@ -37,8 +37,10 @@ const GallerySection = () => {
               onClick={() => openLightbox(index)}
             >
               <img
-                src={image.src}
+                src={image.thumbnail || image.src}
                 alt={image.alt}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-48 md:h-64 object-cover group-hover:scale-110 transition-transform duration-700"
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = "/placeholder.svg";

@@ -8,7 +8,7 @@ import { galleryImages as existingImages, galleryCategories } from "@/data/galle
 const Gallery = () => {
   const uploads = useQuery({queryKey: ['school-gallery', 'photos'], queryFn: () => fetchSchoolGallery('photos'), refetchInterval: 240000});
   const galleryImages = [
-    ...(uploads.data ?? []).map(item => ({id: item.id, src: item.url, alt: item.title, category: item.category, description: item.description})),
+    ...(uploads.data ?? []).map(item => ({id: item.id, src: item.url, thumbnail: item.thumbnail, alt: item.title, category: item.category, description: item.description})),
     ...existingImages,
   ];
   const categories = [...new Set([...galleryCategories, ...galleryImages.map(image => image.category)])];
@@ -91,6 +91,7 @@ const Gallery = () => {
                   <img
                     src={featured.src}
                     alt={featured.alt}
+                    decoding="async"
                     className="w-full h-64 md:h-[420px] object-cover group-hover:scale-105 transition-transform duration-700"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = "/placeholder.svg";
@@ -134,9 +135,10 @@ const Gallery = () => {
               >
                 <div className="relative overflow-hidden">
                   <img
-                    src={image.src}
+                    src={image.thumbnail || image.src}
                     alt={image.alt}
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-48 md:h-56 object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = "/placeholder.svg";
@@ -194,6 +196,7 @@ const Gallery = () => {
             <img
               src={filtered[currentImage]?.src}
               alt={filtered[currentImage]?.alt}
+              decoding="async"
               className="w-full max-h-[80vh] object-contain rounded-lg"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = "/placeholder.svg";

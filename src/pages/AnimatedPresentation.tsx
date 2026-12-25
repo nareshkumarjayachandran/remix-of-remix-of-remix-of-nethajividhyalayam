@@ -225,6 +225,23 @@ export default function AnimatedPresentation() {
   const [statusMessage, setStatusMessage] = useState("");
   const deckRef = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const preparedImages = useRef(new Map<string, HTMLImageElement>());
+
+  useEffect(() => {
+    // Warm only the neighbouring slides, not the whole deck on first load.
+    for (const index of [currentIndex + 1, currentIndex - 1]) {
+      const neighbour = presentationSlides[index];
+      if (!neighbour) continue;
+      const sources = [neighbour.image, ...(neighbour.gallery ?? []).map((item) => item.image)];
+      for (const source of sources) {
+        if (!source || preparedImages.current.has(source)) continue;
+        const image = new Image();
+        image.decoding = "async";
+        image.src = source;
+        preparedImages.current.set(source, image);
+      }
+    }
+  }, [currentIndex]);
 
   const goTo = useCallback((requestedIndex: number) => {
     const nextIndex = Math.min(presentationSlides.length - 1, Math.max(0, requestedIndex));

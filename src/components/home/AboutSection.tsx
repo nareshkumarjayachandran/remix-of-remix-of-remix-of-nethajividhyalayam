@@ -23,6 +23,8 @@ const AboutSection = () => {
                   <img
                     src="/photos/academics/classroom-learning.jpg"
                     alt="Students in classroom"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-48 object-cover hover:scale-105 transition-transform duration-500"
                   />
                 </div>
@@ -30,6 +32,8 @@ const AboutSection = () => {
                   <img
                     src="/photos/activities/school-activities.jpg"
                     alt="School activities"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-56 object-cover hover:scale-105 transition-transform duration-500"
                   />
                 </div>
@@ -39,6 +43,8 @@ const AboutSection = () => {
                   <img
                     src="/photos/media/science-field-trip.jpg"
                     alt="Nethaji Vidhyalayam students at a science field trip exhibit"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-56 object-cover hover:scale-105 transition-transform duration-500"
                   />
                 </div>
@@ -46,6 +52,8 @@ const AboutSection = () => {
                   <img
                     src="/photos/sports/sports-activities.jpg"
                     alt="Sports activities"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-48 object-cover hover:scale-105 transition-transform duration-500"
                   />
                 </div>

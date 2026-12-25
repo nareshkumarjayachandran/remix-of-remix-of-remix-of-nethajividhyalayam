@@ -594,3 +594,8 @@
 - [x] Copy all four images and the four tour MP4s within the file limit directly into the project, preserving exact bytes and existing playback URLs.
 - [x] Exact-byte checks pass for all eight repository copies; the homepage photo and all six full-length videos play in the running app, seven playback tests pass and compilation is clean. Save the automatic release; GitHub sync and Hostinger completion are not yet verified.
 - [ ] Store Impression Activity and Yellow Fiesta directly in GitHub: blocked by Lovable's 10 MB file-writing limit; keep their full-length media-storage fallback unchanged.
+
+# Website photo loading
+- [x] Optimize oversized local photographs without cropping; retain direct GitHub storage and leave video media and private parent albums unchanged.
+- [x] Provide small previews for public gallery cards and defer off-screen homepage photos.
+- [x] All 35 optimized photos decode; their total falls from 86.07 MB to 14.40 MB. All 18 focused tests, clean compilation and desktop/tablet/phone photo, gallery-zoom and tour checks pass. Existing small-screen social-dock overlap can cover the gallery Next arrow; direct photo dots still work and controls remain unchanged. Save the automatic release; deployment completion is not yet verified.

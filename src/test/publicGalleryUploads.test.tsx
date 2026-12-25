@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Gallery from '@/pages/Gallery';
 import VideoGallery from '@/pages/VideoGallery';
+import { galleryImages } from '@/data/galleryData';
+import { existsSync, statSync } from 'node:fs';
 
 const mocks = vi.hoisted(() => ({fetch: vi.fn()}));
 vi.mock('@/lib/schoolGallery', () => ({fetchSchoolGallery: mocks.fetch}));
@@ -14,6 +16,12 @@ function open(node: React.ReactNode) {
 }
 beforeEach(() => {vi.clearAllMocks(); mocks.fetch.mockImplementation(async kind => kind === 'photos' ? [photo] : [video]);});
 describe('public gallery upload integration', () => {
+  it('keeps small local card previews available alongside their larger zoom photos', () => {
+    for (const image of galleryImages) {
+      expect(existsSync(`public${image.thumbnail}`)).toBe(true);
+      expect(statSync(`public${image.thumbnail}`).size).toBeLessThan(statSync(`public${image.src}`).size);
+    }
+  });
   it('shows uploaded photos first alongside existing photos, filters and opens originals', async () => {
     open(<Gallery/>);
     expect(await screen.findByRole('heading', {name: photo.title})).toBeVisible();
@@ -23,7 +31,8 @@ describe('public gallery upload integration', () => {
     expect(screen.queryByText('School Annual Picnic', {selector: 'p'})).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('heading', {name: photo.title}));
     expect(screen.getByRole('button', {name: 'Close lightbox'})).toBeVisible();
-    expect(screen.getAllByAltText(photo.title).every(img => img.getAttribute('src') === photo.url)).toBe(true);
+    expect(screen.getAllByAltText(photo.title).filter(img => img.getAttribute('loading') === 'lazy').every(img => img.getAttribute('src') === photo.thumbnail)).toBe(true);
+    expect(screen.getAllByAltText(photo.title).filter(img => img.getAttribute('loading') !== 'lazy').every(img => img.getAttribute('src') === photo.url)).toBe(true);
   });
   it('includes uploaded MP4 videos and retains existing videos with working playback', async () => {
     open(<VideoGallery/>);

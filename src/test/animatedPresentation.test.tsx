@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import AnimatedPresentation from "@/pages/AnimatedPresentation";
 import {
   normalizeSlideIndex,
@@ -60,6 +60,31 @@ describe("animated school presentation", () => {
     expect(screen.getByRole("button", { name: "Next slide" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Previous slide" })).toBeEnabled();
     expect(screen.getByRole("paragraph", { name: "Slide 8 of 8" })).toBeVisible();
+  });
+
+  it("prepares neighbouring slide photos once without loading the entire deck", () => {
+    const prepared: HTMLImageElement[] = [];
+    const imageConstructor = vi.spyOn(globalThis, "Image").mockImplementation(function () {
+      const image = document.createElement("img");
+      prepared.push(image);
+      return image;
+    });
+    try {
+      renderDeck();
+      expect(prepared.map((image) => image.getAttribute("src"))).toEqual([presentationSlides[1].image]);
+      fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
+      expect(prepared.map((image) => image.getAttribute("src"))).toEqual([
+        presentationSlides[1].image, presentationSlides[2].image, presentationSlides[0].image,
+      ]);
+      fireEvent.click(screen.getByRole("button", { name: "Previous slide" }));
+      expect(prepared).toHaveLength(3);
+      fireEvent.click(screen.getByRole("button", { name: /Go to slide 4:/ }));
+      for (const photo of presentationSlides[4].gallery ?? []) {
+        expect(prepared.map((image) => image.getAttribute("src"))).toContain(photo.image);
+      }
+    } finally {
+      imageConstructor.mockRestore();
+    }
   });
 
   it("navigates with a horizontal touch swipe and leaves vertical gestures alone", () => {
