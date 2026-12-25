@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, Award, Users, BookOpen } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getYearsOfExcellence } from "@/lib/schoolDates";
+import scienceFieldTrip from "@/assets/science-field-trip.jpg.asset.json";
 
 const AboutSection = () => {
   const stats = [
@@ -37,8 +38,8 @@ const AboutSection = () => {
               <div className="pt-8 space-y-4">
                 <div className="relative overflow-hidden rounded-2xl shadow-lg">
                   <img
-                    src="/photos/facilities/library.jpg"
-                    alt="Library"
+                    src={scienceFieldTrip.url}
+                    alt="Nethaji Vidhyalayam students at a science field trip exhibit"
                     className="w-full h-56 object-cover hover:scale-105 transition-transform duration-500"
                   />
                 </div>
