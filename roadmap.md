@@ -596,6 +596,7 @@
 - [ ] Store Impression Activity and Yellow Fiesta directly in GitHub: blocked by Lovable's 10 MB file-writing limit; keep their full-length media-storage fallback unchanged.
 
 # Website photo loading
+- [x] Improve full-screen photo switching with immediate previews, neighbouring-photo preparation and unobstructed navigation; all nine gallery tests and desktop/tablet/phone slow-download checks pass. Preserve the selected photo during upload refreshes. Compilation is clean; save automatic release, with Hostinger completion unverified.
 - [x] Optimize oversized local photographs without cropping; retain direct GitHub storage and leave video media and private parent albums unchanged.
 - [x] Provide small previews for public gallery cards and defer off-screen homepage photos.
 - [x] All 35 optimized photos decode; their total falls from 86.07 MB to 14.40 MB. All 18 focused tests, clean compilation and desktop/tablet/phone photo, gallery-zoom and tour checks pass. Existing small-screen social-dock overlap can cover the gallery Next arrow; direct photo dots still work and controls remain unchanged. Save the automatic release; deployment completion is not yet verified.

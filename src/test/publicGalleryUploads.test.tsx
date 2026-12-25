@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Gallery from '@/pages/Gallery';
@@ -12,10 +12,50 @@ vi.mock('@/lib/schoolGallery', () => ({fetchSchoolGallery: mocks.fetch}));
 const photo = {id: 'uploaded-photo', title: 'Uploaded School Photo', category: 'Academics', description: 'Science learning', url: '/uploaded.jpg', thumbnail: '/thumb.webp'};
 const video = {id: 'uploaded-video', title: 'Uploaded School Video', category: 'Events', url: '/uploaded.mp4', thumbnail: '/video-thumbnail.webp'};
 function open(node: React.ReactNode) {
-  render(<QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}><MemoryRouter>{node}</MemoryRouter></QueryClientProvider>);
+  const client = new QueryClient({defaultOptions: {queries: {retry: false}}});
+  render(<QueryClientProvider client={client}><MemoryRouter>{node}</MemoryRouter></QueryClientProvider>);
+  return client;
 }
 beforeEach(() => {vi.clearAllMocks(); mocks.fetch.mockImplementation(async kind => kind === 'photos' ? [photo] : [video]);});
 describe('public gallery upload integration', () => {
+  it('keeps the open photo selected when uploaded photos refresh before it', async () => {
+    const client = open(<Gallery/>);
+    fireEvent.click(await screen.findByRole('heading', {name: photo.title}));
+    fireEvent.click(screen.getByRole('button', {name: 'Next image'}));
+    act(() => client.setQueryData(['school-gallery', 'photos'], [{...photo, id: 'new-photo', title: 'New Photo'}, photo]));
+    expect(within(screen.getByRole('dialog')).getByRole('img', {name: galleryImages[0].alt})).toHaveAttribute('src', galleryImages[0].src);
+    fireEvent.click(screen.getByRole('button', {name: 'Next image'}));
+    expect(within(screen.getByRole('dialog')).getByRole('img', {name: galleryImages[1].alt})).toHaveAttribute('src', galleryImages[1].src);
+  });
+  it('prepares neighbouring originals only after opening and deduplicates repeat navigation', async () => {
+    const sources: string[] = [];
+    vi.stubGlobal('Image', class { decoding = ''; onerror = null; set src(value: string) { sources.push(value); } });
+    try {
+      open(<Gallery/>);
+      fireEvent.click(await screen.findByRole('heading', {name: photo.title}));
+      expect(sources).toEqual([galleryImages[0].src, galleryImages[galleryImages.length - 1].src]);
+      fireEvent.click(screen.getByRole('button', {name: 'Next image'}));
+      expect(sources).toContain(galleryImages[1].src);
+      fireEvent.click(screen.getByRole('button', {name: 'Previous image'}));
+      expect(sources.filter(src => src === galleryImages[0].src)).toHaveLength(1);
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it('shows the selected preview immediately, then the sharp photo, and retains previews on failure', async () => {
+    open(<Gallery/>);
+    fireEvent.click(await screen.findByRole('heading', {name: photo.title}));
+    fireEvent.click(screen.getByRole('button', {name: 'Next image'}));
+    const viewer = screen.getByRole('dialog', {name: 'Photo viewer'});
+    const sharp = within(viewer).getByRole('img', {name: galleryImages[0].alt});
+    expect(viewer.querySelector('img[aria-hidden="true"]')).toHaveAttribute('src', galleryImages[0].thumbnail);
+    expect(within(viewer).getByRole('status')).toHaveTextContent('Loading sharp photo');
+    fireEvent.load(sharp);
+    await waitFor(() => expect(within(viewer).queryByRole('status')).not.toBeInTheDocument());
+    expect(sharp).toHaveClass('opacity-100');
+    fireEvent.click(screen.getByRole('button', {name: 'Next image'}));
+    fireEvent.error(within(viewer).getByRole('img', {name: galleryImages[1].alt}));
+    expect(within(viewer).getByRole('status')).toHaveTextContent('Showing preview');
+    expect(viewer.querySelector('img[aria-hidden="true"]')).toHaveAttribute('src', galleryImages[1].thumbnail);
+  });
   it('keeps small local card previews available alongside their larger zoom photos', () => {
     for (const image of galleryImages) {
       expect(existsSync(`public${image.thumbnail}`)).toBe(true);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import StaffBannerAccess from "@/components/common/StaffBannerAccess";
 import { useQuery } from "@tanstack/react-query";
 import { fetchSchoolGallery } from "@/lib/schoolGallery";
@@ -14,16 +14,40 @@ const Gallery = () => {
   const categories = [...new Set([...galleryCategories, ...galleryImages.map(image => image.category)])];
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [currentImage, setCurrentImage] = useState(0);
+  const [viewerImageId, setViewerImageId] = useState<number | string | null>(null);
+  const [readySource, setReadySource] = useState<string | null>(null);
+  const [failedSource, setFailedSource] = useState<string | null>(null);
+  const preparedPhotos = useRef(new Map<string, HTMLImageElement>());
 
   const [selectedImageId, setSelectedImageId] = useState<number | string | null>(null);
 
   const filtered = galleryImages.filter(
     (img) => selectedCategory === "All" || img.category === selectedCategory
   );
+  const currentImage = Math.max(0, filtered.findIndex(image => image.id === viewerImageId));
+  const activePhoto = filtered[currentImage];
+  const previousSource = filtered[(currentImage - 1 + filtered.length) % filtered.length]?.src;
+  const nextSource = filtered[(currentImage + 1) % filtered.length]?.src;
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    for (const source of [nextSource, previousSource]) {
+      if (!source || preparedPhotos.current.has(source)) continue;
+      const image = new Image();
+      image.decoding = "async";
+      image.onerror = () => preparedPhotos.current.delete(source);
+      preparedPhotos.current.set(source, image);
+      image.src = source;
+    }
+  }, [lightboxOpen, nextSource, previousSource]);
+
+  useEffect(() => () => {
+    for (const image of preparedPhotos.current.values()) image.onerror = null;
+    preparedPhotos.current.clear();
+  }, []);
 
   const openLightbox = (index: number) => {
-    setCurrentImage(index);
+    setViewerImageId(filtered[index]?.id ?? null);
     setLightboxOpen(true);
   };
 
@@ -63,7 +87,7 @@ const Gallery = () => {
                     (img) => cat === "All" || img.category === cat
                   );
                   setSelectedImageId(firstInCategory?.id ?? galleryImages[0]?.id ?? 0);
-                  setCurrentImage(0);
+                  setViewerImageId(firstInCategory?.id ?? null);
                 }}
                 className={`px-5 py-2 rounded-full font-semibold text-sm transition-all duration-300 ${
                   selectedCategory === cat
@@ -172,7 +196,10 @@ const Gallery = () => {
       {/* Lightbox with zoom effect */}
       {lightboxOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Photo viewer"
+          className="fixed inset-0 z-[80] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in"
           onClick={() => setLightboxOpen(false)}
         >
           <button
@@ -185,23 +212,41 @@ const Gallery = () => {
           <button
             onClick={(e) => {
               e.stopPropagation();
-              setCurrentImage((p) => (p - 1 + filtered.length) % filtered.length);
+              setViewerImageId(filtered[(currentImage - 1 + filtered.length) % filtered.length]?.id ?? null);
             }}
-            className="absolute left-4 bg-white/10 hover:bg-white/20 text-white rounded-full p-2 transition-colors"
+            className="absolute left-4 z-10 bg-white/10 hover:bg-white/20 text-white rounded-full p-2 transition-colors"
             aria-label="Previous image"
           >
             <ChevronLeft className="h-6 w-6" />
           </button>
           <div className="max-w-5xl w-full animate-scale-in" onClick={(e) => e.stopPropagation()}>
-            <img
-              src={filtered[currentImage]?.src}
-              alt={filtered[currentImage]?.alt}
-              decoding="async"
-              className="w-full max-h-[80vh] object-contain rounded-lg"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = "/placeholder.svg";
-              }}
-            />
+            <div className={`relative ${activePhoto?.thumbnail ? "" : "min-h-40"}`} key={activePhoto?.src}>
+              {activePhoto?.thumbnail && (
+                <img
+                  src={activePhoto.thumbnail}
+                  alt=""
+                  aria-hidden="true"
+                  className="w-full max-h-[80vh] object-contain rounded-lg"
+                />
+              )}
+              <img
+                src={activePhoto?.src}
+                alt={activePhoto?.alt}
+                decoding="async"
+                className={`${activePhoto?.thumbnail ? "absolute inset-0 h-full" : ""} w-full max-h-[80vh] object-contain rounded-lg ${readySource === activePhoto?.src && failedSource !== activePhoto?.src ? "opacity-100" : "opacity-0"}`}
+                onLoad={() => {
+                  setReadySource(activePhoto.src);
+                  setFailedSource(null);
+                }}
+                onError={() => setFailedSource(activePhoto.src)}
+              />
+              {readySource !== activePhoto?.src && failedSource !== activePhoto?.src && (
+                <span role="status" className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs text-white">Loading sharp photo…</span>
+              )}
+              {failedSource === activePhoto?.src && (
+                <span role="status" className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1 text-xs text-white">{activePhoto?.thumbnail ? "Sharp photo unavailable. Showing preview." : "Photo unavailable. Try another photo."}</span>
+              )}
+            </div>
             <div className="text-center mt-4 space-y-2">
               <span className="bg-accent/90 text-accent-foreground px-4 py-2 rounded-full text-sm font-medium">
                 {filtered[currentImage]?.category} — {filtered[currentImage]?.alt}
@@ -216,9 +261,9 @@ const Gallery = () => {
           <button
             onClick={(e) => {
               e.stopPropagation();
-              setCurrentImage((p) => (p + 1) % filtered.length);
+              setViewerImageId(filtered[(currentImage + 1) % filtered.length]?.id ?? null);
             }}
-            className="absolute right-4 bg-white/10 hover:bg-white/20 text-white rounded-full p-2 transition-colors"
+            className="absolute right-4 z-10 bg-white/10 hover:bg-white/20 text-white rounded-full p-2 transition-colors"
             aria-label="Next image"
           >
             <ChevronRight className="h-6 w-6" />
@@ -229,7 +274,7 @@ const Gallery = () => {
                 key={i}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setCurrentImage(i);
+                  setViewerImageId(filtered[i]?.id ?? null);
                 }}
                 className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
                   i === currentImage ? "bg-accent w-6" : "bg-white/50"
