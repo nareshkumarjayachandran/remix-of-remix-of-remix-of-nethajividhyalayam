@@ -589,3 +589,8 @@
 # Translator top-bar page translation
 - [x] Move the page-translation globe from Settings into the compact top bar; keep click-only loading and guest page-text access without unlocking microphones.
 - [x] All 30 affected tests, clean compilation and real Google selector checks at desktop, tablet and phone pass. Hostinger deployment completion remains unverified.
+
+# GitHub media copies
+- [x] Copy all four images and the four tour MP4s within the file limit directly into the project, preserving exact bytes and existing playback URLs.
+- [x] Exact-byte checks pass for all eight repository copies; the homepage photo and all six full-length videos play in the running app, seven playback tests pass and compilation is clean. Save the automatic release; GitHub sync and Hostinger completion are not yet verified.
+- [ ] Store Impression Activity and Yellow Fiesta directly in GitHub: blocked by Lovable's 10 MB file-writing limit; keep their full-length media-storage fallback unchanged.

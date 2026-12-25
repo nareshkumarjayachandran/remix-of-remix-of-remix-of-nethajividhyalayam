@@ -3,17 +3,18 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
-import { readFileSync, readdirSync, createWriteStream } from "node:fs";
+import { readFileSync, readdirSync, createWriteStream, existsSync } from "node:fs";
 import { mkdir, rename, rm, stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { renderStaticPageHead } from "./src/lib/staticPageHead";
 import { buildAiKnowledge } from "./src/lib/aiKnowledge";
 
-// Keep public video URLs stable on Hostinger without storing large MP4s in Git.
+// Serve repository copies directly; only oversized MP4s need the asset fallback.
 function schoolActivityMedia(): Plugin {
   const folder = path.resolve(__dirname, "src/assets/activity-videos");
-  const videos = readdirSync(folder).filter(name => name.endsWith(".mp4.asset.json")).map(name => {
+  const videos = readdirSync(folder).filter(name => name.endsWith(".mp4.asset.json") &&
+    !existsSync(path.resolve(__dirname, "public/videos", name.replace(".asset.json", "")))).map(name => {
     const pointer = JSON.parse(readFileSync(path.join(folder, name), "utf8"));
     return { file: name.replace(".asset.json", ""), size: pointer.size as number,
       url: new URL(pointer.url, "https://nethavidhyalayam.lovable.app").href };
